@@ -15,22 +15,108 @@
     stall: 40, recover: 60, liftoff: 58, landSpeed: 118, landSlope: 0.55
   };
 
-  // w/h: Trefferbox, obj: muss für den Sieg zerstört werden
+  // Geschosse der Gegner: Tempo, Schaden, Lebensdauer, Fallbeschleunigung
+  const SHOTS = {
+    bullet: { v: 170, dmg: 4, life: 1.1 }, arrow: { v: 150, dmg: 4, life: 1.2 }, spit: { v: 125, dmg: 7, life: 1.6 }, stone: { v: 150, dmg: 14, life: 2.4, g: 70 },
+    shell: { v: 150, dmg: 14, life: 1.7 }, flak: { v: 185, dmg: 13, life: 1.5 }, laser: { v: 300, dmg: 6, life: 0.9 }, plasma: { v: 130, dmg: 12, life: 2 }, rivet: { v: 150, dmg: 7, life: 1.9 }
+  };
+  const HEAVY = { flak: 1, shell: 1, stone: 1, plasma: 1, rivet: 1 };
+
+  // kind: Verhalten (siehe stepEnt), w/h: Trefferbox, obj: muss für den Sieg zerstört werden, flat: ebener Baugrund,
+  // shot/cd/range/err/muz: Bewaffnung, soft: verpufft statt zu explodieren, leaves: läuft nach dem Treffer davon, boil: kocht erst über
+  const foot = shot => ({ kind: 'soldier', w: 6, h: 10, hp: 1, score: 50, speed: 12, shot });
   const TYPES = {
-    hut:     { w: 28, h: 17, hp: 8, score: 200, obj: true, flat: 40 },
-    factory: { w: 46, h: 32, hp: 16, score: 400, obj: true, flat: 60 },
-    radio:   { w: 14, h: 42, hp: 8, score: 300, obj: true, flat: 26 },
-    nest:    { w: 50, h: 24, hp: 14, score: 500, obj: true, flat: 90 },
-    flak:    { w: 18, h: 12, hp: 5, score: 250, flat: 26 },
-    light:   { w: 12, h: 12, hp: 3, score: 100, flat: 20 },
-    truck:   { w: 22, h: 12, hp: 3, score: 150, speed: 16 },
-    tank:    { w: 26, h: 14, hp: 8, score: 350, obj: true, speed: 9 },
-    soldier: { w: 6, h: 10, hp: 1, score: 50, speed: 12 },
-    robot:   { w: 20, h: 36, hp: 16, score: 600, obj: true, speed: 8 },
-    boss:    { w: 54, h: 90, hp: 170, score: 5000, obj: true, speed: 7 },
-    balloon: { w: 24, h: 28, hp: 4, score: 300, obj: true },
-    sheep:   { w: 11, h: 8, hp: 1, score: -200, animal: true, speed: 5 },
-    cow:     { w: 16, h: 10, hp: 1, score: -200, animal: true, speed: 3 }
+    // 1 Farnsumpf
+    raptor: { kind: 'soldier', w: 20, h: 11, hp: 1, score: 50, speed: 26, soft: true },
+    trike: { kind: 'truck', w: 32, h: 15, hp: 6, score: 250, obj: true, speed: 12, soft: true },
+    spitter: { kind: 'flak', w: 16, h: 19, hp: 4, score: 250, flat: 20, shot: 'spit', cd: 1.7, range: 230, err: 0.2, muz: [9, 18], soft: true },
+    trex: { kind: 'brute', w: 44, h: 29, hp: 14, score: 500, obj: true, speed: 12, soft: true },
+    eggs: { kind: 'site', w: 26, h: 10, hp: 6, score: 200, obj: true, flat: 34, soft: true, leaves: 'raptor' },
+    ribs: { kind: 'site', w: 32, h: 16, hp: 10, score: 400, obj: true, flat: 44 },
+    sauro: { kind: 'animal', w: 66, h: 40, hp: 1, score: -200, speed: 4 },
+    // 2 Elefantenpass
+    legion: foot('arrow'),
+    onager: { kind: 'flak', w: 22, h: 14, hp: 5, score: 250, flat: 30, shot: 'stone', cd: 2.2, range: 260, err: 0.2, muz: [6, 20] },
+    chariot: { kind: 'truck', w: 40, h: 13, hp: 3, score: 150, speed: 28 },
+    elephant: { kind: 'tank', w: 36, h: 32, hp: 9, score: 400, obj: true, speed: 9, shot: 'arrow', cd: 1.5, range: 210, err: 0.2, muz: [6, 32], leaves: 'elefree' },
+    elefree: { kind: 'animal', w: 36, h: 21, hp: 1, score: -200, speed: 8 },
+    temple: { kind: 'site', w: 38, h: 26, hp: 14, score: 400, obj: true, flat: 54 },
+    wtower: { kind: 'site', w: 16, h: 28, hp: 9, score: 350, obj: true, flat: 28 },
+    dromedar: { kind: 'animal', w: 18, h: 15, hp: 1, score: -200, speed: 5 },
+    // 3 Burg Zinnenstein
+    archer: foot('arrow'),
+    knight: { kind: 'truck', w: 24, h: 18, hp: 3, score: 150, speed: 24 },
+    treb: { kind: 'flak', w: 26, h: 20, hp: 7, score: 300, flat: 36, shot: 'stone', cd: 2.8, range: 300, err: 0.14, muz: [12, 32] },
+    tent: { kind: 'site', w: 20, h: 13, hp: 5, score: 200, obj: true, flat: 28 },
+    castle: { kind: 'site', w: 50, h: 28, hp: 24, score: 700, obj: true, flat: 70 },
+    // 4 Kesselwerk
+    kepi: foot('bullet'),
+    cannon: { kind: 'flak', w: 22, h: 10, hp: 5, score: 250, flat: 30, shot: 'shell', cd: 2, range: 250, err: 0.2, muz: [14, 9] },
+    house: { kind: 'site', w: 22, h: 17, hp: 8, score: 200, obj: true, flat: 34 },
+    mill: { kind: 'site', w: 50, h: 24, hp: 18, score: 500, obj: true, flat: 66 },
+    loco: { kind: 'train', w: 42, h: 18, hp: 16, score: 600, obj: true, speed: 36, shot: 'shell', cd: 2.8, range: 240, err: 0.24, muz: [4, 18], boil: true },
+    balloon: { kind: 'balloon', w: 17, h: 30, hp: 4, score: 300, obj: true },
+    // 5 Kamelwiese
+    brodie: foot('bullet'),
+    flak17: { kind: 'flak', w: 18, h: 11, hp: 5, score: 250, flat: 26, shot: 'flak', cd: 1.35, range: 270, err: 0.2, muz: [0, 8], barrel: 14 },
+    truck: { kind: 'truck', w: 26, h: 12, hp: 3, score: 150, speed: 16 },
+    rhomb: { kind: 'tank', w: 38, h: 16, hp: 9, score: 350, obj: true, speed: 9, shot: 'shell', cd: 2.6, range: 230, err: 0.22, muz: [14, 9] },
+    ruin: { kind: 'site', w: 22, h: 15, hp: 9, score: 250, obj: true, flat: 30 },
+    hangar: { kind: 'site', w: 38, h: 17, hp: 14, score: 500, obj: true, flat: 60 },
+    kite: { kind: 'balloon', w: 32, h: 18, hp: 4, score: 300, obj: true },
+    // 6 Lampenwald
+    helm: foot('bullet'),
+    half: { kind: 'truck', w: 28, h: 12, hp: 4, score: 200, speed: 20 },
+    panzer: { kind: 'tank', w: 35, h: 17, hp: 10, score: 400, obj: true, speed: 12, shot: 'shell', cd: 2.4, range: 240, err: 0.2, muz: [24, 15] },
+    search: { kind: 'light', w: 12, h: 12, hp: 3, score: 100, flat: 20 },
+    bunker: { kind: 'site', w: 40, h: 14, hp: 20, score: 500, obj: true, flat: 54 },
+    radar: { kind: 'site', w: 13, h: 28, hp: 8, score: 350, obj: true, flat: 24 },
+    // 7 Radargipfel
+    gi: foot('bullet'),
+    sam: { kind: 'sam', w: 36, h: 14, hp: 7, score: 400, obj: true, flat: 46 },
+    radome: { kind: 'site', w: 22, h: 26, hp: 16, score: 700, obj: true, flat: 40 },
+    silo: { kind: 'site', w: 26, h: 20, hp: 12, score: 400, obj: true, flat: 46 },
+    mast: { kind: 'site', w: 10, h: 33, hp: 7, score: 250, obj: true, flat: 24 },
+    // 8 Schwarmfeld
+    exo: foot('laser'),
+    laser: { kind: 'flak', w: 15, h: 14, hp: 6, score: 300, flat: 24, shot: 'laser', cd: 1.7, range: 260, err: 0.13, muz: [0, 11], barrel: 12 },
+    quad: { kind: 'tank', w: 26, h: 17, hp: 8, score: 350, obj: true, speed: 16, shot: 'laser', cd: 2.2, range: 230, err: 0.16, muz: [10, 17] },
+    hauler: { kind: 'truck', w: 35, h: 12, hp: 5, score: 200, speed: 22 },
+    data: { kind: 'site', w: 43, h: 19, hp: 20, score: 600, obj: true, flat: 58 },
+    dish: { kind: 'site', w: 18, h: 18, hp: 7, score: 300, obj: true, flat: 26 },
+    // 9 Stelzenmond
+    ion: { kind: 'flak', w: 22, h: 16, hp: 7, score: 300, flat: 32, shot: 'plasma', cd: 1.9, range: 280, err: 0.14, muz: [13, 22] },
+    roller: { kind: 'tank', w: 26, h: 26, hp: 9, score: 400, obj: true, speed: 30, shot: 'laser', cd: 2.2, range: 230, err: 0.18, muz: [18, 11] },
+    crab: { kind: 'robot', w: 42, h: 34, hp: 20, score: 700, obj: true, speed: 9, muz: [0, 36], boil: true },
+    shield: { kind: 'site', w: 18, h: 26, hp: 10, score: 500, obj: true, flat: 36, shield: 125 },
+    pod: { kind: 'site', w: 22, h: 9, hp: 9, score: 250, obj: true, flat: 32 },
+    spire: { kind: 'site', w: 14, h: 44, hp: 14, score: 500, obj: true, flat: 28 },
+    // 10 Das letzte Tor
+    hood: foot('laser'),
+    lance: { kind: 'flak', w: 12, h: 25, hp: 7, score: 350, flat: 26, shot: 'plasma', cd: 1.7, range: 290, err: 0.12, muz: [9, 28] },
+    orb: { kind: 'tank', w: 14, h: 15, hp: 7, score: 350, obj: true, speed: 24, shot: 'laser', cd: 1.9, range: 240, err: 0.16, muz: [0, 10] },
+    monolith: { kind: 'site', w: 11, h: 36, hp: 16, score: 450, obj: true, flat: 26 },
+    gate: { kind: 'site', w: 26, h: 41, hp: 22, score: 700, obj: true, flat: 44 },
+    chrono: { kind: 'boss', w: 96, h: 50, hp: 170, score: 5000, obj: true, speed: 9 },
+    // überall
+    sheep: { kind: 'animal', w: 11, h: 8, hp: 1, score: -200, speed: 5 },
+    moonsheep: { kind: 'animal', w: 12, h: 9, hp: 1, score: -200, speed: 5 },
+    cow: { kind: 'animal', w: 16, h: 10, hp: 1, score: -200, speed: 3 }
+  };
+
+  // Flieger. mode dog: Kurvenkampf mit Bordwaffe nach vorn, hover: bleibt aufrecht und hält Abstand
+  const FLYERS = {
+    ptero: { mode: 'dog', hp: 3, v: 86, turn: 1.5, r: 13, ram: 25, score: 250, soft: true },
+    icarus: { mode: 'hover', hp: 2, v: 62, r: 11, ram: 25, score: 250, soft: true, shot: 'arrow', cd: 2.2, range: 170, err: 0.2 },
+    dragon: { mode: 'dog', hp: 12, v: 88, turn: 1.45, r: 16, ram: 70, score: 800, soft: true, fire: true },
+    airship: { mode: 'hover', hp: 18, v: 30, r: 20, ram: 80, score: 800, shot: 'shell', cd: 2.4, range: 250, err: 0.2, high: true },
+    crow: { mode: 'dog', hp: 5, v: 104, turn: 1.75, r: 13, ram: 70, score: 400, gun: 260 },
+    mono: { mode: 'dog', hp: 5, v: 116, turn: 1.6, r: 13, ram: 70, score: 450, gun: 280 },
+    heli: { mode: 'hover', hp: 7, v: 78, r: 14, ram: 70, score: 500, shot: 'bullet', cd: 0.9, range: 190, err: 0.16 },
+    jet: { mode: 'dog', hp: 5, v: 150, turn: 1.15, r: 13, ram: 70, score: 500, gun: 330 },
+    drone: { mode: 'hover', hp: 1, v: 72, r: 9, ram: 14, score: 75, shot: 'laser', cd: 2.6, range: 150, err: 0.2 },
+    ringer: { mode: 'dog', hp: 6, v: 122, turn: 1.7, r: 13, ram: 70, score: 500, gun: 330, laser: true },
+    cube: { mode: 'hover', hp: 8, v: 66, r: 12, ram: 60, score: 500, shot: 'plasma', cd: 1.9, range: 210, err: 0.12 }
   };
 
   function rng(seed) {
@@ -55,7 +141,7 @@
         if (d < 1) h[x] -= ph * (1 - d) * (1 - d * 0.35) + 5 * Math.sin(x / 9) * (1 - d);
       }
     }
-    const flats = [{ a: 60, b: 440 }];
+    const flats = [{ a: 60, b: 440 }, ...(level.rails || []).map(([a, b]) => ({ a, b }))];
     for (const [t, x] of level.items) if (TYPES[t].flat) flats.push({ a: x - TYPES[t].flat / 2, b: x + TYPES[t].flat / 2 });
     for (const { a, b } of flats) {
       const y = h[Math.round((a + b) / 2)], m = 26;
@@ -81,10 +167,10 @@
       this.animalsHit = 0;
       this.phase = 'fight';            // fight → return → won, oder lost
       this.events = [];                // wird pro Bild von Ton und Grafik abgeholt
-      this.shots = []; this.bombs = []; this.rockets = []; this.crows = []; this.flocks = []; this.ruins = [];
+      this.shots = []; this.bombs = []; this.rockets = []; this.crows = []; this.flocks = []; this.ruins = []; this.rocks = []; this.born = [];
       this.wind = 0;
       this.crowsLeft = level.planes.total;
-      this.crowTimer = 6;
+      this.crowTimer = 6; this.rockTimer = 3; this.shieldNote = 0;
       this.ents = level.items.map(([type, x], i) => this.makeEnt(type, x, i));
       for (let i = 0; i < (level.flocks || 0); i++) this.addFlock(900 + i * 900 + this.rand() * 300);
       this.p = {};
@@ -97,11 +183,11 @@
 
     makeEnt(type, x, i) {
       const T = TYPES[type];
-      const e = { type, x, home: x, w: T.w, h: T.h, hp: T.hp, max: T.hp, dir: i % 2 ? 1 : -1, cd: 1 + this.rand() * 2, ph: this.rand() * TAU, flash: 0 };
+      const e = { type, kind: T.kind, T, x, home: x, w: T.w, h: T.h, hp: T.hp, max: T.hp, dir: i % 2 ? 1 : -1, cd: 1 + this.rand() * 2, ph: this.rand() * TAU, flash: 0 };
       e.y = this.ground(x);
-      if (type === 'balloon') { e.alt = 120 + this.rand() * 70; e.y = this.ground(x) - e.alt; }
-      if (type === 'light') e.beam = -Math.PI / 2;
-      if (type === 'soldier') e.brave = i % 3 !== 0;
+      if (T.kind === 'balloon') { e.alt = 120 + this.rand() * 70; e.y = this.ground(x) - e.alt; }
+      if (T.kind === 'light') e.beam = -Math.PI / 2;
+      if (T.kind === 'soldier') e.brave = !!T.shot && i % 3 !== 0;
       return e;
     }
 
@@ -132,7 +218,9 @@
       this.stepBombs(dt);
       this.stepRockets(dt);
       this.stepFlocks(dt);
+      this.stepRocks(dt);
       this.ents = this.ents.filter(e => e.hp > 0);
+      if (this.born.length) this.ents.push(...this.born.splice(0));
       if (this.phase === 'fight' && this.targetsLeft === 0) { this.phase = 'return'; this.emit('allclear', this.p.x, this.p.y); }
     }
 
@@ -235,9 +323,9 @@
         } else { this.crash(); return; }
       }
       for (const e of this.ents) {
-        if (TYPES[e.type].animal || e.type === 'soldier') continue;
+        if (e.kind === 'animal' || e.kind === 'soldier') continue;
         if (this.inBox(e, p.x, p.y, 4)) { this.damageEnt(e, 10, 'ram'); this.crash(); return; }
-        if (e.type === 'balloon' && Math.abs(p.x - e.x) < 3 && p.y > e.y) this.hurt(40 * dt);
+        if (e.kind === 'balloon' && Math.abs(p.x - e.x) < 3 && p.y > e.y) this.hurt(40 * dt);
       }
     }
 
@@ -259,43 +347,53 @@
 
     /* ---------- Bodenziele ---------- */
     inBox(e, x, y, pad = 0) {
-      const top = e.type === 'balloon' ? e.y - e.h / 2 : e.y - e.h, bot = e.type === 'balloon' ? e.y + e.h / 2 : e.y;
+      const top = e.kind === 'balloon' ? e.y - e.h / 2 : e.y - e.h, bot = e.kind === 'balloon' ? e.y + e.h / 2 : e.y;
       return Math.abs(x - e.x) < e.w / 2 + pad && y > top - pad && y < bot + pad;
     }
 
+    // Schirmturm: alles in seiner Nähe ist geschützt, nur er selbst nicht
+    shielded(e) { return !e.T.shield && this.ents.some(s => s.T.shield && s.hp > 0 && Math.hypot(s.x - e.x, s.y - e.y) < s.T.shield); }
+
     damageEnt(e, d, how) {
-      if (e.hp <= 0) return;
+      if (e.hp <= 0 || e.grace > 0) return;
+      if (this.shielded(e)) { this.emit('shield', e.x, e.y - e.h / 2); if (!this.shieldNote) { this.shieldNote = 1; this.emit('shieldnote', e.x, e.y); } return; }
       e.hp -= d; e.flash = 0.08;
-      if (e.type === 'robot' && e.hp <= e.max * 0.35 && !e.boil) {   // kocht über statt sofort umzufallen
-        e.hp = Math.max(e.hp, 1); e.boil = 2.4; this.emit('boil', e.x, e.y - 30);
+      if (e.T.boil && e.hp <= e.max * 0.35 && !e.boil) {      // kocht über statt sofort umzufallen
+        e.hp = Math.max(e.hp, 1); e.boil = 2.4; this.emit('boil', e.x, e.y - e.h);
         return;
       }
       if (e.boil > 0 && how !== 'boil') { e.hp = Math.max(e.hp, 1); return; }
-      if (e.hp <= 0) this.killEnt(e, how);
+      if (e.hp <= 0) this.killEnt(e);
     }
 
     killEnt(e) {
-      const T = TYPES[e.type];
+      const T = e.T;
       e.hp = 0;
       this.score = Math.max(0, this.score + T.score);
-      const cy = e.type === 'balloon' ? e.y : e.y - e.h / 2;
+      const cy = e.kind === 'balloon' ? e.y : e.y - e.h / 2;
       this.emit('points', e.x, cy - e.h / 2 - 4, { n: T.score });
-      if (T.animal) { this.animalsHit++; this.emit('animal', e.x, e.y); return; }
-      if (e.type === 'soldier') { this.emit('helmet', e.x, e.y - 8); return; }
+      if (e.kind === 'animal') { this.animalsHit++; this.emit('animal', e.x, e.y); return; }
+      if (T.leaves) { const n = this.makeEnt(T.leaves, e.x, 0); n.grace = 2.5; this.born.push(n); this.emit('freed', e.x, e.y, { who: T.leaves }); }
+      if (T.soft) { this.emit('poof', e.x, cy, { size: Math.max(e.w, e.h) }); return; }
+      if (e.kind === 'soldier') { this.emit('helmet', e.x, e.y - 8); return; }
       this.emit('boom', e.x, cy, { size: Math.max(e.w, e.h) });
-      if (e.type !== 'balloon') this.ruins.push({ x: e.x, y: e.y, w: e.w, type: e.type });
-      if (e.type === 'boss') this.emit('bossdown', e.x, cy);
+      if (e.kind !== 'balloon' && !T.leaves) this.ruins.push({ x: e.x, y: e.y, w: e.w, type: e.type });
+      if (e.kind === 'boss') this.emit('bossdown', e.x, cy);
+      if (e.type === 'data' && !this.ents.some(o => o.type === 'data' && o.hp > 0) && this.crows.some(c => c.type === 'drone')) {
+        for (const c of this.crows) if (c.type === 'drone') c.hp = 0;
+        this.emit('swarmdown', e.x, cy);
+      }
     }
 
     explode(x, y, r, dmg, how) {
       this.emit('boom', x, y, { size: r });
       for (const e of this.ents) {
         if (e.hp <= 0) continue;
-        const cy = e.type === 'balloon' ? e.y : clamp(y, e.y - e.h, e.y);
+        const cy = e.kind === 'balloon' ? e.y : clamp(y, e.y - e.h, e.y);
         const d = Math.hypot(Math.max(0, Math.abs(x - e.x) - e.w / 2), y - cy);
         if (d > r) continue;
         let k = dmg * (d < 7 ? 1 : 1 - 0.6 * d / r);
-        if (e.type === 'boss' && how === 'bomb') k = y < e.y - e.h + 14 && Math.abs(x - e.x) < 15 ? 28 : 11;
+        if (e.kind === 'boss' && how === 'bomb') k = y < e.y - e.h + 14 && Math.abs(x - e.x) < 15 ? 28 : 11;
         this.damageEnt(e, k, how);
       }
       for (const c of this.crows) if (Math.hypot(c.x - x, c.y - y) < r) c.hp -= dmg;
@@ -306,17 +404,28 @@
       const p = this.p, d = Math.hypot(p.x - x, p.y - y), t = d / speed;
       return Math.atan2(p.y + p.vy * t - y, p.x + p.vx * t - x) + (this.rand() - 0.5) * err;
     }
-    foe(x, y, a, speed, life, dmg, kind) {
-      this.shots.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life, mine: false, dmg, kind });
+    foe(x, y, a, kind, speed = SHOTS[kind].v, life = SHOTS[kind].life) {
+      const S = SHOTS[kind];
+      this.shots.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life, mine: false, dmg: S.dmg, kind, g: S.g || 0 });
+    }
+    // Schuss einer Bodenfigur: Mündung aus T.muz, Wurfgeschosse zielen entsprechend höher
+    fire(e, err) {
+      const p = this.p, T = e.T, S = SHOTS[T.shot], [mx, my] = T.muz || [0, 8];
+      let x = e.x + mx * e.dir, y = e.y - my;
+      const a = this.aim(x, y, S.v, err);
+      if (T.barrel) { x += Math.cos(a) * T.barrel; y += Math.sin(a) * T.barrel; }
+      this.foe(x, y, a, T.shot);
+      if (S.g) { const s = this.shots[this.shots.length - 1], t = Math.min(S.life, Math.hypot(p.x - x, p.y - y) / S.v); s.vy -= S.g * t / 2; }
+      this.emit(T.shot === 'laser' || T.shot === 'plasma' ? 'laser' : e.kind === 'soldier' || T.shot === 'arrow' || T.shot === 'spit' ? 'rifle' : 'cannon', x, y);
     }
     rocket(x, y, a) { this.rockets.push({ x, y, a, life: 4.2, hp: 1 }); this.emit('rocket', x, y); }
 
     stepEnt(e, dt) {
       if (e.hp <= 0) return;
-      const p = this.p, T = TYPES[e.type];
+      const p = this.p, T = e.T;
       const live = !p.dead && !p.falling && !p.ground;
       const dx = p.x - e.x, dist = Math.hypot(dx, p.y - (e.y - e.h / 2));
-      e.flash = Math.max(0, e.flash - dt); e.ph += dt; e.cd -= dt * (this.easy ? 0.65 : 1);
+      e.flash = Math.max(0, e.flash - dt); e.grace = Math.max(0, (e.grace || 0) - dt); e.ph += dt; e.cd -= dt * (this.easy ? 0.65 : 1);
 
       const walk = (range, speed) => {
         e.x += e.dir * speed * dt;
@@ -326,38 +435,50 @@
         e.y = this.ground(e.x);
       };
 
-      switch (e.type) {
-        case 'sheep': case 'cow': {
-          const scared = live && dist < 90;
+      switch (e.kind) {
+        case 'animal': {
+          const scared = live && (dist < 90 || e.grace > 0);
           if (scared) e.dir = dx > 0 ? -1 : 1;
-          walk(scared ? 1e4 : 40, scared ? 34 : Math.sin(e.ph * 0.7) > 0 ? T.speed : 0);
+          walk(scared ? 1e4 : 40, scared ? (e.w > 30 ? 22 : 34) : Math.sin(e.ph * 0.7) > 0 ? T.speed : 0);
+          if (scared) e.home = e.x;
           e.x = clamp(e.x, 480, this.width - 20);
           break;
         }
         case 'soldier': {
           const near = live && dist < 170;
-          if (near && !e.brave) { e.dir = dx > 0 ? -1 : 1; walk(260, 40); } else if (!near) walk(30, T.speed);
+          if (near && !e.brave) { e.dir = dx > 0 ? -1 : 1; walk(260, T.speed + 28); } else if (!near) walk(30, T.speed);
           e.aim = near && e.brave;
           if (e.aim) e.dir = dx > 0 ? 1 : -1;
-          if (e.aim && e.cd <= 0) { e.cd = 1.7 + this.rand(); this.foe(e.x, e.y - 8, this.aim(e.x, e.y - 8, 170, 0.3), 170, 1.1, 4); this.emit('rifle', e.x, e.y); }
+          if (e.aim && e.cd <= 0) { e.cd = 1.7 + this.rand(); this.fire(e, 0.3); }
           break;
         }
-        case 'truck': walk(live && dist < 200 ? 140 : 90, live && dist < 200 ? 34 : T.speed); break;
-        case 'tank':
-          walk(70, T.speed);
-          e.gun = dx > 0 ? 1 : -1;
-          if (live && dist < 230 && p.y < e.y - 12 && e.cd <= 0) {
-            e.cd = 2.6 + this.rand(); this.foe(e.x + e.gun * 14, e.y - 13, this.aim(e.x, e.y - 13, 150, 0.22), 150, 1.7, 14, 'shell'); this.emit('cannon', e.x, e.y);
-          }
+        case 'truck': { const hurry = live && dist < 200; walk(hurry ? 140 : 90, hurry ? T.speed + 18 : T.speed); break; }
+        case 'brute': {                                         // Tyrannosaurus: läuft unter dem Flugzeug her
+          const hunt = live && dist < 230 && Math.abs(dx) > 14 && Math.abs(p.x - e.home) < 170;
+          if (hunt) e.dir = dx > 0 ? 1 : -1;
+          walk(hunt ? 180 : 60, hunt ? 36 : T.speed); e.warn = hunt;
           break;
+        }
+        case 'tank': case 'train': {
+          if (e.boil > 0) { this.boilOver(e, dt); break; }
+          walk(e.kind === 'train' ? 250 : 70, T.speed);
+          e.gun = dx > 0 ? 1 : -1;
+          if (live && dist < T.range && p.y < e.y - 12 && e.cd <= 0) { e.cd = T.cd + this.rand(); const d = e.dir; e.dir = e.gun; this.fire(e, T.err); e.dir = d; }
+          break;
+        }
         case 'flak': {
+          e.dir = dx > 0 ? 1 : -1;
           const a = Math.atan2(p.y - (e.y - 8), dx);
           e.gunA = clamp(a, -Math.PI + 0.25, -0.25); if (a > 0) e.gunA = dx > 0 ? -0.25 : -Math.PI + 0.25;
-          const seen = !this.level.night || p.spotted > 0;
-          if (live && dist < 270 && e.cd <= 0) {
-            e.cd = (seen ? 1.35 : 2.1) + this.rand() * 0.5;
-            this.foe(e.x, e.y - 12, this.aim(e.x, e.y - 12, 185, seen ? 0.2 : 0.6), 185, 1.5, 13, 'flak'); this.emit('cannon', e.x, e.y);
-          }
+          const seen = !this.ents.some(o => o.kind === 'light') || p.spotted > 0;      // Flak mit Scheinwerfern trifft erst im Lichtkegel
+          if (live && dist < T.range && e.cd <= 0) { e.cd = (seen ? T.cd : T.cd * 1.55) + this.rand() * 0.5; this.fire(e, seen ? T.err : T.err * 3); }
+          break;
+        }
+        case 'sam': {
+          e.dir = dx > 0 ? 1 : -1;
+          e.warn = live && dist < 340 && e.cd < 0.7 && this.ents.some(o => o.type === 'radome' && o.hp > 0);
+          if (e.warn && e.cd <= 0) { e.cd = 4.6 + this.rand(); this.rocket(e.x + e.dir * 10, e.y - 24, -Math.PI / 2 + e.dir * 0.7); }
+          if (e.cd < -2) e.cd = 0.7;
           break;
         }
         case 'light': {
@@ -369,14 +490,10 @@
         }
         case 'balloon': e.x = e.home + this.wind * 0.35 + Math.sin(e.ph * 0.5) * 4; e.y = this.ground(e.home) - e.alt + Math.sin(e.ph * 0.8) * 4; break;
         case 'robot':
-          if (e.boil > 0) {
-            e.boil -= dt; e.dir = Math.sin(e.ph * 14) > 0 ? 1 : -1;
-            if (e.boil <= 0) { e.hp = 0; this.killEnt(e); this.explode(e.x, e.y - 16, 58, 16, 'boil'); if (Math.hypot(p.x - e.x, p.y - e.y + 16) < 58) this.hurt(35); }
-            break;
-          }
+          if (e.boil > 0) { this.boilOver(e, dt); break; }
           walk(80, T.speed);
-          e.warn = live && dist < 250 && e.cd < 0.7;              // Lampe glüht vor dem Schuss
-          if (e.warn && e.cd <= 0) { e.cd = 3.6 + this.rand(); this.rocket(e.x, e.y - 34, -Math.PI / 2 + (dx > 0 ? 0.5 : -0.5)); }
+          e.warn = live && dist < 250 && e.cd < 0.7;              // Licht glüht vor dem Schuss
+          if (e.warn && e.cd <= 0) { e.cd = 3.6 + this.rand(); this.rocket(e.x, e.y - T.muz[1], -Math.PI / 2 + (dx > 0 ? 0.5 : -0.5)); }
           if (e.cd < -2) e.cd = 0.7;
           break;
         case 'boss': {
@@ -384,11 +501,11 @@
           e.warn = live && dist < 330 && e.cd < 0.8;
           if (e.warn && e.cd <= 0) {
             e.turn = ((e.turn || 0) + 1) % 3; e.cd = e.hp < e.max / 2 ? 1.9 : 2.7;
-            if (e.turn === 0) { this.rocket(e.x - 24, e.y - 66, -2.2); this.rocket(e.x + 24, e.y - 66, -0.9); }
-            else {
-              const a = this.aim(e.x, e.y - 62, 150, 0.1);
-              for (let i = -3; i <= 3; i++) this.foe(e.x + Math.cos(a) * 20, e.y - 62 + Math.sin(a) * 20, a + i * 0.15, 150, 1.9, 7, 'rivet');
-              this.emit('cannon', e.x, e.y);
+            if (e.turn === 0) { this.rocket(e.x - 20, e.y - 54, -2.2); this.rocket(e.x + 20, e.y - 54, -0.9); }
+            else {                                                // Funkenfächer aus dem Maul
+              const x = e.x + e.dir * 46, y = e.y - 44, a = this.aim(x, y, 150, 0.1);
+              for (let i = -3; i <= 3; i++) this.foe(x, y, a + i * 0.15, 'rivet');
+              this.emit('cannon', x, y);
             }
           }
           if (e.cd < -2) e.cd = 0.8;
@@ -396,41 +513,75 @@
       }
     }
 
-    /* ---------- Feindflieger („Rostkrähen“) ---------- */
+    boilOver(e, dt) {
+      const p = this.p;
+      e.boil -= dt; e.dir = Math.sin(e.ph * 14) > 0 ? 1 : -1;
+      if (e.boil > 0) return;
+      e.hp = 0; this.killEnt(e); this.explode(e.x, e.y - 16, 58, 16, 'boil');
+      if (Math.hypot(p.x - e.x, p.y - e.y + 16) < 58) this.hurt(35);
+    }
+
+    /* ---------- Feindflieger ---------- */
     stepCrows(dt) {
-      const p = this.p, nest = this.ents.find(e => e.type === 'nest' && e.hp > 0);
+      const p = this.p, P = this.level.planes, base = this.ents.filter(e => e.type === P.from && e.hp > 0).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
       this.crowTimer -= dt;
-      if (nest && this.crowsLeft > 0 && this.crows.length < this.level.planes.max && this.crowTimer <= 0 && !p.ground) {
-        this.crowsLeft--; this.crowTimer = 9;
-        this.crows.push({ x: nest.x, y: nest.y - 34, a: Math.PI + 0.5, flip: -1, v: 90, hp: 5, cd: 1, burst: 0, home: nest.x, ph: this.rand() * TAU, bored: 0 });
-        this.emit('crow', nest.x, nest.y);
+      if (base && this.crowsLeft > 0 && this.crows.length < P.max && this.crowTimer <= 0 && !p.ground && (P.edge || Math.abs(base.x - p.x) < 1500)) {
+        const type = P.types[this.crowsLeft % P.types.length], F = FLYERS[type];
+        this.crowsLeft--; this.crowTimer = P.every || 9;
+        const x = P.edge ? this.width - 14 : base.x, y = P.edge ? 130 : base.y - base.h - 16;
+        this.crows.push({ type, F, x, y, a: F.mode === 'dog' ? Math.PI + 0.5 : 0, flip: -1, dir: -1, v: F.v * 0.85, vx: 0, vy: -20, hp: F.hp, max: F.hp, cd: 1 + this.rand(), burst: 0, home: base.x, ph: this.rand() * TAU, bored: 0, side: this.rand() < 0.5 ? -1 : 1 });
+        this.emit('crow', x, y);
       }
       const live = !p.dead && !p.falling && !p.ground;
       for (const c of this.crows) {
-        c.ph += dt; c.cd -= dt;
-        const d = Math.hypot(p.x - c.x, p.y - c.y);
-        let want;
-        if (live && d < 620 && p.x > 520) want = this.aimFrom(c, 300);
-        else want = Math.atan2(150 + Math.sin(c.ph) * 40 - c.y, (c.home - 500 + Math.sin(c.ph * 0.25) * 600) - c.x);
-        c.bored = live && d < 70 ? c.bored + dt : Math.max(0, c.bored - dt * 0.5);
-        if (c.bored > 1.6) want += Math.PI * 0.8;                 // nach engem Kurbeln abdrehen
-        const clear = Math.min(this.ground(c.x + Math.cos(c.a) * 45), this.ground(c.x)) - c.y;
-        if (clear < 50) want = Math.cos(c.a) >= 0 ? -0.8 : -Math.PI + 0.8;
-        if (c.y < 24) want = Math.cos(c.a) >= 0 ? 0.3 : Math.PI - 0.3;
-        const turn = this.easy ? 1.2 : 1.75;
-        c.a += clamp(angDiff(c.a, want), -turn * dt, turn * dt);
-        c.v += ((this.easy ? 88 : 104) + 30 * Math.sin(c.a) - c.v) * dt;
-        c.x = clamp(c.x + (Math.cos(c.a) * c.v + this.wind * 0.6) * dt, 10, this.width - 10); c.y += Math.sin(c.a) * c.v * dt;
-        if (Math.abs(Math.cos(c.a)) > 0.3) c.flip = Math.cos(c.a) > 0 ? 1 : -1;
-        if (live && d < 190 && Math.abs(angDiff(c.a, this.aimFrom(c, 260))) < 0.14 && c.cd <= 0) {
-          this.foe(c.x + Math.cos(c.a) * 13, c.y + Math.sin(c.a) * 13, c.a + (this.rand() - 0.5) * 0.08, 260, 0.8, 5);
-          c.burst++; c.cd = c.burst % 5 ? 0.13 : 1.5; this.emit('foegun', c.x, c.y);
-        }
-        if (live && d < 13) { c.hp = 0; this.hurt(70); }
+        const F = c.F, d = Math.hypot(p.x - c.x, p.y - c.y);
+        c.ph += dt; c.cd -= dt * (this.easy ? 0.65 : 1);
+        if (F.mode === 'dog') this.dogfight(c, F, d, live, dt); else this.hover(c, F, d, live, dt);
+        if (live && d < F.r) { c.hp = 0; this.hurt(F.ram); }
         if (c.y > this.ground(c.x) - 4) c.hp = 0;
-        if (c.hp <= 0) { this.score += 400; this.emit('points', c.x, c.y - 10, { n: 400 }); this.emit('boom', c.x, c.y, { size: 24 }); }
+        if (c.hp <= 0) { this.score += F.score; this.emit('points', c.x, c.y - 10, { n: F.score }); this.emit(F.soft ? 'poof' : 'boom', c.x, c.y, { size: F.r * 1.8 }); }
       }
       this.crows = this.crows.filter(c => c.hp > 0);
+    }
+
+    dogfight(c, F, d, live, dt) {
+      const p = this.p;
+      let want;
+      if (live && d < 620 && p.x > 520) want = this.aimFrom(c, 300);
+      else want = Math.atan2(150 + Math.sin(c.ph) * 40 - c.y, (c.home - 500 + Math.sin(c.ph * 0.25) * 600) - c.x);
+      c.bored = live && d < 70 ? c.bored + dt : Math.max(0, c.bored - dt * 0.5);
+      if (c.bored > 1.6) want += Math.PI * 0.8;                   // nach engem Kurbeln abdrehen
+      const clear = Math.min(this.ground(c.x + Math.cos(c.a) * 45), this.ground(c.x)) - c.y;
+      if (clear < 50) want = Math.cos(c.a) >= 0 ? -0.8 : -Math.PI + 0.8;
+      if (c.y < 24) want = Math.cos(c.a) >= 0 ? 0.3 : Math.PI - 0.3;
+      const turn = F.turn * (this.easy ? 0.68 : 1);
+      c.a += clamp(angDiff(c.a, want), -turn * dt, turn * dt);
+      c.v += (F.v * (this.easy ? 0.85 : 1) + 30 * Math.sin(c.a) - c.v) * dt;
+      c.x = clamp(c.x + (Math.cos(c.a) * c.v + this.wind * 0.6) * dt, 10, this.width - 10); c.y += Math.sin(c.a) * c.v * dt;
+      if (Math.abs(Math.cos(c.a)) > 0.3) c.flip = Math.cos(c.a) > 0 ? 1 : -1;
+      const nose = Math.abs(angDiff(c.a, this.aimFrom(c, F.gun || 200)));
+      if (F.gun && live && d < 190 && nose < 0.14 && c.cd <= 0) {
+        this.foe(c.x + Math.cos(c.a) * 13, c.y + Math.sin(c.a) * 13, c.a + (this.rand() - 0.5) * 0.08, F.laser ? 'laser' : 'bullet', F.gun, 0.8);
+        c.burst++; c.cd = c.burst % 5 ? 0.13 : 1.5; this.emit(F.laser ? 'laser' : 'foegun', c.x, c.y);
+      }
+      if (F.fire && live && d < 120 && nose < 0.4 && c.cd <= 0) {  // Feuerstoß, kurz und breit
+        this.shots.push({ x: c.x + Math.cos(c.a) * 18, y: c.y + Math.sin(c.a) * 18, vx: Math.cos(c.a + (this.rand() - 0.5) * 0.35) * 170, vy: Math.sin(c.a + (this.rand() - 0.5) * 0.35) * 170, life: 0.6, mine: false, dmg: 4, kind: 'fire', g: 0 });
+        c.burst++; c.cd = c.burst % 12 ? 0.05 : 2; if (c.burst % 4 === 1) this.emit('fire', c.x, c.y);
+      }
+    }
+
+    hover(c, F, d, live, dt) {
+      const p = this.p, hunt = live && d < 560 && p.x > 520;
+      let tx = hunt ? p.x + c.side * 95 + Math.sin(c.ph * 0.9) * 30 : c.home + Math.sin(c.ph * 0.3) * 260;
+      let ty = F.high ? 105 + Math.sin(c.ph * 0.4) * 14 : hunt ? p.y - 26 + Math.sin(c.ph * 1.3) * 34 : 170 + Math.sin(c.ph) * 30;
+      ty = Math.min(ty, Math.min(this.ground(c.x - 40), this.ground(c.x), this.ground(c.x + 40)) - 60);
+      if (hunt && Math.sin(c.ph * 0.35) > 0.995) c.side = -c.side;
+      const v = F.v * (this.easy ? 0.8 : 1), dx = tx - c.x, dy = Math.max(ty, 26) - c.y, n = Math.max(40, Math.hypot(dx, dy));
+      for (const o of this.crows) if (o !== c && Math.abs(o.x - c.x) < 26 && Math.abs(o.y - c.y) < 18) { c.vx += (c.x >= o.x ? 60 : -60) * dt; c.vy += (c.y >= o.y ? 40 : -40) * dt; }
+      c.vx += (dx / n * v - c.vx) * 1.6 * dt; c.vy += (dy / n * v - c.vy) * 1.6 * dt;
+      c.x = clamp(c.x + (c.vx + this.wind * 0.3) * dt, 10, this.width - 10); c.y += c.vy * dt;
+      c.dir = (hunt ? p.x - c.x : c.vx) > 0 ? 1 : -1; c.a = clamp(c.vx * 0.003, -0.25, 0.25);
+      if (live && d < F.range && c.cd <= 0) { c.cd = F.cd + this.rand() * 0.5; const y = c.y + 5; this.foe(c.x, y, this.aim(c.x, y, SHOTS[F.shot].v, F.err * (this.easy ? 1.6 : 1)), F.shot); this.emit(F.shot === 'laser' || F.shot === 'plasma' ? 'laser' : F.shot === 'shell' ? 'cannon' : 'foegun', c.x, c.y); }
     }
     aimFrom(c, speed) { const p = this.p, t = Math.hypot(p.x - c.x, p.y - c.y) / speed; return Math.atan2(p.y + p.vy * t - c.y, p.x + p.vx * t - c.x); }
 
@@ -440,13 +591,14 @@
       for (const s of this.shots) {
         s.life -= dt;
         for (let i = 0; i < 2 && s.life > 0; i++) {              // zwei Teilschritte, damit nichts durchrutscht
+          if (s.g) s.vy += s.g * dt / 2;
           s.x += s.vx * dt / 2; s.y += s.vy * dt / 2;
           if (s.y >= this.ground(s.x)) { s.life = 0; if (s.mine) this.emit('dust', s.x, s.y); break; }
           if (s.mine) {
             for (const e of this.ents) if (e.hp > 0 && this.inBox(e, s.x, s.y, 1)) { this.damageEnt(e, s.dmg, 'gun'); this.emit('spark', s.x, s.y); s.life = 0; break; }
-            for (const c of this.crows) if (s.life > 0 && Math.hypot(c.x - s.x, c.y - s.y) < 10) { c.hp -= s.dmg; this.emit('spark', s.x, s.y); s.life = 0; }
+            for (const c of this.crows) if (s.life > 0 && Math.hypot(c.x - s.x, c.y - s.y) < c.F.r * 0.85) { c.hp -= s.dmg; this.emit('spark', s.x, s.y); s.life = 0; }
             for (const r of this.rockets) if (s.life > 0 && Math.hypot(r.x - s.x, r.y - s.y) < 7) { r.hp = 0; s.life = 0; }
-          } else if (!p.dead && !p.ground && Math.hypot(p.x - s.x, p.y - s.y) < (s.kind === 'flak' ? 13 : 8)) { this.hurt(s.dmg); s.life = 0; if (s.kind) this.emit('puff', s.x, s.y); }
+          } else if (!p.dead && !p.ground && Math.hypot(p.x - s.x, p.y - s.y) < (s.kind === 'flak' ? 13 : s.kind === 'plasma' ? 10 : 8)) { this.hurt(s.dmg); s.life = 0; if (HEAVY[s.kind]) this.emit('puff', s.x, s.y); }
         }
         if (s.kind === 'flak' && s.life <= 0) this.emit('puff', s.x, s.y);
       }
@@ -476,6 +628,21 @@
       this.rockets = this.rockets.filter(r => r.hp > 0);
     }
 
+    // Vulkanbrocken fliegen in hohem Bogen und treffen nur das Flugzeug
+    stepRocks(dt) {
+      const p = this.p, V = this.level.volcano;
+      if (V && Math.abs(p.x - V.x) < 600 && !p.ground) {
+        this.rockTimer -= dt * (this.easy ? 0.6 : 1);
+        if (this.rockTimer <= 0) { this.rockTimer = 1.5 + this.rand(); this.rocks.push({ x: V.x, y: this.ground(V.x) - 100, vx: (this.rand() - 0.5) * 230, vy: -130 - this.rand() * 60, ph: 0 }); this.emit('rock', V.x, this.ground(V.x) - 100); }
+      }
+      for (const r of this.rocks) {
+        r.vy += 105 * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.ph += dt * 4;
+        if (!p.dead && !p.ground && Math.hypot(p.x - r.x, p.y - r.y) < 11) { this.hurt(16); r.done = true; this.emit('puff', r.x, r.y); }
+        if (r.y > this.ground(r.x)) { r.done = true; this.emit('puff', r.x, r.y); }
+      }
+      this.rocks = this.rocks.filter(r => !r.done);
+    }
+
     stepFlocks(dt) {
       const p = this.p;
       for (const f of this.flocks) {
@@ -496,5 +663,5 @@
     medals() { return 1 + (this.lives === 3 ? 1 : 0) + (this.animalsHit === 0 ? 1 : 0); }
   }
 
-  Object.assign(KK, { World, TYPES, PHYS, RUNWAY, MAX, WORLD_H: H, rng, clamp, angDiff });
+  Object.assign(KK, { World, TYPES, FLYERS, PHYS, RUNWAY, MAX, WORLD_H: H, rng, clamp, angDiff });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -3,70 +3,81 @@
 <head>
 <meta charset="utf-8">
 <title>Spitting Dromedary</title>
-<meta name="claude:search" content="Browserspiel im Retro-Pixel-Stil: Mit einem gelb-grünen Doppeldecker startet man von der eigenen Basis, fliegt Loopings, wirft Bomben und schießt auf Lager, Panzer, Soldaten und dampfende Roboter. Sechs Level mit Flak, Ballons, Wind, Nachtflug und Endgegner. Seitlich scrollendes Arcade-Flugspiel, Shoot 'em up, spielbar mit Tastatur oder Touch.">
+<meta name="claude:search" content="Browserspiel im Stil gedruckter Plakate: Mit einem Doppeldecker fliegt man durch zehn Zeitalter, von Dinosauriern über Burgen und das Jahr 1917 bis in eine ferne Zukunft. Loopings fliegen, Bomben werfen, schießen, landen und auftanken. Seitlich scrollendes Arcade-Flugspiel, Shoot 'em up, spielbar mit Tastatur oder Touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=League+Gothic&display=swap">
 <style>
-:root{color-scheme:dark;--wood:#6b3f26;--dark:#3d2318;--ink:#fff3d6;--teal:#1f8a83;--deep:#14252a;--yel:#f2b632;--red:#d9643c}
+:root{color-scheme:dark;--d:#2b2a22;--m:#646044;--l:#a59765;--p:#e4d6ab;--ac:#b7472a;--ink:#2b2a22}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;background:var(--dark);color:var(--ink);font:400 20px/1.25 "Jersey 15",ui-monospace,Menlo,monospace;overflow:hidden;touch-action:manipulation}
+body{margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;background:var(--d);color:var(--p);font:400 17px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer}
-#stage{position:relative;overflow:hidden;background:#4f9bc9}
-#view{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
-#toast{position:absolute;left:50%;top:14px;translate:-50% 0;width:max-content;max-width:min(560px,calc(100% - 32px));margin:0;padding:8px 14px;background:var(--deep);border:3px solid var(--yel);text-align:center}
+h1,h2,.lg,#nums dd,.act,#levels b,#pad button{font-family:"League Gothic",Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.01em}
+#stage{position:relative;overflow:hidden;background:var(--l)}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+#grain{position:absolute;inset:0;pointer-events:none}
+#head{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;padding:12px max(16px,2vw);color:var(--ink);pointer-events:none;line-height:1.05}
+#head b{display:block;font-size:clamp(28px,3.4vw,48px);font-weight:400}#head span{font-size:clamp(17px,1.9vw,26px)}#head div+div{text-align:right}
+body:not(.playing) #head{display:none}
+#toast{position:absolute;left:50%;top:14px;translate:-50% 0;width:max-content;max-width:min(520px,calc(100% - 32px));margin:0;padding:10px 18px;background:var(--d);color:var(--p);text-align:center}
 .sheet{position:absolute;inset:0;overflow:auto;padding:16px;display:grid;align-content:center;justify-items:center}
-#title{justify-items:start;align-content:start;padding:clamp(16px,4vw,48px)}
-h1{margin:0;font-size:clamp(46px,10vw,104px);line-height:.95;font-weight:400;color:var(--ink);text-shadow:4px 4px 0 var(--dark)}
-#title>p{margin:8px 0 18px;max-width:34em;font-size:22px;text-shadow:2px 2px 0 var(--dark);background:rgba(20,37,42,.72);padding:6px 10px}
-#levels{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;width:min(100%,760px)}
-#levels button{width:100%;min-height:64px;padding:8px 12px;text-align:left;background:var(--teal);border:0;box-shadow:inset 0 -5px 0 #125a5c,0 0 0 3px var(--dark)}
-#levels b,#levels span{display:block}#levels b{font-size:25px;font-weight:400}#levels span{font-size:18px}
-#levels button:disabled{background:#4d4a55;box-shadow:inset 0 -5px 0 #36333d,0 0 0 3px var(--dark);cursor:default;color:#d2cdd8}
+#title{justify-items:start;align-content:start;padding:clamp(16px,3vw,40px)}
+#title h1{margin:0;font-size:clamp(52px,9vw,112px);line-height:.95;color:var(--ink)}
+#title>p{margin:6px 0 18px;max-width:36em;font-size:19px;color:var(--ink);font-weight:500}
+#levels{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,172px),1fr));gap:8px;width:min(100%,940px)}
+#levels button{width:100%;min-height:92px;height:100%;padding:10px 14px;text-align:left;background:var(--bg);color:var(--fg);border:0;display:flex;flex-direction:column}
+#levels b{font-size:28px;line-height:1.05}#levels span{font-size:15px;line-height:1.3}#levels span:last-child{margin-top:auto;padding-top:6px}
+#levels button:disabled{cursor:default;background:var(--d);color:var(--l)}
 #levels button:not(:disabled):hover,.act:hover{filter:brightness(1.12)}
-:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
-#title label{display:flex;align-items:center;gap:10px;margin:16px 0;padding:8px 12px;background:rgba(20,37,42,.88);min-height:44px;cursor:pointer}
-#title input{width:22px;height:22px;accent-color:var(--yel);flex:none}
-#title dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 16px;padding:10px 14px;background:rgba(20,37,42,.88);max-width:520px}
-dt{color:var(--yel)}dd{margin:0}
-.card{background:var(--deep);border:4px solid var(--yel);padding:20px 24px;width:min(100%,420px);text-align:center}
-.card h2{margin:0 0 6px;font-size:40px;line-height:1.05;font-weight:400}.card p{margin:0 0 14px}
-.card table{width:100%;border-collapse:collapse;margin:0 0 16px;text-align:left}.card td{padding:3px 0}.card td+td{text-align:right}.card tr:last-child td{border-top:3px solid var(--teal);color:var(--yel)}
-.act{display:block;width:100%;min-height:48px;margin-top:10px;background:var(--teal);border:0;box-shadow:inset 0 -5px 0 #125a5c;font-size:23px}.act.main{background:var(--yel);color:#1d1a26;box-shadow:inset 0 -5px 0 #c97a1e}
-#endMedals{display:flex;justify-content:center;gap:12px;margin:0 0 14px}#endMedals i{width:30px;height:30px;background:#3a3546;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);position:relative}#endMedals i.on{background:var(--yel)}#endMedals i::after{content:"";position:absolute;inset:13px 5px;background:var(--deep)}
-#dash{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:10px 22px;align-items:center;padding:10px max(16px,2vw);background:linear-gradient(#7d4b2d,var(--wood));border-top:5px solid #a86a3d;box-shadow:inset 0 -6px 0 var(--dark)}
-#bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
-.g{font-size:18px;line-height:1.05}.g>div{height:9px;background:var(--deep);border:2px solid var(--dark)}.g i{display:block;height:100%;background:var(--yel)}.g .low i{background:var(--red)}
-#map{width:100%;height:58px;image-rendering:pixelated;border:4px solid var(--dark);display:block}
-#nums{display:grid;grid-template-columns:repeat(4,auto);gap:0 14px;margin:0;font-size:18px;text-align:center}#nums dt{color:#f6d9a8}#nums dd{font-size:28px;line-height:1;min-width:2.2em}
-#mid{display:grid;gap:5px}#mid p{margin:0;display:flex;gap:8px;justify-content:flex-end}
-#mid button{min-height:30px;padding:0 12px;background:var(--dark);border:0;font-size:18px}
-#pad{display:none;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px 12px 16px;background:var(--wood)}
-#pad button{height:62px;padding:0;background:var(--dark);border:0;box-shadow:inset 0 -5px 0 #25140d;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}#pad button.on{background:var(--teal)}
-#pad .f{background:#a8432f}#pad .b{background:#c97a1e}
+:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+.info{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;width:min(100%,940px)}
+.info>*{background:var(--d);color:var(--p);padding:12px 16px;margin:0}
+.info label{flex:1 1 260px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.info input{width:22px;height:22px;accent-color:var(--ac);flex:none}
+.info dl{flex:2 1 420px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:3px 18px}.info dl div{display:flex;gap:10px}
+dt{color:var(--l)}dd{margin:0}.info dt{flex:0 0 5.2em}
+.card{background:var(--d);padding:26px 30px;width:min(100%,420px);text-align:center}
+.card h2{margin:0 0 6px;font-size:48px;line-height:1.05}.card p{margin:0 0 16px}
+.card table{width:100%;border-collapse:collapse;margin:0 0 16px;text-align:left}.card td{padding:4px 0}.card td+td{text-align:right}.card tr:last-child td{border-top:1px solid var(--l);font-weight:600}
+.act{display:block;width:100%;min-height:50px;margin-top:8px;background:var(--m);border:0;font-size:26px}.act.main{background:var(--ac);color:#fff6e0}
+#endMedals{display:flex;justify-content:center;gap:12px;margin:0 0 14px}#endMedals i{width:32px;height:32px;background:var(--m);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);position:relative}#endMedals i.on{background:var(--ac)}#endMedals i::after{content:"";position:absolute;inset:14px 6px;background:var(--d)}
+#dash{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) auto;gap:10px 30px;align-items:center;padding:12px max(16px,2vw);background:var(--d)}
+#bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px}
+.g{font-size:15px;line-height:1.25}.g>div{height:7px;margin-top:3px;background:var(--m)}.g i{display:block;height:100%;background:var(--p)}.g .low i{background:var(--ac)}
+#map{width:100%;height:62px;display:block}
+#nums{display:grid;grid-template-columns:repeat(3,auto);gap:0 18px;margin:0;font-size:15px;text-align:center}#nums dd{font-size:34px;line-height:1;min-width:1.6em}
+#mid{display:flex;gap:20px;align-items:center}#mid p{margin:0;display:grid;gap:5px}
+#mid button{min-height:32px;padding:0 12px;white-space:nowrap;background:var(--m);border:0;font-size:15px}
+#pad{display:none;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:8px 12px 16px;background:var(--d)}
+#pad button{height:62px;padding:0;background:var(--m);border:0;font-size:24px;touch-action:none;user-select:none;-webkit-user-select:none}#pad button.on{filter:brightness(1.4)}
+#pad .f,#pad .b{background:var(--ac);color:#fff6e0}
 @media(pointer:coarse){.playing #pad{display:grid}#mid button{min-height:44px}}
 body:not(.playing) #dash{display:none}
-@media(max-width:860px){#dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#nums{grid-template-columns:repeat(4,1fr);gap:0}#mid{grid-column:1/-1;grid-row:1;grid-template-columns:1fr auto;align-items:center}#map{height:44px}}
-@media(max-height:480px){#dash{padding-block:4px 8px}#map{height:30px}#pad{padding-block:6px 8px}#pad button{height:44px}.sheet{align-content:start}}
+@media(max-width:860px){#dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}#mid{grid-column:1/-1;grid-row:1;justify-content:space-between}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(2,minmax(0,1fr))}#toast{top:74px}}
+@media(max-height:480px){#dash{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 16px;padding-block:4px}#mid{grid-column:auto;grid-row:auto;gap:12px}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}.g{font-size:13px;line-height:1.1}.g>div{height:4px;margin-top:2px}#map{height:34px}#nums{gap:0 10px;font-size:13px}#nums dd{font-size:22px}#mid button{min-height:36px;padding:0 9px}#head{padding-top:6px}#head b{font-size:24px}#head span{font-size:15px}#toast{top:8px;max-width:min(440px,calc(100% - 300px));padding:6px 12px;font-size:15px;line-height:1.25}#pad{padding-block:4px 6px}#pad button{height:44px}.sheet{align-content:start}}
 </style>
 </head>
 <body>
 <main id="stage">
-  <canvas id="view" width="384" height="216" aria-label="Spielfeld"></canvas>
+  <canvas id="view" width="560" height="280" aria-label="Spielfeld"></canvas>
+  <div id="grain" aria-hidden="true"></div>
+  <div id="head"><div><b class="lg" id="lvName"></b><span class="lg" id="lvYear"></span></div><div><b class="lg" id="score">0</b><span class="lg">Punkte</span></div></div>
   <p id="toast" role="status" hidden></p>
   <section id="title" class="sheet">
     <h1>Spitting Dromedary</h1>
-    <p>Ein Doppeldecker, sechs Einsätze und ein Regiment aus Blech. Zerstöre alle markierten Ziele und bring die Kiste heil nach Hause.</p>
+    <p>Ein Doppeldecker, zehn Zeitalter. Zerstöre alle markierten Ziele und bring die Kiste heil nach Hause.</p>
     <ol id="levels"></ol>
-    <label><input type="checkbox" id="easy"> <span>Flugschüler: kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
-    <dl>
-      <dt>↑ ↓</dt><dd>Nase hoch, Nase runter (halten für Looping)</dd>
-      <dt>← →</dt><dd>Gas in Flugrichtung, sonst bremsen</dd>
-      <dt>Leertaste</dt><dd>Maschinengewehr</dd>
-      <dt>B oder X</dt><dd>Bombe</dd>
-      <dt>P, M</dt><dd>Pause, Ton</dd>
-    </dl>
+    <div class="info">
+      <label><input type="checkbox" id="easy"> <span>Flugschüler: kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
+      <dl>
+        <div><dt>↑ ↓</dt><dd>Nase hoch, runter (halten: Looping)</dd></div>
+        <div><dt>← →</dt><dd>Gas in Flugrichtung, sonst bremsen</dd></div>
+        <div><dt>Leertaste</dt><dd>Maschinengewehr</dd></div>
+        <div><dt>B oder X</dt><dd>Bombe</dd></div>
+        <div><dt>P, M</dt><dd>Pause, Ton</dd></div>
+      </dl>
+    </div>
   </section>
   <section id="pause" class="sheet" hidden><div class="card"><h2>Pause</h2><p>Der Motor läuft im Leerlauf.</p><button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></section>
   <section id="end" class="sheet" hidden><div class="card"><h2 id="endTitle"></h2><p id="endText"></p><div id="endMedals" role="img"></div><table><tbody id="endRows"></tbody></table><button class="act main" id="next" data-first></button><button class="act" data-title>Zum Hauptmenü</button></div></section>
@@ -79,7 +90,7 @@ body:not(.playing) #dash{display:none}
   </div>
   <canvas id="map" width="360" height="40" aria-label="Übersichtskarte"></canvas>
   <div id="mid">
-    <dl id="nums"><div><dt>Bomben</dt><dd id="bombs">10</dd></div><div><dt>Kisten</dt><dd id="lives">3</dd></div><div><dt>Ziele</dt><dd id="left">0</dd></div><div><dt>Punkte</dt><dd id="score">0</dd></div></dl>
+    <dl id="nums"><div><dt>Bomben</dt><dd id="bombs">10</dd></div><div><dt>Kisten</dt><dd id="lives">3</dd></div><div><dt>Ziele</dt><dd id="left">0</dd></div></dl>
     <p><button id="stop">Pause</button><button id="mute">Ton aus</button></p>
   </div>
 </section>

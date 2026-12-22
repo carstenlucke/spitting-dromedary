@@ -2,17 +2,19 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/levels.js'); require('../js/world.js'); require('../js/bot.js');
-const { World, LEVELS, TYPES, MAX, botInput } = globalThis.KK;
+const { World, LEVELS, TYPES, FLYERS, MAX, botInput } = globalThis.KK;
 const DT = 1 / 60;
 const run = (w, sec, inp = {}) => { for (let i = 0; i < sec * 60; i++) { w.step(DT, typeof inp === 'function' ? inp(w) : inp); w.events.length = 0; } };
-const bare = (extra = {}) => new World(Object.assign({}, LEVELS[0], { items: [['hut', 2000]], planes: { total: 0, max: 0 } }, extra));
+const PLAIN = { name: 'Test', width: 2600, seed: 11, amp: 14, wind: 0, items: [['house', 2000]], planes: { types: ['crow'], total: 0, max: 0 } };
+const bare = (extra = {}) => new World(Object.assign({}, PLAIN, extra));
 const airborne = (w, x = 1000, y = 200) => Object.assign(w.p, { ground: false, x, y, v: 110, thr: 1, a: 0, flip: 1, safe: 0 });
 
 test('Level: Ziele liegen in der Karte und nicht auf der Startbahn', () => {
-  assert.equal(LEVELS.length, 6);
+  assert.equal(LEVELS.length, 10);
   for (const l of LEVELS) {
     assert.ok(l.items.some(([t]) => TYPES[t].obj), l.name);
     for (const [t, x] of l.items) { assert.ok(TYPES[t], t); assert.ok(x > 480 && x < l.width - 40, `${l.name}: ${t}@${x}`); }
+    assert.ok(l.planes.types.every(t => FLYERS[t]) && l.items.some(([t]) => t === l.planes.from), `${l.name}: Flieger`);
     const w = new World(l);
     assert.ok(Math.min(...w.h) > 120 && Math.max(...w.h) < 420, l.name);
   }
@@ -31,7 +33,7 @@ test('Looping dreht einmal herum, Rückenlage rollt sich auf', () => {
 
 test('Strömungsabriss nur im normalen Modus', () => {
   for (const easy of [false, true]) {
-    const w = new World(Object.assign({}, LEVELS[0], { items: [['hut', 2000]] }), { easy }); airborne(w, 1000, 200); w.p.v = 30; w.p.thr = 0; run(w, 0.1);
+    const w = new World(Object.assign({}, PLAIN, { items: [['house', 2000]] }), { easy }); airborne(w, 1000, 200); w.p.v = 30; w.p.thr = 0; run(w, 0.1);
     assert.equal(w.p.stalled, !easy);
   }
 });
@@ -49,25 +51,57 @@ test('Aufprall neben der Bahn kostet eine Maschine, nach drei ist Schluss', () =
 });
 
 test('Tiere kosten Punkte und eine Auszeichnung', () => {
-  const w = new World(Object.assign({}, LEVELS[0], { items: [['sheep', 900], ['hut', 2000]] })); w.score = 500;
+  const w = new World(Object.assign({}, PLAIN, { items: [['sheep', 900], ['house', 2000]] })); w.score = 500;
   w.explode(w.ents[0].x, w.ents[0].y, 27, 12, 'bomb'); assert.equal(w.score, 300); assert.equal(w.medals(), 2);
 });
 
-test('Blechkoloss kocht über und reißt Nachbarn mit', () => {
-  const w = new World(Object.assign({}, LEVELS[0], { items: [['robot', 1000], ['tank', 1030], ['hut', 2000]] }));
-  w.damageEnt(w.ents[0], 12, 'gun'); assert.ok(w.ents[0].boil > 0); run(w, 3);
-  assert.deepEqual(w.ents.map(e => e.type), ['hut']);
+test('Stelzenpanzer kocht über und reißt Nachbarn mit', () => {
+  const w = new World(Object.assign({}, PLAIN, { items: [['crab', 1000], ['rhomb', 1035], ['house', 2000]] }));
+  w.damageEnt(w.ents[0], 15, 'gun'); assert.ok(w.ents[0].boil > 0); run(w, 3);
+  assert.deepEqual(w.ents.map(e => e.type), ['house']);
 });
 
-test('Großer Kessel: Schornsteintreffer wirken stärker', () => {
-  const w = new World(Object.assign({}, LEVELS[0], { items: [['boss', 1000]] })), b = w.ents[0];
-  w.explode(b.x + 25, b.y, 27, 12, 'bomb'); const side = b.max - b.hp; w.explode(b.x, b.y - b.h, 27, 12, 'bomb');
+test('Chronosaurier: Treffer auf den Kern im Rücken wirken stärker', () => {
+  const w = new World(Object.assign({}, PLAIN, { items: [['chrono', 1000]] })), b = w.ents[0];
+  w.explode(b.x + 45, b.y, 27, 12, 'bomb'); const side = b.max - b.hp; w.explode(b.x, b.y - b.h, 27, 12, 'bomb');
   assert.ok(b.max - b.hp - side > side * 2);
 });
 
-test('Zerstörtes Nest schickt keine Krähen mehr', () => {
-  const w = new World(Object.assign({}, LEVELS[1], { items: [['nest', 2700], ['hut', 2960]] })); airborne(w, 700, 150);
-  w.ents[0].hp = 0; w.crowTimer = 0; run(w, 1); assert.equal(w.crows.length, 0);
+test('Ohne Startplatz kommen keine Flieger mehr', () => {
+  const planes = { types: ['crow'], total: 3, max: 1, from: 'hangar' }, w = new World(Object.assign({}, PLAIN, { planes, items: [['hangar', 1500], ['house', 2000]] })); airborne(w, 700, 150);
+  w.crowTimer = 0; run(w, 0.1); assert.equal(w.crows.length, 1);
+  w.crows = []; w.ents[0].hp = 0; w.crowTimer = 0; run(w, 1); assert.equal(w.crows.length, 0);
+});
+
+test('Schirmturm schützt seine Umgebung, aber nicht sich selbst', () => {
+  const w = new World(Object.assign({}, PLAIN, { items: [['shield', 1000], ['pod', 1060], ['pod', 1400]] })), [tower, near, far] = w.ents;
+  w.damageEnt(near, 99, 'bomb'); w.damageEnt(far, 99, 'bomb'); assert.equal(near.hp, near.max); assert.equal(far.hp, 0);
+  w.damageEnt(tower, 99, 'bomb'); w.damageEnt(near, 99, 'bomb'); assert.equal(near.hp, 0);
+});
+
+test('Ohne Radarkuppel bleiben Lenkraketen aus', () => {
+  for (const radar of [true, false]) {
+    const w = new World(Object.assign({}, PLAIN, { items: [['sam', 1000], ['radome', 2300]] })); if (!radar) w.ents[1].hp = 0;
+    let n = 0; for (let i = 0; i < 480; i++) { Object.assign(w.p, { ground: false, x: 900, y: 200, safe: 9 }); w.step(DT, {}); n = Math.max(n, w.rockets.length); }
+    assert.equal(n > 0, radar);
+  }
+});
+
+test('Mit dem letzten Rechenzentrum stürzt der Drohnenschwarm ab', () => {
+  const planes = { types: ['drone'], total: 9, max: 4, from: 'data', every: 0.2 }, w = new World(Object.assign({}, PLAIN, { planes, items: [['data', 1500], ['house', 2000]] }));
+  airborne(w, 700, 150); w.crowTimer = 0; w.p.safe = 99; run(w, 2); assert.ok(w.crows.length > 1);
+  w.damageEnt(w.ents[0], 99, 'bomb'); run(w, 0.1); assert.equal(w.crows.length, 0);
+});
+
+test('Elefant läuft ohne Turm friedlich davon', () => {
+  const w = new World(Object.assign({}, PLAIN, { items: [['elephant', 1000], ['house', 2000]] }));
+  w.explode(1000, w.ground(1000) - 20, 27, 12, 'bomb'); run(w, 1);
+  assert.ok(w.ents.some(e => e.type === 'elefree')); assert.equal(w.animalsHit, 0); assert.equal(w.targetsLeft, 1);
+});
+
+test('Vulkan wirft nur Brocken, wenn das Flugzeug in der Nähe ist', () => {
+  const w = bare({ volcano: { x: 1300 } }); run(w, 6); assert.equal(w.rocks.length, 0);
+  let n = 0; for (let i = 0; i < 480; i++) { Object.assign(w.p, { ground: false, x: 1000, y: 200, safe: 9 }); w.step(DT, {}); n = Math.max(n, w.rocks.length); } assert.ok(n > 0);
 });
 
 test('Sieg erst nach der Landung', () => {

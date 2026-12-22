@@ -1,4 +1,4 @@
-/* Töne aus dem Web-Audio-Baukasten: Rechteckwellen und Rauschen, keine Tondateien. */
+/* Töne aus dem Web-Audio-Baukasten: Schwingungen und Rauschen, keine Tondateien. */
 (function (root) {
   'use strict';
   const KK = root.KK;
@@ -29,6 +29,12 @@
         case 'drop': A.tone(1250, 420, 0.75, 0.05); break;
         case 'boom': A.noise(0.25 + e.size / 70, 0.5 * k, 500 + e.size * 14); A.tone(120, 32, 0.3, 0.16 * k); break;
         case 'cannon': A.noise(0.14, 0.24 * k, 900); break;
+        case 'laser': A.tone(1400, 320, 0.13, 0.06 * k, 'sawtooth'); break;
+        case 'fire': A.noise(0.3, 0.2 * k, 1200); break;
+        case 'poof': A.noise(0.22, 0.2 * k, 1400); A.tone(420, 760, 0.14, 0.06 * k, 'triangle'); break;
+        case 'rock': A.noise(0.5, 0.26 * k, 380); break;
+        case 'shield': A.tone(980, 1240, 0.09, 0.07 * k, 'sine'); break;
+        case 'swarmdown': A.tone(1300, 90, 1.1, 0.09, 'sawtooth'); break;
         case 'puff': A.noise(0.16, 0.16 * k, 700); break;
         case 'rocket': A.tone(220, 760, 0.5, 0.07 * k, 'sawtooth'); break;
         case 'hit': A.tone(170, 70, 0.12, 0.16); break;
