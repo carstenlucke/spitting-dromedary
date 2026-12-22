@@ -1,4 +1,4 @@
-# Klapperkiste
+# Spitting Dromedary
 
 Ein Doppeldecker-Spiel für den Browser im Geist der seitlich scrollenden DOS-Flugspiele der 80er.
 Name, Grafik, Level, Figuren und Töne sind eigenständig; es enthält keinen Code und keine Inhalte anderer Spiele.
