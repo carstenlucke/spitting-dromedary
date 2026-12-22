@@ -1,12 +1,12 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, LEVELS, Renderer, THEMES, palette, mixInk, MAX, audio } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, LEVELS, Renderer, THEMES, palette, mixInk, MAX, audio, addScore, cleanName, NAME_MAX, NOBODY } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
   const R = new Renderer($('view')), keys = {}, HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); } catch (e) { /* ohne Speicher geht es auch */ } } };
-  const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false }, store.get());
-  let world, mode = 'title', cur = 0, bot = {}, acc = 0, last = 0, toastT = 0, tips = [], shown = {};
+  const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false, name: '', scores: {} }, store.get());
+  let world, mode = 'title', cur = 0, bot = {}, acc = 0, last = 0, toastT = 0, tips = [], shown = {}, entry = null;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb' };
   const keyOf = e => KEYS[e.code] || KEYS[e.key] || KEYS[(e.key || '').toLowerCase()];
@@ -56,7 +56,13 @@
     $('endMedals').innerHTML = won ? [0, 1, 2].map(i => `<i class="${i < m ? 'on' : ''}"></i>`).join('') : ''; $('endMedals').setAttribute('aria-label', won ? `${m} von 3 Schrauben` : '');
     $('next').textContent = !won ? 'Noch einmal' : lastLevel ? 'Zum Hauptmenü' : 'Nächster Einsatz';
     $('next').onclick = () => !won ? start(cur) : lastLevel ? title() : start(cur + 1);
-    show('end');
+    // Das Ergebnis steht sofort in der Liste, der Name lässt sich danach noch ändern
+    entry = won ? { n: save.name, p: total, e: w.easy ? 1 : 0 } : null;
+    const place = won ? addScore(scoresOf(cur), entry) : 0; if (won) store.set(save);
+    $('endCard').classList.toggle('wide', won); $('endBoard').hidden = !won; $('nameForm').hidden = !place;
+    if (won) board('endList', cur, entry);
+    if (place) { $('place').textContent = `Platz ${place} in der Bestenliste! Wie heißt du?`; $('name').value = save.name; }
+    show('end'); if (place && matchMedia('(pointer: fine)').matches) $('name').select();
   }
 
   // Höhenruder wahlweise wie am Steuerknüppel: runter drücken zieht hoch
@@ -69,10 +75,25 @@
     for (const [k, up] of [['up', !on], ['down', on]]) document.querySelector(`[data-key=${k}]`).setAttribute('aria-label', up ? 'Nase hoch' : 'Nase runter');
   }
 
+  // Liste eines Levels ausgeben; mark hebt den eigenen neuen Eintrag hervor. Namen nur als Text einsetzen, nie als HTML.
+  const scoresOf = i => Array.isArray(save.scores[i]) ? save.scores[i] : save.scores[i] = [];
+  function board(id, i, mark) {
+    const el = (tag, text) => { const n = document.createElement(tag); n.textContent = text; return n; };
+    const rows = scoresOf(i).map((o, k) => { const li = document.createElement('li'); li.append(el('i', `${k + 1}.`), el('b', o.n || NOBODY)); if (o.e) li.append(el('small', 'Flugschüler')); li.append(el('span', o.p.toLocaleString('de-DE'))); if (o === mark) li.className = 'new'; return li; });
+    $(id).replaceChildren(...(rows.length ? rows : [el('li', 'Noch keine Einträge. Gewinne das Level, dann stehst du hier.')]));
+    $(id === 'endList' ? 'endBoardTitle' : 'boardTitle').textContent = `${i + 1}. ${LEVELS[i].name}`;
+  }
+  function boards(i) {
+    $('tabs').innerHTML = LEVELS.map((l, k) => `<button class="lg" data-tab="${k}" aria-label="Level ${k + 1}, ${l.name}" aria-pressed="${k === i}" ${k >= save.open ? 'disabled' : ''}>${k + 1}</button>`).join('');
+    board('board', i);
+  }
+
   function clearKeys() { for (const k in keys) keys[k] = false; }
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     audio.unlock();
+    if (e.target === $('name')) { if (e.repeat && e.key.length === 1) e.preventDefault(); return; }   // noch gehaltene Flugtasten nicht mitschreiben
+    if (e.key === 'Escape' && !$('scores').hidden) { closeScores(); return; }
     if (isKey(e, 'M') && !e.repeat) { mute(!save.mute); return; }
     if ((isKey(e, 'P') || e.key === 'Escape') && !e.repeat) { pause(mode === 'play'); return; }
     if (mode === 'play' && keyOf(e)) { keys[keyOf(e)] = true; e.preventDefault(); }
@@ -89,6 +110,13 @@
   $('levels').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b) { audio.unlock(); start(+b.dataset.level); } });
   $('easy').addEventListener('change', e => { save.easy = e.target.checked; store.set(save); });
   for (const c of document.querySelectorAll('[data-invert]')) c.addEventListener('change', () => invert(c.checked));
+  $('name').maxLength = NAME_MAX;
+  $('name').addEventListener('input', () => { if (!entry) return; entry.n = save.name = cleanName($('name').value); store.set(save); board('endList', cur, entry); });
+  $('nameForm').addEventListener('submit', e => { e.preventDefault(); $('nameForm').hidden = true; $('next').focus(); });
+  const closeScores = () => { show('title'); $('showScores').focus(); };
+  $('showScores').onclick = () => { boards(Math.min(save.open, LEVELS.length) - 1); show('scores'); };
+  $('closeScores').onclick = closeScores;
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { boards(+b.dataset.tab); $('tabs').children[b.dataset.tab].focus(); } });
   $('mute').addEventListener('click', e => { mute(!save.mute); e.currentTarget.blur(); });
   $('stop').addEventListener('click', e => { e.currentTarget.blur(); pause(mode === 'play'); });
   $('resume').onclick = () => pause(false); $('again').onclick = () => start(cur);

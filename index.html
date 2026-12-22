@@ -22,7 +22,7 @@ h1,h2,.lg,#nums dd,.act,#levels b,#pad button{font-family:"League Gothic",Impact
 body:not(.playing) #head{display:none}
 #toast{position:absolute;left:50%;top:14px;translate:-50% 0;width:max-content;max-width:min(520px,calc(100% - 32px));margin:0;padding:10px 18px;background:var(--d);color:var(--p);text-align:center}
 #stage:has(.sheet:not([hidden])) #toast{visibility:hidden}
-.sheet{position:absolute;inset:0;overflow:auto;padding:16px;display:grid;align-content:center;justify-items:center}
+.sheet{position:absolute;inset:0;overflow:auto;padding:16px;display:grid;align-content:safe center;justify-items:center}
 #title{justify-items:start;align-content:start;padding:clamp(16px,3vw,40px)}
 #title h1{margin:0;font-size:clamp(52px,9vw,112px);line-height:.95;color:var(--ink)}
 #title>p{margin:6px 0 18px;max-width:36em;font-size:19px;color:var(--ink);font-weight:500}
@@ -42,6 +42,15 @@ dt{color:var(--l)}dd{margin:0}.info dt{flex:0 0 5.2em}
 .card h2{margin:0 0 6px;font-size:48px;line-height:1.05}.card p{margin:0 0 16px}
 .card table{width:100%;border-collapse:collapse;margin:0 0 16px;text-align:left}.card td{padding:4px 0}.card td+td{text-align:right}.card tr:last-child td{border-top:1px solid var(--l);font-weight:600}
 .act{display:block;width:100%;min-height:50px;margin-top:8px;background:var(--m);border:0;font-size:26px}.act.main{background:var(--ac);color:#fff6e0}
+.card.wide{width:min(100%,820px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 36px}
+.card h3{margin:0 0 8px;font-size:30px;font-weight:400;line-height:1.1;text-align:left}
+.hs{list-style:none;margin:0;padding:0;text-align:left}.hs li{display:flex;align-items:baseline;gap:8px;padding:3px 8px;min-height:30px}
+.hs li.new{background:var(--ac);color:#fff6e0}.hs i{flex:0 0 1.5em;font-style:normal;text-align:right;opacity:.8}.hs b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hs small{font-size:13px;opacity:.85}.hs span{margin-left:auto;font-variant-numeric:tabular-nums}
+#nameForm{margin:0 0 16px;text-align:left}#nameForm p{margin:0 0 6px}#nameForm div{display:flex;gap:8px}
+#name{flex:1 1 0;height:46px;padding:0 12px;font:inherit;font-size:18px;color:var(--d);background:var(--p);border:0;border-radius:0}
+#nameForm button{flex:none;min-height:46px;margin:0;width:auto;padding:0 16px;font-size:22px}
+#tabs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:0 0 14px}#tabs button{min-height:44px;padding:0;background:var(--m);border:0;font-size:22px}#tabs button[aria-pressed=true]{background:var(--ac);color:#fff6e0}#tabs button:disabled{opacity:.4;cursor:default}
+#scores .hs{min-height:300px}#showScores{flex:1 1 100%;margin:0;padding:6px 16px;background:var(--m)}
 #endMedals{display:flex;justify-content:center;gap:12px;margin:0 0 14px}#endMedals i{width:32px;height:32px;background:var(--m);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);position:relative}#endMedals i.on{background:var(--ac)}#endMedals i::after{content:"";position:absolute;inset:14px 6px;background:var(--d)}
 #dash{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) auto;gap:10px 30px;align-items:center;padding:12px max(16px,2vw);background:var(--d)}
 #bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px}
@@ -56,6 +65,7 @@ dt{color:var(--l)}dd{margin:0}.info dt{flex:0 0 5.2em}
 @media(pointer:coarse){.playing #pad{display:grid}#mid button{min-height:44px}}
 body:not(.playing) #dash{display:none}
 @media(max-width:860px){#dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}#mid{grid-column:1/-1;grid-row:1;justify-content:space-between}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(2,minmax(0,1fr))}#toast{top:74px}}
+@media(max-width:480px){.card{padding:20px 18px}#tabs{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-height:480px){#dash{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 16px;padding-block:4px}#mid{grid-column:auto;grid-row:auto;gap:12px}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}.g{font-size:13px;line-height:1.1}.g>div{height:4px;margin-top:2px}#map{height:34px}#nums{gap:0 10px;font-size:13px}#nums dd{font-size:22px}#mid button{min-height:36px;padding:0 9px}#head{padding-top:6px}#head b{font-size:24px}#head span{font-size:15px}#toast{top:8px;max-width:min(440px,calc(100% - 300px));padding:6px 12px;font-size:15px;line-height:1.25}#pad{padding-block:4px 6px}#pad button{height:44px}.sheet{align-content:start}}
 </style>
 </head>
@@ -70,6 +80,7 @@ body:not(.playing) #dash{display:none}
     <p>Ein Doppeldecker, zehn Zeitalter. Zerstöre alle markierten Ziele und bring die Kiste heil nach Hause.</p>
     <ol id="levels"></ol>
     <div class="info">
+      <button class="act" id="showScores">Bestenliste</button>
       <div class="opts">
         <label class="opt"><input type="checkbox" id="easy"> <span>Flugschüler: kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
         <label class="opt"><input type="checkbox" data-invert> <span>Steuerknüppel: ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
@@ -85,7 +96,11 @@ body:not(.playing) #dash{display:none}
   </section>
   <section id="pause" class="sheet" hidden><div class="card"><h2>Pause</h2><p>Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span>Steuerknüppel: ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></section>
-  <section id="end" class="sheet" hidden><div class="card"><h2 id="endTitle"></h2><p id="endText"></p><div id="endMedals" role="img"></div><table><tbody id="endRows"></tbody></table><button class="act main" id="next" data-first></button><button class="act" data-title>Zum Hauptmenü</button></div></section>
+  <section id="end" class="sheet" hidden><div class="card" id="endCard"><div><h2 id="endTitle"></h2><p id="endText"></p><div id="endMedals" role="img"></div><table><tbody id="endRows"></tbody></table>
+    <form id="nameForm" autocomplete="off"><p><label for="name" id="place"></label></p><div><input id="name" type="text" placeholder="Dein Name" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="act main">Eintragen</button></div></form>
+    <button class="act main" id="next" data-first></button><button class="act" data-title>Zum Hauptmenü</button></div>
+    <div id="endBoard"><h3 class="lg" id="endBoardTitle"></h3><ol class="hs" id="endList"></ol></div></div></section>
+  <section id="scores" class="sheet" hidden><div class="card" style="width:min(100%,520px)"><h2>Bestenliste</h2><div id="tabs" role="group" aria-label="Level"></div><h3 class="lg" id="boardTitle"></h3><ol class="hs" id="board"></ol><button class="act main" id="closeScores" data-first>Zurück</button></div></section>
 </main>
 <section id="dash" aria-label="Armaturenbrett">
   <div id="bars">
@@ -106,6 +121,7 @@ body:not(.playing) #dash{display:none}
 <script src="js/sprites.js"></script>
 <script src="js/render.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/scores.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

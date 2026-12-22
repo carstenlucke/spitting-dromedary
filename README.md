@@ -30,6 +30,7 @@ Auf Touch-Geräten erscheinen Schaltflächen.
 - Feindliche Flieger hängen an einem Gebäude des Levels, etwa der Burg oder der Flugzeughalle. Ist es zerstört, kommen keine mehr.
 - Panzerloks und Stelzenpanzer kochen schwer beschädigt über und explodieren kurz darauf samt Umgebung.
 - Getroffene Tiere kosten 200 Punkte und eine der drei Schrauben.
+- Die zehn besten Ergebnisse je Level stehen mit Name in der Bestenliste. Sie wird nur im Browser gespeichert (`localStorage`).
 
 ## Level
 
@@ -56,8 +57,9 @@ Auf Touch-Geräten erscheinen Schaltflächen.
 | `js/sprites.js` | Figuren als Formenlisten mit Tonwerten statt Farben |
 | `js/render.js` | Darstellung; Druckfarben je Zeitalter in `THEMES`, Figurengröße in `Z`, Bildausschnitt in `VIEW` |
 | `js/audio.js` | Erzeugte Töne (Web Audio) |
+| `js/scores.js` | Bestenliste je Level: Einsortieren, Namen bereinigen |
 | `js/main.js` | Eingabe, Menüs, Bildschleife |
 
 ## Tests
 
-`node --test tests/` prüft Flugverhalten und Regeln und lässt den Autopiloten jedes Level durchspielen.
+`node --test tests/` prüft Flugverhalten, Regeln und Bestenliste und lässt den Autopiloten jedes Level durchspielen.
