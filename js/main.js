@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const R = new Renderer($('view')), keys = {}, HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); } catch (e) { /* ohne Speicher geht es auch */ } } };
-  const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false }, store.get());
+  const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false }, store.get());
   let world, mode = 'title', cur = 0, bot = {}, acc = 0, last = 0, toastT = 0, tips = [], shown = {};
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb' };
@@ -59,6 +59,16 @@
     show('end');
   }
 
+  // Höhenruder wahlweise wie am Steuerknüppel: runter drücken zieht hoch
+  const steer = () => save.invert ? { ...keys, up: keys.down, down: keys.up } : keys;
+  const tip = s => save.invert ? s.replaceAll('↑', '↓') : s;
+  function invert(on) {
+    save.invert = on; store.set(save); clearKeys();
+    for (const c of document.querySelectorAll('[data-invert]')) c.checked = on;
+    $('pitch').textContent = on ? '↓ ↑' : '↑ ↓';
+    for (const [k, up] of [['up', !on], ['down', on]]) document.querySelector(`[data-key=${k}]`).setAttribute('aria-label', up ? 'Nase hoch' : 'Nase runter');
+  }
+
   function clearKeys() { for (const k in keys) keys[k] = false; }
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -78,6 +88,7 @@
   function mute(m) { save.mute = m; store.set(save); audio.mute(m); $('mute').textContent = m ? 'Ton an' : 'Ton aus'; }
   $('levels').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b) { audio.unlock(); start(+b.dataset.level); } });
   $('easy').addEventListener('change', e => { save.easy = e.target.checked; store.set(save); });
+  for (const c of document.querySelectorAll('[data-invert]')) c.addEventListener('change', () => invert(c.checked));
   $('mute').addEventListener('click', e => { mute(!save.mute); e.currentTarget.blur(); });
   $('stop').addEventListener('click', e => { e.currentTarget.blur(); pause(mode === 'play'); });
   $('resume').onclick = () => pause(false); $('again').onclick = () => start(cur);
@@ -99,12 +110,12 @@
     if (mode === 'play' || mode === 'title') {
       acc += dt;
       while (acc >= 1 / 60) {
-        acc -= 1 / 60; world.step(1 / 60, mode === 'title' ? KK.botInput(world, bot) : keys); R.tick(1 / 60);
+        acc -= 1 / 60; world.step(1 / 60, mode === 'title' ? KK.botInput(world, bot) : steer()); R.tick(1 / 60);
         if (world.events.length) { R.events(world.events); if (mode === 'play') for (const e of world.events) { audio.play(e, world.p.x); const m = says(e); if (m) toast(...m); } world.events.length = 0; }
         if (mode === 'title' && (world.phase === 'won' || world.phase === 'lost')) { world = new World(demoLevel(), { easy: true }); world.lives = 99; bot = {}; R.load(world); }
         if (mode === 'play') {
           if (toastT > 0 && (toastT -= 1 / 60) <= 0) $('toast').hidden = true;
-          if (toastT <= 0 && tips.length && tips[0][1](world)) toast(tips.shift()[0], HINT); else if (tips.length > 2 && !world.p.ground) tips.shift();
+          if (toastT <= 0 && tips.length && tips[0][1](world)) toast(tip(tips.shift()[0]), HINT); else if (tips.length > 2 && !world.p.ground) tips.shift();
           if (world.phase === 'won' || world.phase === 'lost') { finish(world.phase === 'won'); break; }
         }
       }
@@ -113,6 +124,6 @@
     R.draw(); hud();
   }
   new ResizeObserver(() => { R.resize(); }).observe($('stage'));
-  paper(); R.resize(); mute(save.mute); title(); requestAnimationFrame(frame);
+  paper(); R.resize(); mute(save.mute); invert(save.invert); title(); requestAnimationFrame(frame);
   KK.debug = { get world() { return world; }, get mode() { return mode; }, start, title, R };
 })();

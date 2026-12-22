@@ -13,7 +13,7 @@ Nur die Schriften kommen von Google Fonts; ohne Netz greifen Ersatzschriften.
 
 | Taste | Wirkung |
 |---|---|
-| ↑ / ↓ (W / S) | Nase hoch / runter, gehalten: Looping |
+| ↑ / ↓ (W / S) | Nase hoch / runter, gehalten: Looping (mit der Option „Steuerknüppel“ im Haupt- und Pausenmenü vertauscht) |
 | ← / → (A / D) | Gas in Flugrichtung, sonst bremsen |
 | Leertaste | Maschinengewehr |
 | B, X oder Umschalt | Bombe |
