@@ -23,7 +23,7 @@ body:not(.playing) #head{display:none}
 #toast{position:absolute;left:50%;top:14px;translate:-50% 0;width:max-content;max-width:min(520px,calc(100% - 32px));margin:0;padding:10px 18px;background:var(--d);color:var(--p);text-align:center}
 #stage:has(.sheet:not([hidden])) #toast{visibility:hidden}
 .sheet{position:absolute;inset:0;overflow:auto;padding:16px;display:grid;align-content:safe center;justify-items:center}
-.sheet:not(#title){z-index:2}
+.sheet:not(#title){z-index:2;overflow:hidden auto}
 #title{display:block;place-content:normal;place-items:normal;padding:0;background:var(--p);color:var(--d);overflow:hidden auto;scrollbar-width:none}
 #chart{position:relative;overflow:hidden}#chart::after{content:"";position:absolute;inset:0;background:var(--grain) 0 0/120px;pointer-events:none}
 #art{position:absolute;inset:0;width:100%;height:100%;display:block}#plane{position:absolute;left:0;top:0;pointer-events:none}
@@ -45,42 +45,48 @@ body:not(.playing) #head{display:none}
 .tall #chart nav{margin-top:calc(var(--u)*4px)}.tall #levels b{font-size:calc(var(--u)*21px)}.tall #levels .sel b{font-size:calc(var(--u)*24px)}.tall #levels .label>span{font-size:calc(var(--u)*13.5px)}
 .tall #pick{position:sticky;inset:auto 0 0;width:auto;padding:12px 16px 16px;background:var(--p);border-top:3px solid var(--d);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
 .tall #pick h2{font-size:28px;white-space:normal}.tall #pick h2 span{white-space:nowrap}.tall #pick p{grid-column:1/-1;margin:0;font-size:15px}.tall #go{grid-area:1/2;margin:0}
-.act:hover{filter:brightness(1.12)}
+.act:hover{filter:brightness(1.06)}
 :focus-visible{outline:3px solid var(--ac);outline-offset:3px}
-.opt{display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left}.card .opt{min-height:44px;margin-bottom:8px}
-.opt input{width:22px;height:22px;accent-color:var(--ac);flex:none}
-.keys{margin:0 0 16px;text-align:left;display:grid;gap:8px}.keys div{display:flex;gap:14px}.keys dt{flex:0 0 5.6em}
-dt{color:var(--l)}dd{margin:0}
-.card{background:var(--d);padding:26px 30px;width:min(100%,420px);text-align:center}
-.card h2{margin:0 0 6px;font-size:48px;line-height:1.05}.card p{margin:0 0 16px}
-.card table{width:100%;border-collapse:collapse;margin:0 0 16px;text-align:left}.card td{padding:4px 0}.card td+td{text-align:right}.card tr:last-child td{border-top:1px solid var(--l);font-weight:600}
-.act{display:block;width:100%;min-height:50px;margin-top:8px;background:var(--m);border:0;font-size:26px}.act.main{background:var(--ac);color:#fff6e0}
-.card.wide{width:min(100%,820px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 36px}
+button:focus-visible,#go:focus-visible span{outline:none;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}nav button.lg:focus-visible,nav.lg button:focus-visible,footer button:focus-visible{color:var(--ac)}
+/* Fenster als Papierstapel: .sheaf ist der Stapel, .wire das oberste Blatt, .form der gedruckte Rahmen */
+.sheaf{position:relative;isolation:isolate;width:min(100%,var(--w,480px));color:var(--d);rotate:-.8deg}
+.sheaf::before,.sheaf::after{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--p),var(--l) 55%);box-shadow:8px 10px 0 rgba(43,42,34,.22);transform:translate(1.6%,1%) rotate(var(--a,2.2deg))}.sheaf::after{background:color-mix(in srgb,var(--p),var(--l) 35%);transform:translate(-1.6%,.8%) rotate(calc(var(--a,2.2deg)*-.55))}
+.sheaf>.wire{padding:14px;box-shadow:8px 10px 0 rgba(43,42,34,.22)}.sheaf .form{border:2.5px solid var(--d)}
+.sheaf h2{margin:0;padding:10px 22px 4px;font-size:56px;line-height:1.05}
+.sheaf footer{padding:8px 22px;border-top:1.5px solid var(--d)}
+.sheaf footer button{min-height:44px;padding:0;background:none;border:0;font-size:28px;white-space:nowrap}.sheaf footer button:hover{color:var(--ac)}.sheaf [data-close]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.body{padding:14px 22px 22px;border-top:1.5px solid var(--d)}.body>p{margin:0 0 10px}
+.keys{margin:0;padding:4px 22px 14px;border-top:1.5px solid var(--d)}.keys div,.opt{border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet))}.keys div{display:flex;gap:14px;align-items:baseline;padding:9px 0 7px}.keys div:last-child,.opts .opt:last-child{border:0}
+dd{margin:0}.keys dt{flex:0 0 138px;font:700 16px/1.3 "Courier Prime","Courier New",monospace;text-transform:uppercase}
+.keys dt.ar{font:600 24px/1 Barlow,system-ui,sans-serif}.opts{padding-block:4px}#endText{margin:0 0 10px}
+.opt{display:flex;align-items:center;gap:16px;min-height:44px;padding:10px 0;line-height:1.3;cursor:pointer}.opt b{display:block;font:400 26px/1.1 "League Gothic",Impact,sans-serif;letter-spacing:.01em}
+.opt input{appearance:none;flex:none;width:28px;height:28px;margin:0;border:2.5px solid var(--d);cursor:pointer;display:grid;place-items:center}.opt input:checked::before{content:"";width:24px;height:24px;background:var(--ac);rotate:4deg;clip-path:polygon(12% 0,50% 36%,90% 2%,100% 14%,64% 50%,98% 88%,86% 100%,50% 64%,14% 98%,0 86%,36% 50%,2% 12%)}
+.act{display:block;width:100%;min-height:50px;margin-top:12px;padding:0 14px;background:color-mix(in srgb,var(--p) 88%,#fff);color:var(--d);border:0;box-shadow:3px 3px 0 rgba(43,42,34,.22);font-size:28px;transform:rotate(-.3deg)}.act.main{background:var(--ac);color:#fff6e0;transform:rotate(.35deg)}
+#endCard.wide{--w:880px;--a:1.4deg}#endCard .body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px 30px}
+#endCard table{width:100%;border-collapse:collapse;margin:0 0 8px;font:700 16px/1.3 "Courier Prime","Courier New",monospace}#endCard td{padding:7px 0 4px;border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet))}#endCard td+td{text-align:right}#endCard tr:last-child td{border-bottom:0}#endCard tr:nth-last-child(2):not(:first-child) td{border-bottom:1.5px solid var(--d)}
 /* Bestenliste als Telegramm: Papier mit aufgeklebten Streifen */
 .wire{--sheet:color-mix(in srgb,var(--p) 58%,#fff);background:var(--sheet);color:var(--d);text-align:left}
-.wire p,.hs{margin:0;font:700 16px/1.3 "Courier Prime","Courier New",monospace;text-transform:uppercase}
+.from p,#endFrom,.hs{margin:0;font:700 16px/1.3 "Courier Prime","Courier New",monospace;text-transform:uppercase}
 .hs{list-style:none;padding:0;display:grid;gap:5px}
 .hs li{display:flex;align-items:center;gap:6px;min-height:30px;padding:2px 9px 0;background:color-mix(in srgb,var(--p) 88%,#fff);box-shadow:3px 3px 0 rgba(43,42,34,.18)}
 .hs li:nth-child(3n+1){transform:translateX(-3px) rotate(.25deg)}.hs li:nth-child(3n+2){transform:translateX(3px) rotate(-.3deg)}.hs li:nth-child(4n){transform:translateX(-1px) rotate(.15deg)}
 .hs li.new{background:var(--ac);color:#fff6e0}.hs li.blank{background:none;box-shadow:none;transform:none;border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet))}
 .hs i{flex:0 0 1.35em;font-style:normal}.hs b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hs small{flex:none;font:400 15px/1 "League Gothic",Impact,sans-serif;letter-spacing:.03em}.hs span{flex:none;margin-left:auto}
-#endBoard{align-self:start;padding:16px 18px 20px}#endBoard p{padding-bottom:8px;margin-bottom:12px;border-bottom:1.5px solid var(--d)}
-#scores{--q:min(1px,(100vh - 60px)/800,(100vw - 40px)/760);overflow:hidden auto}
-#wire{position:relative;isolation:isolate;width:min(100%,max(340px,var(--q)*760));color:var(--d);rotate:-.8deg}
-#wire::before,#wire::after{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--p),var(--l) 55%);box-shadow:8px 10px 0 rgba(43,42,34,.22);transform:translate(1.6%,1%) rotate(3.2deg)}#wire::after{background:color-mix(in srgb,var(--p),var(--l) 35%);transform:translate(-1.6%,.8%) rotate(-1.8deg)}
-#wire .wire{padding:max(9px,var(--q)*24);box-shadow:8px 10px 0 rgba(43,42,34,.22)}#wire .wire>div{border:2.5px solid var(--d)}
-#wire h2{margin:0;padding:calc(var(--q)*14) calc(var(--q)*26 + 4px) calc(var(--q)*8);font-size:max(44px,var(--q)*84);line-height:1.05}
+#endBoard p{padding-bottom:8px;margin-bottom:12px;border-bottom:1.5px solid var(--d)}
+#scores{--q:min(1px,(100vh - 60px)/800,(100vw - 40px)/760)}
+#wire{--w:max(340px,var(--q)*760);--a:3.2deg}
+#wire>.wire{padding:max(9px,var(--q)*24)}
+#wire h2{margin:0;padding:calc(var(--q)*14) calc(var(--q)*26 + 4px) calc(var(--q)*8);font-size:max(44px,var(--q)*84)}
 #wire .from{display:flex;border-block:1.5px solid var(--d)}#wire .from p{padding:calc(var(--q)*15) calc(var(--q)*26 + 4px) calc(var(--q)*11);font-size:max(14px,var(--q)*24)}#wire .from p:first-child{flex:1}#wire .from p+p{border-left:1.5px solid var(--d)}
 #wire .hs{padding:calc(var(--q)*18) calc(var(--q)*24 + 3px) calc(var(--q)*20);gap:max(5px,var(--q)*9);font-size:max(15px,var(--q)*24)}#wire .hs li{min-height:max(30px,var(--q)*38)}#wire .hs small{font-size:max(15px,var(--q)*20)}
-#wire footer,#wire footer nav{display:flex;align-items:center;justify-content:space-between;gap:0 26px}#wire footer{padding:calc(var(--q)*12) calc(var(--q)*26 + 4px);border-top:1.5px solid var(--d)}
-#wire footer button{min-height:44px;padding:0;background:none;border:0;font-size:max(23px,var(--q)*30);white-space:nowrap}#wire footer button:hover{color:var(--ac)}#wire footer button:disabled{visibility:hidden}
-#wire [data-close]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+#wire footer,#wire footer nav{display:flex;align-items:center;justify-content:space-between;gap:0 26px}#wire footer{padding:calc(var(--q)*12) calc(var(--q)*26 + 4px)}
+#wire footer button{font-size:max(23px,var(--q)*30)}#wire footer button:disabled{visibility:hidden}
 #stamp{position:absolute;right:calc(var(--q)*30 + 12px);top:calc(var(--q)*26 + 2px);width:max(56px,var(--q)*112);height:max(56px,var(--q)*112);rotate:12deg;pointer-events:none}
-#nameForm{margin:0 0 16px;text-align:left}#nameForm p{margin:0 0 6px}#nameForm div{display:flex;gap:8px}
-#name{flex:1 1 0;height:46px;padding:0 12px;font:inherit;font-size:18px;color:var(--d);background:var(--p);border:0;border-radius:0}
+#nameForm{margin:12px 0 16px}#nameForm p{margin:0 0 2px}#nameForm div{display:flex;gap:14px}
+#name{flex:1 1 0;height:46px;padding:4px 2px 0;font:700 21px "Courier Prime","Courier New",monospace;text-transform:uppercase;color:var(--d);background:none;border:0;border-bottom:2.5px solid var(--d);border-radius:0;color-scheme:light}#name:focus{outline:none;border-color:var(--ac)}#name::placeholder{color:var(--m);opacity:1}
 #name::selection{background:var(--ac);color:#fff6e0}
 #nameForm button{flex:none;min-height:46px;margin:0;width:auto;padding:0 16px;font-size:22px}
-#endMedals{display:flex;justify-content:center;gap:12px;margin:0 0 14px}#endMedals i{width:32px;height:32px;background:var(--m);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);position:relative}#endMedals i.on{background:var(--ac)}#endMedals i::after{content:"";position:absolute;inset:14px 6px;background:var(--d)}
+#endMedals{display:flex;gap:10px;margin:0 0 8px}#endMedals:empty{display:none}#endMedals i{width:34px;height:34px;background:color-mix(in srgb,var(--l) 55%,var(--sheet));clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);position:relative}#endMedals i.on{background:var(--ac)}#endMedals i::after{content:"";position:absolute;inset:15px 7px;background:var(--sheet)}
 #dash{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) auto;gap:10px 30px;align-items:center;padding:12px max(16px,2vw);background:var(--d)}
 #bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px}
 .g{font-size:15px;line-height:1.25}.g>div{height:7px;margin-top:3px;background:var(--m)}.g i{display:block;height:100%;background:var(--p)}.g .low i{background:var(--ac)}
@@ -94,9 +100,9 @@ dt{color:var(--l)}dd{margin:0}
 @media(pointer:coarse){.playing #pad{display:grid}#mid button{min-height:44px}}
 body:not(.playing) #dash{display:none}
 @media(max-width:860px){#dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}#mid{grid-column:1/-1;grid-row:1;justify-content:space-between}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(2,minmax(0,1fr))}#toast{top:74px}}
-@media(max-width:480px){.card{padding:20px 18px}}
+@media(max-width:480px){.sheaf{--a:1.2deg}.sheaf>.wire{padding:9px}.sheaf h2{padding-inline:16px;font-size:46px}.body,.keys,.sheaf footer{padding-inline:16px}.keys dt{flex-basis:108px;font-size:15px}#endCard.wide{--a:.7deg;rotate:-.4deg}#endList{font-size:14px}#endList li{padding-inline:7px;gap:5px}}
 @media(max-width:620px){#wire footer{flex-direction:column-reverse;align-items:stretch}#wire [data-close]{align-self:center}#wire .from p{padding-inline:12px;font-size:13px}}
-@media(max-height:480px){#dash{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 16px;padding-block:4px}#mid{grid-column:auto;grid-row:auto;gap:12px}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}.g{font-size:13px;line-height:1.1}.g>div{height:4px;margin-top:2px}#map{height:34px}#nums{gap:0 10px;font-size:13px}#nums dd{font-size:22px}#mid button{min-height:36px;padding:0 9px}#head{padding-top:6px}#head b{font-size:24px}#head span{font-size:15px}#toast{top:8px;max-width:min(440px,calc(100% - 300px));padding:6px 12px;font-size:15px;line-height:1.25}#pad{padding-block:4px 6px}#pad button{height:44px}.sheet{align-content:start}#scores{align-content:safe center;padding:10px 16px}#wire{width:min(100%,640px)}#wire h2{font-size:36px;padding-block:4px 0}#wire .from p{padding-block:5px 2px}#wire .hs{grid-auto-flow:column;grid-template-rows:repeat(5,auto);grid-auto-columns:minmax(0,1fr);gap:4px 14px;padding-block:8px}#wire .hs li{min-height:27px}#wire footer{padding-block:0}#stamp{width:44px;height:44px;top:4px}#pick .brief,#pick .best,#levels .label>.pts{display:none}}
+@media(max-height:480px){#dash{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 16px;padding-block:4px}#mid{grid-column:auto;grid-row:auto;gap:12px}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}.g{font-size:13px;line-height:1.1}.g>div{height:4px;margin-top:2px}#map{height:34px}#nums{gap:0 10px;font-size:13px}#nums dd{font-size:22px}#mid button{min-height:36px;padding:0 9px}#head{padding-top:6px}#head b{font-size:24px}#head span{font-size:15px}#toast{top:8px;max-width:min(440px,calc(100% - 300px));padding:6px 12px;font-size:15px;line-height:1.25}#pad{padding-block:4px 6px}#pad button{height:44px}.sheet{align-content:start}#scores{align-content:safe center;padding:10px 16px}#wire{--w:640px;--a:2deg}.sheaf h2{font-size:38px;padding-block:4px 0}#endList{font-size:14px}#endList li{min-height:26px;padding-inline:7px;gap:5px}.body{padding-block:8px 14px}.keys div{padding:4px 0 2px}.opt{padding:4px 0}#wire h2{font-size:36px;padding-block:4px 0}#wire .from p{padding-block:5px 2px}#wire .hs{grid-auto-flow:column;grid-template-rows:repeat(5,auto);grid-auto-columns:minmax(0,1fr);gap:4px 14px;padding-block:8px}#wire .hs li{min-height:27px}#wire footer{padding-block:0}#stamp{width:44px;height:44px;top:4px}#pick .brief,#pick .best,#levels .label>.pts{display:none}}
 </style>
 </head>
 <body>
@@ -112,28 +118,28 @@ body:not(.playing) #dash{display:none}
       <ol id="levels" aria-label="Level"></ol>
       <canvas id="plane" aria-hidden="true"></canvas>
     </div>
-    <div id="pick" aria-live="polite"><h2 id="pickName"></h2><p class="brief" id="pickBrief"></p><p class="best" id="pickBest"></p><button class="lg" id="go" data-first><canvas id="flag" aria-hidden="true"></canvas><span>Losfliegen</span></button></div>
+    <div id="pick" aria-live="polite"><h2 id="pickName"></h2><p class="brief" id="pickBrief"></p><p class="best" id="pickBest"></p><button class="lg" id="go"><canvas id="flag" aria-hidden="true"></canvas><span>Losfliegen</span></button></div>
   </section>
-  <section id="controls" class="sheet" hidden><div class="card"><h2>Steuerung</h2><dl class="keys">
-    <div><dt id="pitch">↑ ↓</dt><dd>Nase hoch, runter (halten: Looping)</dd></div>
-    <div><dt>← →</dt><dd>Gas in Flugrichtung, sonst bremsen</dd></div>
+  <section id="controls" class="sheet" aria-label="Steuerung" hidden><div class="sheaf" style="--w:560px"><div class="wire"><div class="form"><h2>Steuerung</h2><dl class="keys">
+    <div><dt id="pitch" class="ar">↑ ↓</dt><dd>Nase hoch, runter (halten: Looping)</dd></div>
+    <div><dt class="ar">← →</dt><dd>Gas in Flugrichtung, sonst bremsen</dd></div>
     <div><dt>Leertaste</dt><dd>Maschinengewehr</dd></div>
     <div><dt>B oder X</dt><dd>Bombe</dd></div>
     <div><dt>P, M</dt><dd>Pause, Ton</dd></div>
     <div><dt>Auf der Karte</dt><dd>← → wählt das Level, Enter fliegt los</dd></div>
-  </dl><button class="act main" data-close data-first>Zurück</button></div></section>
-  <section id="settings" class="sheet" hidden><div class="card"><h2>Einstellungen</h2>
-    <label class="opt"><input type="checkbox" id="easy"> <span>Flugschüler: kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
-    <label class="opt"><input type="checkbox" data-invert> <span>Steuerknüppel: ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
-    <label class="opt"><input type="checkbox" id="sound"> <span>Ton an</span></label>
-    <button class="act main" data-close data-first>Zurück</button></div></section>
-  <section id="pause" class="sheet" hidden><div class="card"><h2>Pause</h2><p>Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span>Steuerknüppel: ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
-    <button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></section>
-  <section id="end" class="sheet" hidden><div class="card" id="endCard"><div><h2 id="endTitle"></h2><p id="endText"></p><div id="endMedals" role="img"></div><table><tbody id="endRows"></tbody></table>
+  </dl><footer><button class="lg" data-close data-first>Zurück zur Karte</button></footer></div></div></div></section>
+  <section id="settings" class="sheet" aria-label="Einstellungen" hidden><div class="sheaf" style="--w:520px"><div class="wire"><div class="form"><h2>Einstellungen</h2><div class="body opts">
+    <label class="opt"><input type="checkbox" id="easy"> <span><b>Flugschüler</b> Kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
+    <label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
+    <label class="opt"><input type="checkbox" id="sound"> <span><b>Ton</b> Motor, MG und Einschläge</span></label>
+    </div><footer><button class="lg" data-close data-first>Zurück zur Karte</button></footer></div></div></div></section>
+  <section id="pause" class="sheet" aria-label="Pause" hidden><div class="sheaf" style="--w:460px"><div class="wire"><div class="form"><h2>Pause</h2><div class="body"><p>Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
+    <button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></div></div></div></section>
+  <section id="end" class="sheet" aria-labelledby="endTitle" hidden><div class="sheaf" id="endCard"><div class="wire"><div class="form"><h2 id="endTitle"></h2><div class="body"><div><p id="endText"></p><div id="endMedals" role="img"></div><table><tbody id="endRows"></tbody></table>
     <form id="nameForm" autocomplete="off"><p><label for="name" id="place"></label></p><div><input id="name" type="text" placeholder="Dein Name" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="act main">Eintragen</button></div></form>
     <button class="act main" id="next" data-first></button><button class="act" data-title>Zum Hauptmenü</button></div>
-    <div id="endBoard" class="wire"><p id="endFrom"></p><ol class="hs" id="endList"></ol></div></div></section>
-  <section id="scores" class="sheet" aria-label="Bestenliste" hidden><div id="wire"><div class="wire"><div>
+    <div id="endBoard"><p id="endFrom"></p><ol class="hs" id="endList"></ol></div></div></div></div></div></section>
+  <section id="scores" class="sheet" aria-label="Bestenliste" hidden><div id="wire" class="sheaf"><div class="wire"><div class="form">
     <h2>Telegramm</h2><canvas id="stamp" aria-hidden="true"></canvas>
     <div class="from" aria-live="polite"><p id="boardFrom"></p><p id="boardYear"></p></div>
     <ol class="hs" id="board"></ol>
