@@ -120,7 +120,7 @@
 
     follow(k) {
       const p = this.w.p, { W, H } = this, face = Math.cos(p.a) >= 0 ? 1 : -1;
-      const ahead = this.demo && W > 400 ? -W * 0.24 : face * W * (p.ground ? 0.12 : 0.2);
+      const ahead = face * W * (p.ground ? 0.12 : 0.2);
       const tx = clamp(p.x + ahead - W / 2, 0, this.w.width - W);
       // so tief wie möglich blicken, damit der Boden mit den Zielen im Bild bleibt
       const ty = clamp(clamp(this.w.ground(p.x) + 34 - H, p.y - H * 0.88, p.y - H * 0.17), Math.min(-10, KK.WORLD_H + 10 - H), Math.max(-10, KK.WORLD_H + 10 - H));
@@ -211,7 +211,7 @@
       this.effects();
 
       // Pfeil zum nächsten Ziel oder nach Hause
-      if (!p.dead && !p.ground && !this.demo) {
+      if (!p.dead && !p.ground) {
         const list = w.phase === 'return' ? [{ x: 250 }] : w.ents.filter(e => e.T.obj);
         if (list.length && !list.some(e => e.x > cx && e.x < cx + W)) {
           const n = list.reduce((a, b) => Math.abs(b.x - p.x) < Math.abs(a.x - p.x) ? b : a), d = n.x > p.x ? 1 : -1;
@@ -334,5 +334,5 @@
       if (!w.p.dead) { g.fillStyle = P.p; g.fillRect(w.p.x * k - 3 * u, yy(w.p.y) - 1.5 * u, 6 * u, 3 * u); }
     }
   }
-  Object.assign(KK, { Renderer, THEMES, palette, mixInk: mix });
+  Object.assign(KK, { Renderer, THEMES, palette, mixInk: mix, paint });
 })(window);

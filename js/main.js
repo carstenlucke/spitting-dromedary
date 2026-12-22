@@ -1,44 +1,45 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, LEVELS, Renderer, THEMES, palette, mixInk, MAX, audio, addScore, cleanName, NAME_MAX, NOBODY } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, addScore, cleanName, NAME_MAX, NOBODY } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
   const R = new Renderer($('view')), keys = {}, HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); } catch (e) { /* ohne Speicher geht es auch */ } } };
   const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false, name: '', scores: {} }, store.get());
-  let world, mode = 'title', cur = 0, bot = {}, acc = 0, last = 0, toastT = 0, tips = [], shown = {}, entry = null;
+  let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, tips = [], shown = {}, entry = null;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb' };
   const keyOf = e => KEYS[e.code] || KEYS[e.key] || KEYS[(e.key || '').toLowerCase()];
   const isKey = (e, c) => e.code === 'Key' + c || (!e.code && (e.key || '').toUpperCase() === c);
-  const show = id => { for (const s of document.querySelectorAll('.sheet')) s.hidden = s.id !== id; const f = id && $(id).querySelector('[data-first]:not([disabled])'); if (f) f.focus({ preventScroll: true }); };
+  // Fenster umschalten; die Karte bleibt hinter ihren eigenen Fenstern sichtbar, ist dann aber gesperrt
+  function show(id) {
+    for (const s of document.querySelectorAll('.sheet')) s.hidden = s.id !== id && !(s.id === 'title' && mode === 'title');
+    $('title').inert = id !== 'title';
+    const f = id && $(id).querySelector('[data-first]:not([disabled])'); if (f) f.focus({ preventScroll: true });
+  }
   const set = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
   const bar = (id, k) => { const v = Math.round(k * 100); if (shown[id] !== v) { shown[id] = v; $(id).style.width = v + '%'; $(id).parentElement.classList.toggle('low', v < 26); } };
   const toast = (msg, t = 3) => { $('toast').textContent = msg; $('toast').hidden = false; toastT = t; };
 
   // Druckfarben des Zeitalters auf Rahmen, Anzeigen und Menüs übertragen
-  function inks(level) {
-    const P = palette(THEMES[level.scenery]), r = document.documentElement.style;
+  function inks(scenery) {
+    const P = palette(THEMES[scenery]), r = document.documentElement.style;
     for (const [n, c] of [['d', P.d], ['m', mixInk(P.d, P.m, 0.6)], ['l', mixInk(P.l, P.p, 0.3)], ['p', P.p], ['ac', P.ac], ['ink', P.N ? P.p : P.d]]) r.setProperty('--' + n, c);
-    $('lvName').textContent = level.name; $('lvYear').textContent = `Level ${LEVELS.indexOf(level) + 1}, ${level.year}`;
   }
   function paper() {                                               // Papierkorn, einmal erzeugt
     const c = document.createElement('canvas'); c.width = c.height = 180; const g = c.getContext('2d'), d = g.createImageData(180, 180);
     for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() < 0.5 ? 0 : 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = Math.random() * 20; }
-    g.putImageData(d, 0, 0); $('grain').style.backgroundImage = `url(${c.toDataURL()})`; $('grain').style.backgroundSize = '120px';
+    g.putImageData(d, 0, 0); document.documentElement.style.setProperty('--grain', `url(${c.toDataURL()})`);
   }
 
-  function menu() {
-    $('levels').innerHTML = LEVELS.map((l, i) => {
-      const locked = i >= save.open, m = save.medals[i] || 0, P = palette(THEMES[l.scenery]);
-      return `<li><button data-level="${i}" style="--bg:${mixInk(P.d, P.m, 0.55)};--fg:${P.p}" ${locked ? 'disabled' : ''} ${i === Math.min(save.open, LEVELS.length) - 1 ? 'data-first' : ''}><b>${i + 1}. ${l.name}</b><span>${l.year}</span><span>${locked ? 'Noch gesperrt' : m ? `${m} von 3 Schrauben, ${save.best[i].toLocaleString('de-DE')} Punkte` : 'Bereit zum Start'}</span></button></li>`;
-    }).join('');
-    $('easy').checked = save.easy;
+  const chart = new Chart({ title: $('title'), chart: $('chart'), art: $('art'), plane: $('plane'), levels: $('levels'), name: $('pickName'), brief: $('pickBrief'), best: $('pickBest'), go: $('go') }, i => { audio.unlock(); start(i); });
+  function title() {
+    mode = 'title'; audio.motor(false); $('toast').hidden = true; document.body.classList.remove('playing'); inks('weltkrieg');
+    show('title'); chart.show(save, sel);
   }
-  const demoLevel = () => LEVELS[Math.min(save.open, LEVELS.length) - 1];
-  function title() { mode = 'title'; world = new World(demoLevel(), { easy: true }); world.lives = 99; bot = {}; R.demo = true; R.load(world); inks(world.level); menu(); show('title'); $('toast').hidden = true; audio.motor(false); document.body.classList.remove('playing'); }
   function start(i) {
-    cur = i; world = new World(LEVELS[i], { easy: save.easy, seed: Date.now() % 1e6 }); R.demo = false; R.load(world); inks(LEVELS[i]); mode = 'play'; show(null); clearKeys();
+    cur = sel = i; world = new World(LEVELS[i], { easy: save.easy, seed: Date.now() % 1e6 }); R.load(world); inks(LEVELS[i].scenery); mode = 'play'; show(null); clearKeys();
+    $('lvName').textContent = LEVELS[i].name; $('lvYear').textContent = `Level ${i + 1}, ${LEVELS[i].year}`;
     document.body.classList.add('playing'); toast(LEVELS[i].brief, 7);
     tips = i === 0 ? [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Lass ↑ gedrückt, dann fliegst du einen Looping. Bomben wirfst du mit B, das MG feuert mit Leertaste.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort wird alles aufgefüllt.', w => w.p.bombs < 4 || w.p.fuel < 45]] : [];
     if (document.activeElement) document.activeElement.blur();
@@ -47,7 +48,7 @@
   function finish(won) {
     mode = 'end'; audio.motor(false); const w = world, m = w.medals();
     const total = w.score + (won ? w.lives * 500 + (w.animalsHit ? 0 : 500) : 0);
-    if (won) { save.open = Math.min(LEVELS.length, Math.max(save.open, cur + 2)); save.best[cur] = Math.max(save.best[cur] || 0, total); save.medals[cur] = Math.max(save.medals[cur] || 0, m); store.set(save); }
+    if (won) { sel = Math.min(cur + 1, LAST); save.open = Math.min(LEVELS.length, Math.max(save.open, cur + 2)); save.best[cur] = Math.max(save.best[cur] || 0, total); save.medals[cur] = Math.max(save.medals[cur] || 0, m); store.set(save); }
     const lastLevel = cur === LAST;
     $('endTitle').textContent = !won ? 'Alle Kisten zerlegt' : lastLevel ? 'Das letzte Tor ist zu' : 'Sauber gelandet';
     $('endText').textContent = !won ? 'Der Mechaniker nagelt schon die nächste zusammen. Versuch es noch einmal.' : lastLevel ? 'Der Chronosaurier rostet friedlich vor sich hin, und die Zeit läuft wieder geradeaus.' : 'Alle Ziele zerstört und heil zu Hause.';
@@ -93,7 +94,10 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     audio.unlock();
     if (e.target === $('name')) { if (e.repeat && e.key.length === 1) e.preventDefault(); return; }   // noch gehaltene Flugtasten nicht mitschreiben
-    if (e.key === 'Escape' && !$('scores').hidden) { closeScores(); return; }
+    if (mode === 'title') {
+      if (e.key === 'Escape' && $('title').inert) close();
+      if (!$('title').inert && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { chart.step(e.key === 'ArrowLeft' ? -1 : 1); $('go').focus({ preventScroll: true }); e.preventDefault(); }
+    }
     if (isKey(e, 'M') && !e.repeat) { mute(!save.mute); return; }
     if ((isKey(e, 'P') || e.key === 'Escape') && !e.repeat) { pause(mode === 'play'); return; }
     if (mode === 'play' && keyOf(e)) { keys[keyOf(e)] = true; e.preventDefault(); }
@@ -106,16 +110,16 @@
     const on = v => e => { e.preventDefault(); keys[b.dataset.key] = v; b.classList.toggle('on', v); if (v && b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } };
     b.addEventListener('pointerdown', on(true)); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, on(false)); b.addEventListener('contextmenu', e => e.preventDefault());
   }
-  function mute(m) { save.mute = m; store.set(save); audio.mute(m); $('mute').textContent = m ? 'Ton an' : 'Ton aus'; }
-  $('levels').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b) { audio.unlock(); start(+b.dataset.level); } });
+  function mute(m) { save.mute = m; store.set(save); audio.mute(m); $('sound').checked = !m; $('mute').textContent = m ? 'Ton an' : 'Ton aus'; }
   $('easy').addEventListener('change', e => { save.easy = e.target.checked; store.set(save); });
   for (const c of document.querySelectorAll('[data-invert]')) c.addEventListener('change', () => invert(c.checked));
   $('name').maxLength = NAME_MAX;
   $('name').addEventListener('input', () => { if (!entry) return; entry.n = save.name = cleanName($('name').value); store.set(save); board('endList', cur, entry); });
   $('nameForm').addEventListener('submit', e => { e.preventDefault(); $('nameForm').hidden = true; $('next').focus(); });
-  const closeScores = () => { show('title'); $('showScores').focus(); };
-  $('showScores').onclick = () => { boards(Math.min(save.open, LEVELS.length) - 1); show('scores'); };
-  $('closeScores').onclick = closeScores;
+  const close = () => { show('title'); if (opener) opener.focus({ preventScroll: true }); };
+  for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => { opener = b; if (b.dataset.open === 'scores') boards(chart.sel); show(b.dataset.open); });
+  for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', close);
+  $('easy').checked = save.easy; $('sound').addEventListener('change', e => mute(!e.target.checked));
   $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { boards(+b.dataset.tab); $('tabs').children[b.dataset.tab].focus(); } });
   $('mute').addEventListener('click', e => { mute(!save.mute); e.currentTarget.blur(); });
   $('stop').addEventListener('click', e => { e.currentTarget.blur(); pause(mode === 'play'); });
@@ -135,23 +139,21 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
-    if (mode === 'play' || mode === 'title') {
+    if (mode === 'title') { chart.tick(dt); return; }
+    if (mode === 'play') {
       acc += dt;
       while (acc >= 1 / 60) {
-        acc -= 1 / 60; world.step(1 / 60, mode === 'title' ? KK.botInput(world, bot) : steer()); R.tick(1 / 60);
-        if (world.events.length) { R.events(world.events); if (mode === 'play') for (const e of world.events) { audio.play(e, world.p.x); const m = says(e); if (m) toast(...m); } world.events.length = 0; }
-        if (mode === 'title' && (world.phase === 'won' || world.phase === 'lost')) { world = new World(demoLevel(), { easy: true }); world.lives = 99; bot = {}; R.load(world); }
-        if (mode === 'play') {
-          if (toastT > 0 && (toastT -= 1 / 60) <= 0) $('toast').hidden = true;
-          if (toastT <= 0 && tips.length && tips[0][1](world)) toast(tip(tips.shift()[0]), HINT); else if (tips.length > 2 && !world.p.ground) tips.shift();
-          if (world.phase === 'won' || world.phase === 'lost') { finish(world.phase === 'won'); break; }
-        }
+        acc -= 1 / 60; world.step(1 / 60, steer()); R.tick(1 / 60);
+        if (world.events.length) { R.events(world.events); for (const e of world.events) { audio.play(e, world.p.x); const m = says(e); if (m) toast(...m); } world.events.length = 0; }
+        if (toastT > 0 && (toastT -= 1 / 60) <= 0) $('toast').hidden = true;
+        if (toastT <= 0 && tips.length && tips[0][1](world)) toast(tip(tips.shift()[0]), HINT); else if (tips.length > 2 && !world.p.ground) tips.shift();
+        if (world.phase === 'won' || world.phase === 'lost') { finish(world.phase === 'won'); break; }
       }
       if (mode === 'play') audio.motor(!world.p.dead, world.p.thr, world.p.v);
     }
     R.draw(); hud();
   }
-  new ResizeObserver(() => { R.resize(); }).observe($('stage'));
-  paper(); R.resize(); mute(save.mute); invert(save.invert); title(); requestAnimationFrame(frame);
-  KK.debug = { get world() { return world; }, get mode() { return mode; }, start, title, R };
+  new ResizeObserver(() => { R.resize(); if (mode === 'title') chart.resize(); }).observe($('stage'));
+  paper(); mute(save.mute); invert(save.invert); title(); requestAnimationFrame(frame);
+  KK.debug = { get world() { return world; }, get mode() { return mode; }, start, title, R, chart };
 })();

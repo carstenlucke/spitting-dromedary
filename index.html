@@ -16,28 +16,40 @@ button{font:inherit;color:inherit;cursor:pointer}
 h1,h2,.lg,#nums dd,.act,#levels b,#pad button{font-family:"League Gothic",Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.01em}
 #stage{position:relative;overflow:hidden;background:var(--l)}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
-#grain{position:absolute;inset:0;pointer-events:none}
+#grain{position:absolute;inset:0;background:var(--grain) 0 0/120px;pointer-events:none}
 #head{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;padding:12px max(16px,2vw);color:var(--ink);pointer-events:none;line-height:1.05}
 #head b{display:block;font-size:clamp(28px,3.4vw,48px);font-weight:400}#head span{font-size:clamp(17px,1.9vw,26px)}#head div+div{text-align:right}
 body:not(.playing) #head{display:none}
 #toast{position:absolute;left:50%;top:14px;translate:-50% 0;width:max-content;max-width:min(520px,calc(100% - 32px));margin:0;padding:10px 18px;background:var(--d);color:var(--p);text-align:center}
 #stage:has(.sheet:not([hidden])) #toast{visibility:hidden}
 .sheet{position:absolute;inset:0;overflow:auto;padding:16px;display:grid;align-content:safe center;justify-items:center}
-#title{justify-items:start;align-content:start;padding:clamp(16px,3vw,40px)}
-#title h1{margin:0;font-size:clamp(52px,9vw,112px);line-height:.95;color:var(--ink)}
-#title>p{margin:6px 0 18px;max-width:36em;font-size:19px;color:var(--ink);font-weight:500}
-#levels{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,172px),1fr));gap:8px;width:min(100%,940px)}
-#levels button{width:100%;min-height:92px;height:100%;padding:10px 14px;text-align:left;background:var(--bg);color:var(--fg);border:0;display:flex;flex-direction:column}
-#levels b{font-size:28px;line-height:1.05}#levels span{font-size:15px;line-height:1.3}#levels span:last-child{margin-top:auto;padding-top:6px}
-#levels button:disabled{cursor:default;background:var(--d);color:var(--l)}
-#levels button:not(:disabled):hover,.act:hover{filter:brightness(1.12)}
+.sheet:not(#title){z-index:2}
+#title{display:block;place-content:normal;place-items:normal;padding:0;background:var(--p);color:var(--d);overflow:hidden auto;scrollbar-width:none}
+#chart{position:relative;overflow:hidden}#chart::after{content:"";position:absolute;inset:0;background:var(--grain) 0 0/120px;pointer-events:none}
+#art{position:absolute;inset:0;width:100%;height:100%;display:block}#plane{position:absolute;left:0;top:0;pointer-events:none}
+#chart header{position:absolute;left:calc(var(--u)*50px);top:calc(var(--u)*40px)}
+#chart h1{margin:0;font-size:calc(var(--u)*124px);line-height:1;white-space:nowrap}
+#chart nav{display:flex;gap:max(18px,calc(var(--u)*30px))}
+#chart nav button{min-height:44px;padding:0;background:none;border:0;font-size:max(19px,calc(var(--u)*27px));text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+#levels{list-style:none;margin:0;padding:0}
+#levels button{position:absolute;translate:-50% 0;padding:0;background:none;border:0;line-height:1.25;text-align:center}
+#levels b,#levels .label>span{display:table;margin:0 auto;white-space:nowrap}
+#levels b{font-size:max(17px,calc(var(--u)*29px));line-height:1.12}#levels .label>span{font-size:max(12.5px,calc(var(--u)*16px));font-weight:500}
+#levels .sel b{font-size:max(20px,calc(var(--u)*37px))}
+#levels button:disabled{cursor:default;color:#5a563c}#levels button:not(:disabled):hover b,#chart nav button:hover{color:var(--ac)}
+#pick{position:absolute;left:calc(var(--u)*50px);top:calc(var(--u)*166px + max(44px,var(--u)*50px) + var(--u)*40px);width:max(200px,calc(var(--u)*400px))}
+#pick h2{margin:0;font-size:max(24px,calc(var(--u)*54px));line-height:1.05;color:#a63d22}#pick h2 span{white-space:nowrap}#pick p{margin:calc(var(--u)*8px) 0 0;font-size:max(15px,calc(var(--u)*19px));line-height:1.35;font-weight:500}
+#pick .act{width:auto;padding:4px 26px 6px;margin-top:max(8px,calc(var(--u)*16px));font-size:max(24px,calc(var(--u)*34px))}
+.tall #chart header{left:calc(var(--u)*16px);top:calc(var(--u)*14px)}.tall #chart h1{font-size:calc(var(--u)*68px)}
+.tall #levels b{font-size:calc(var(--u)*21px)}.tall #levels .sel b{font-size:calc(var(--u)*24px)}.tall #levels .label>span{font-size:calc(var(--u)*13.5px)}
+.tall #pick{position:sticky;inset:auto 0 0;width:auto;padding:12px 16px 16px;background:var(--p);border-top:3px solid var(--d);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+.tall #pick h2{font-size:28px}.tall #pick p{grid-column:1/-1;margin:0;font-size:15px}.tall #pick .act{grid-area:1/2;margin:0}
+.act:hover{filter:brightness(1.12)}
 :focus-visible{outline:3px solid var(--ac);outline-offset:3px}
-.info{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;width:min(100%,940px)}
-.info>*{background:var(--d);color:var(--p);padding:12px 16px;margin:0}
-.info .opts{flex:1 1 260px;display:grid;align-content:center;gap:12px}.opt{display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left}.card .opt{min-height:44px;margin-bottom:8px}
+.opt{display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left}.card .opt{min-height:44px;margin-bottom:8px}
 .opt input{width:22px;height:22px;accent-color:var(--ac);flex:none}
-.info dl{flex:2 1 420px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:3px 18px}.info dl div{display:flex;gap:10px}
-dt{color:var(--l)}dd{margin:0}.info dt{flex:0 0 5.2em}
+.keys{margin:0 0 16px;text-align:left;display:grid;gap:8px}.keys div{display:flex;gap:14px}.keys dt{flex:0 0 5.6em}
+dt{color:var(--l)}dd{margin:0}
 .card{background:var(--d);padding:26px 30px;width:min(100%,420px);text-align:center}
 .card h2{margin:0 0 6px;font-size:48px;line-height:1.05}.card p{margin:0 0 16px}
 .card table{width:100%;border-collapse:collapse;margin:0 0 16px;text-align:left}.card td{padding:4px 0}.card td+td{text-align:right}.card tr:last-child td{border-top:1px solid var(--l);font-weight:600}
@@ -50,7 +62,7 @@ dt{color:var(--l)}dd{margin:0}.info dt{flex:0 0 5.2em}
 #name{flex:1 1 0;height:46px;padding:0 12px;font:inherit;font-size:18px;color:var(--d);background:var(--p);border:0;border-radius:0}
 #nameForm button{flex:none;min-height:46px;margin:0;width:auto;padding:0 16px;font-size:22px}
 #tabs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:0 0 14px}#tabs button{min-height:44px;padding:0;background:var(--m);border:0;font-size:22px}#tabs button[aria-pressed=true]{background:var(--ac);color:#fff6e0}#tabs button:disabled{opacity:.4;cursor:default}
-#scores .hs{min-height:300px}#showScores{flex:1 1 100%;margin:0;padding:6px 16px;background:var(--m)}
+#scores .hs{min-height:300px}
 #endMedals{display:flex;justify-content:center;gap:12px;margin:0 0 14px}#endMedals i{width:32px;height:32px;background:var(--m);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);position:relative}#endMedals i.on{background:var(--ac)}#endMedals i::after{content:"";position:absolute;inset:14px 6px;background:var(--d)}
 #dash{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) auto;gap:10px 30px;align-items:center;padding:12px max(16px,2vw);background:var(--d)}
 #bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px}
@@ -66,7 +78,7 @@ dt{color:var(--l)}dd{margin:0}.info dt{flex:0 0 5.2em}
 body:not(.playing) #dash{display:none}
 @media(max-width:860px){#dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}#mid{grid-column:1/-1;grid-row:1;justify-content:space-between}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(2,minmax(0,1fr))}#toast{top:74px}}
 @media(max-width:480px){.card{padding:20px 18px}#tabs{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media(max-height:480px){#dash{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 16px;padding-block:4px}#mid{grid-column:auto;grid-row:auto;gap:12px}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}.g{font-size:13px;line-height:1.1}.g>div{height:4px;margin-top:2px}#map{height:34px}#nums{gap:0 10px;font-size:13px}#nums dd{font-size:22px}#mid button{min-height:36px;padding:0 9px}#head{padding-top:6px}#head b{font-size:24px}#head span{font-size:15px}#toast{top:8px;max-width:min(440px,calc(100% - 300px));padding:6px 12px;font-size:15px;line-height:1.25}#pad{padding-block:4px 6px}#pad button{height:44px}.sheet{align-content:start}}
+@media(max-height:480px){#dash{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 16px;padding-block:4px}#mid{grid-column:auto;grid-row:auto;gap:12px}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}.g{font-size:13px;line-height:1.1}.g>div{height:4px;margin-top:2px}#map{height:34px}#nums{gap:0 10px;font-size:13px}#nums dd{font-size:22px}#mid button{min-height:36px;padding:0 9px}#head{padding-top:6px}#head b{font-size:24px}#head span{font-size:15px}#toast{top:8px;max-width:min(440px,calc(100% - 300px));padding:6px 12px;font-size:15px;line-height:1.25}#pad{padding-block:4px 6px}#pad button{height:44px}.sheet{align-content:start}#pick .brief,#pick .best,#levels .label>.pts{display:none}}
 </style>
 </head>
 <body>
@@ -76,31 +88,34 @@ body:not(.playing) #dash{display:none}
   <div id="head"><div><b class="lg" id="lvName"></b><span class="lg" id="lvYear"></span></div><div><b class="lg" id="score">0</b><span class="lg">Punkte</span></div></div>
   <p id="toast" role="status" hidden></p>
   <section id="title" class="sheet">
-    <h1>Spitting Dromedary</h1>
-    <p>Ein Doppeldecker, zehn Zeitalter. Zerstöre alle markierten Ziele und bring die Kiste heil nach Hause.</p>
-    <ol id="levels"></ol>
-    <div class="info">
-      <button class="act" id="showScores">Bestenliste</button>
-      <div class="opts">
-        <label class="opt"><input type="checkbox" id="easy"> <span>Flugschüler: kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
-        <label class="opt"><input type="checkbox" data-invert> <span>Steuerknüppel: ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
-      </div>
-      <dl>
-        <div><dt id="pitch">↑ ↓</dt><dd>Nase hoch, runter (halten: Looping)</dd></div>
-        <div><dt>← →</dt><dd>Gas in Flugrichtung, sonst bremsen</dd></div>
-        <div><dt>Leertaste</dt><dd>Maschinengewehr</dd></div>
-        <div><dt>B oder X</dt><dd>Bombe</dd></div>
-        <div><dt>P, M</dt><dd>Pause, Ton</dd></div>
-      </dl>
+    <div id="chart">
+      <canvas id="art" aria-hidden="true"></canvas>
+      <header><h1>Spitting Dromedary</h1><nav aria-label="Menü" class="lg"><button id="showScores" data-open="scores">Bestenliste</button><button data-open="controls">Steuerung</button><button data-open="settings">Einstellungen</button></nav></header>
+      <ol id="levels" aria-label="Level"></ol>
+      <canvas id="plane" aria-hidden="true"></canvas>
     </div>
+    <div id="pick" aria-live="polite"><h2 id="pickName"></h2><p class="brief" id="pickBrief"></p><p class="best" id="pickBest"></p><button class="act main" id="go" data-first>Losfliegen</button></div>
   </section>
+  <section id="controls" class="sheet" hidden><div class="card"><h2>Steuerung</h2><dl class="keys">
+    <div><dt id="pitch">↑ ↓</dt><dd>Nase hoch, runter (halten: Looping)</dd></div>
+    <div><dt>← →</dt><dd>Gas in Flugrichtung, sonst bremsen</dd></div>
+    <div><dt>Leertaste</dt><dd>Maschinengewehr</dd></div>
+    <div><dt>B oder X</dt><dd>Bombe</dd></div>
+    <div><dt>P, M</dt><dd>Pause, Ton</dd></div>
+    <div><dt>Auf der Karte</dt><dd>← → wählt das Level, Enter fliegt los</dd></div>
+  </dl><button class="act main" data-close data-first>Zurück</button></div></section>
+  <section id="settings" class="sheet" hidden><div class="card"><h2>Einstellungen</h2>
+    <label class="opt"><input type="checkbox" id="easy"> <span>Flugschüler: kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
+    <label class="opt"><input type="checkbox" data-invert> <span>Steuerknüppel: ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
+    <label class="opt"><input type="checkbox" id="sound"> <span>Ton an</span></label>
+    <button class="act main" data-close data-first>Zurück</button></div></section>
   <section id="pause" class="sheet" hidden><div class="card"><h2>Pause</h2><p>Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span>Steuerknüppel: ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></section>
   <section id="end" class="sheet" hidden><div class="card" id="endCard"><div><h2 id="endTitle"></h2><p id="endText"></p><div id="endMedals" role="img"></div><table><tbody id="endRows"></tbody></table>
     <form id="nameForm" autocomplete="off"><p><label for="name" id="place"></label></p><div><input id="name" type="text" placeholder="Dein Name" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="act main">Eintragen</button></div></form>
     <button class="act main" id="next" data-first></button><button class="act" data-title>Zum Hauptmenü</button></div>
     <div id="endBoard"><h3 class="lg" id="endBoardTitle"></h3><ol class="hs" id="endList"></ol></div></div></section>
-  <section id="scores" class="sheet" hidden><div class="card" style="width:min(100%,520px)"><h2>Bestenliste</h2><div id="tabs" role="group" aria-label="Level"></div><h3 class="lg" id="boardTitle"></h3><ol class="hs" id="board"></ol><button class="act main" id="closeScores" data-first>Zurück</button></div></section>
+  <section id="scores" class="sheet" hidden><div class="card" style="width:min(100%,520px)"><h2>Bestenliste</h2><div id="tabs" role="group" aria-label="Level"></div><h3 class="lg" id="boardTitle"></h3><ol class="hs" id="board"></ol><button class="act main" data-close data-first>Zurück</button></div></section>
 </main>
 <section id="dash" aria-label="Armaturenbrett">
   <div id="bars">
@@ -117,9 +132,9 @@ body:not(.playing) #dash{display:none}
 <nav id="pad" aria-label="Touch-Steuerung"><button data-key="left" aria-label="Links">←</button><button data-key="right" aria-label="Rechts">→</button><button data-key="fire" class="f">MG</button><button data-key="bomb" class="b">Bombe</button><button data-key="down" aria-label="Nase runter">↓</button><button data-key="up" aria-label="Nase hoch">↑</button></nav>
 <script src="js/levels.js"></script>
 <script src="js/world.js"></script>
-<script src="js/bot.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/render.js"></script>
+<script src="js/chart.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/scores.js"></script>
 <script src="js/main.js"></script>

@@ -13,7 +13,7 @@ Nur die Schriften kommen von Google Fonts; ohne Netz greifen Ersatzschriften.
 
 | Taste | Wirkung |
 |---|---|
-| ↑ / ↓ (W / S) | Nase hoch / runter, gehalten: Looping (mit der Option „Steuerknüppel“ im Haupt- und Pausenmenü vertauscht) |
+| ↑ / ↓ (W / S) | Nase hoch / runter, gehalten: Looping (mit der Option „Steuerknüppel“ in den Einstellungen und im Pausenmenü vertauscht) |
 | ← / → (A / D) | Gas in Flugrichtung, sonst bremsen |
 | Leertaste | Maschinengewehr |
 | B, X oder Umschalt | Bombe |
@@ -53,10 +53,11 @@ Auf Touch-Geräten erscheinen Schaltflächen.
 |---|---|
 | `js/levels.js` | Die zehn Level als Daten: Gelände, Wind, Gegner, Flieger, Positionen |
 | `js/world.js` | Simulation und Regeln, ohne DOM; Flugwerte in `PHYS`, Bodenfiguren in `TYPES`, Flieger in `FLYERS`, Geschosse in `SHOTS` |
-| `js/bot.js` | Autopilot für Startbild und Tests |
+| `js/bot.js` | Autopilot für die Tests |
 | `js/sprites.js` | Figuren als Formenlisten mit Tonwerten statt Farben |
 | `js/render.js` | Darstellung; Druckfarben je Zeitalter in `THEMES`, Figurengröße in `Z`, Bildausschnitt in `VIEW` |
 | `js/audio.js` | Erzeugte Töne (Web Audio) |
+| `js/chart.js` | Levelauswahl als Flugkarte: Kartenbild, Route, Stationen im Quer- und Hochformat |
 | `js/scores.js` | Bestenliste je Level: Einsortieren, Namen bereinigen |
 | `js/main.js` | Eingabe, Menüs, Bildschleife |
 
