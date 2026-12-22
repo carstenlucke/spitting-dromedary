@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Browserspiel im Stil gedruckter Plakate: Mit einem Doppeldecker fliegt man durch zehn Zeitalter, von Dinosauriern über Burgen und das Jahr 1917 bis in eine ferne Zukunft. Loopings fliegen, Bomben werfen, schießen, landen und auftanken. Seitlich scrollendes Arcade-Flugspiel, Shoot 'em up, spielbar mit Tastatur oder Touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=League+Gothic&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Courier+Prime:wght@700&family=League+Gothic&display=swap">
 <style>
 :root{color-scheme:dark;--d:#2b2a22;--m:#646044;--l:#a59765;--p:#e4d6ab;--ac:#b7472a;--ink:#2b2a22}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -29,7 +29,7 @@ body:not(.playing) #head{display:none}
 #art{position:absolute;inset:0;width:100%;height:100%;display:block}#plane{position:absolute;left:0;top:0;pointer-events:none}
 #chart header{position:absolute;left:calc(var(--u)*50px);top:calc(var(--u)*40px)}
 #chart h1{margin:0;font-size:calc(var(--u)*124px);line-height:1;white-space:nowrap}
-#chart nav{display:flex;gap:max(18px,calc(var(--u)*30px))}
+#chart nav{display:flex;margin-top:calc(var(--u)*24px);gap:max(18px,calc(var(--u)*30px))}
 #chart nav button{min-height:44px;padding:0;background:none;border:0;font-size:max(19px,calc(var(--u)*27px));text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 #levels{list-style:none;margin:0;padding:0}
 #levels button{position:absolute;translate:-50% 0;padding:0;background:none;border:0;line-height:1.25;text-align:center}
@@ -37,13 +37,14 @@ body:not(.playing) #head{display:none}
 #levels b{font-size:max(17px,calc(var(--u)*29px));line-height:1.12}#levels .label>span{font-size:max(12.5px,calc(var(--u)*16px));font-weight:500}
 #levels .sel b{font-size:max(20px,calc(var(--u)*37px))}
 #levels button:disabled{cursor:default;color:#5a563c}#levels button:not(:disabled):hover b,#chart nav button:hover{color:var(--ac)}
-#pick{position:absolute;left:calc(var(--u)*50px);top:calc(var(--u)*166px + max(44px,var(--u)*50px) + var(--u)*40px);width:max(200px,calc(var(--u)*400px))}
-#pick h2{margin:0;font-size:max(24px,calc(var(--u)*54px));line-height:1.05;color:#a63d22}#pick h2 span{white-space:nowrap}#pick p{margin:calc(var(--u)*8px) 0 0;font-size:max(15px,calc(var(--u)*19px));line-height:1.35;font-weight:500}
-#pick .act{width:auto;padding:4px 26px 6px;margin-top:max(8px,calc(var(--u)*16px));font-size:max(24px,calc(var(--u)*34px))}
+#pick{position:absolute;left:calc(var(--u)*50px);top:calc(var(--u)*190px + max(44px,var(--u)*50px) + var(--u)*36px);width:max(200px,calc(var(--u)*400px))}
+#pick h2{margin:0;font-size:max(24px,calc(var(--u)*54px));line-height:1.05;color:#a63d22;white-space:nowrap}#pick p{margin:calc(var(--u)*8px) 0 0;font-size:max(15px,calc(var(--u)*19px));line-height:1.35;font-weight:500}
+#go{position:relative;display:block;width:var(--gw);height:var(--gh);margin-top:max(6px,calc(var(--u)*18px));padding:0;background:none;border:0;color:#fff6e0;font-size:calc(var(--gh)*.64);line-height:1}
+#flag{position:absolute;inset:0;width:100%;height:100%}#go span{position:absolute;left:0;top:0;width:var(--gb);height:100%;display:grid;place-content:center;padding:0 0 .1em .25em}#go:hover #flag{filter:brightness(1.12)}
 .tall #chart header{left:calc(var(--u)*16px);top:calc(var(--u)*14px)}.tall #chart h1{font-size:calc(var(--u)*68px)}
-.tall #levels b{font-size:calc(var(--u)*21px)}.tall #levels .sel b{font-size:calc(var(--u)*24px)}.tall #levels .label>span{font-size:calc(var(--u)*13.5px)}
+.tall #chart nav{margin-top:calc(var(--u)*4px)}.tall #levels b{font-size:calc(var(--u)*21px)}.tall #levels .sel b{font-size:calc(var(--u)*24px)}.tall #levels .label>span{font-size:calc(var(--u)*13.5px)}
 .tall #pick{position:sticky;inset:auto 0 0;width:auto;padding:12px 16px 16px;background:var(--p);border-top:3px solid var(--d);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
-.tall #pick h2{font-size:28px}.tall #pick p{grid-column:1/-1;margin:0;font-size:15px}.tall #pick .act{grid-area:1/2;margin:0}
+.tall #pick h2{font-size:28px;white-space:normal}.tall #pick h2 span{white-space:nowrap}.tall #pick p{grid-column:1/-1;margin:0;font-size:15px}.tall #go{grid-area:1/2;margin:0}
 .act:hover{filter:brightness(1.12)}
 :focus-visible{outline:3px solid var(--ac);outline-offset:3px}
 .opt{display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left}.card .opt{min-height:44px;margin-bottom:8px}
@@ -55,14 +56,30 @@ dt{color:var(--l)}dd{margin:0}
 .card table{width:100%;border-collapse:collapse;margin:0 0 16px;text-align:left}.card td{padding:4px 0}.card td+td{text-align:right}.card tr:last-child td{border-top:1px solid var(--l);font-weight:600}
 .act{display:block;width:100%;min-height:50px;margin-top:8px;background:var(--m);border:0;font-size:26px}.act.main{background:var(--ac);color:#fff6e0}
 .card.wide{width:min(100%,820px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 36px}
-.card h3{margin:0 0 8px;font-size:30px;font-weight:400;line-height:1.1;text-align:left}
-.hs{list-style:none;margin:0;padding:0;text-align:left}.hs li{display:flex;align-items:baseline;gap:8px;padding:3px 8px;min-height:30px}
-.hs li.new{background:var(--ac);color:#fff6e0}.hs i{flex:0 0 1.5em;font-style:normal;text-align:right;opacity:.8}.hs b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hs small{font-size:13px;opacity:.85}.hs span{margin-left:auto;font-variant-numeric:tabular-nums}
+/* Bestenliste als Telegramm: Papier mit aufgeklebten Streifen */
+.wire{--sheet:color-mix(in srgb,var(--p) 58%,#fff);background:var(--sheet);color:var(--d);text-align:left}
+.wire p,.hs{margin:0;font:700 16px/1.3 "Courier Prime","Courier New",monospace;text-transform:uppercase}
+.hs{list-style:none;padding:0;display:grid;gap:5px}
+.hs li{display:flex;align-items:center;gap:6px;min-height:30px;padding:2px 9px 0;background:color-mix(in srgb,var(--p) 88%,#fff);box-shadow:3px 3px 0 rgba(43,42,34,.18)}
+.hs li:nth-child(3n+1){transform:translateX(-3px) rotate(.25deg)}.hs li:nth-child(3n+2){transform:translateX(3px) rotate(-.3deg)}.hs li:nth-child(4n){transform:translateX(-1px) rotate(.15deg)}
+.hs li.new{background:var(--ac);color:#fff6e0}.hs li.blank{background:none;box-shadow:none;transform:none;border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet))}
+.hs i{flex:0 0 1.35em;font-style:normal}.hs b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hs small{flex:none;font:400 15px/1 "League Gothic",Impact,sans-serif;letter-spacing:.03em}.hs span{flex:none;margin-left:auto}
+#endBoard{align-self:start;padding:16px 18px 20px}#endBoard p{padding-bottom:8px;margin-bottom:12px;border-bottom:1.5px solid var(--d)}
+#scores{--q:min(1px,(100vh - 60px)/800,(100vw - 40px)/760);overflow:hidden auto}
+#wire{position:relative;isolation:isolate;width:min(100%,max(340px,var(--q)*760));color:var(--d);rotate:-.8deg}
+#wire::before,#wire::after{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--p),var(--l) 55%);box-shadow:8px 10px 0 rgba(43,42,34,.22);transform:translate(1.6%,1%) rotate(3.2deg)}#wire::after{background:color-mix(in srgb,var(--p),var(--l) 35%);transform:translate(-1.6%,.8%) rotate(-1.8deg)}
+#wire .wire{padding:max(9px,var(--q)*24);box-shadow:8px 10px 0 rgba(43,42,34,.22)}#wire .wire>div{border:2.5px solid var(--d)}
+#wire h2{margin:0;padding:calc(var(--q)*14) calc(var(--q)*26 + 4px) calc(var(--q)*8);font-size:max(44px,var(--q)*84);line-height:1.05}
+#wire .from{display:flex;border-block:1.5px solid var(--d)}#wire .from p{padding:calc(var(--q)*15) calc(var(--q)*26 + 4px) calc(var(--q)*11);font-size:max(14px,var(--q)*24)}#wire .from p:first-child{flex:1}#wire .from p+p{border-left:1.5px solid var(--d)}
+#wire .hs{padding:calc(var(--q)*18) calc(var(--q)*24 + 3px) calc(var(--q)*20);gap:max(5px,var(--q)*9);font-size:max(15px,var(--q)*24)}#wire .hs li{min-height:max(30px,var(--q)*38)}#wire .hs small{font-size:max(15px,var(--q)*20)}
+#wire footer,#wire footer nav{display:flex;align-items:center;justify-content:space-between;gap:0 26px}#wire footer{padding:calc(var(--q)*12) calc(var(--q)*26 + 4px);border-top:1.5px solid var(--d)}
+#wire footer button{min-height:44px;padding:0;background:none;border:0;font-size:max(23px,var(--q)*30);white-space:nowrap}#wire footer button:hover{color:var(--ac)}#wire footer button:disabled{visibility:hidden}
+#wire [data-close]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+#stamp{position:absolute;right:calc(var(--q)*30 + 12px);top:calc(var(--q)*26 + 2px);width:max(56px,var(--q)*112);height:max(56px,var(--q)*112);rotate:12deg;pointer-events:none}
 #nameForm{margin:0 0 16px;text-align:left}#nameForm p{margin:0 0 6px}#nameForm div{display:flex;gap:8px}
 #name{flex:1 1 0;height:46px;padding:0 12px;font:inherit;font-size:18px;color:var(--d);background:var(--p);border:0;border-radius:0}
+#name::selection{background:var(--ac);color:#fff6e0}
 #nameForm button{flex:none;min-height:46px;margin:0;width:auto;padding:0 16px;font-size:22px}
-#tabs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:0 0 14px}#tabs button{min-height:44px;padding:0;background:var(--m);border:0;font-size:22px}#tabs button[aria-pressed=true]{background:var(--ac);color:#fff6e0}#tabs button:disabled{opacity:.4;cursor:default}
-#scores .hs{min-height:300px}
 #endMedals{display:flex;justify-content:center;gap:12px;margin:0 0 14px}#endMedals i{width:32px;height:32px;background:var(--m);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);position:relative}#endMedals i.on{background:var(--ac)}#endMedals i::after{content:"";position:absolute;inset:14px 6px;background:var(--d)}
 #dash{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) auto;gap:10px 30px;align-items:center;padding:12px max(16px,2vw);background:var(--d)}
 #bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px}
@@ -77,8 +94,9 @@ dt{color:var(--l)}dd{margin:0}
 @media(pointer:coarse){.playing #pad{display:grid}#mid button{min-height:44px}}
 body:not(.playing) #dash{display:none}
 @media(max-width:860px){#dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}#mid{grid-column:1/-1;grid-row:1;justify-content:space-between}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(2,minmax(0,1fr))}#toast{top:74px}}
-@media(max-width:480px){.card{padding:20px 18px}#tabs{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media(max-height:480px){#dash{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 16px;padding-block:4px}#mid{grid-column:auto;grid-row:auto;gap:12px}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}.g{font-size:13px;line-height:1.1}.g>div{height:4px;margin-top:2px}#map{height:34px}#nums{gap:0 10px;font-size:13px}#nums dd{font-size:22px}#mid button{min-height:36px;padding:0 9px}#head{padding-top:6px}#head b{font-size:24px}#head span{font-size:15px}#toast{top:8px;max-width:min(440px,calc(100% - 300px));padding:6px 12px;font-size:15px;line-height:1.25}#pad{padding-block:4px 6px}#pad button{height:44px}.sheet{align-content:start}#pick .brief,#pick .best,#levels .label>.pts{display:none}}
+@media(max-width:480px){.card{padding:20px 18px}}
+@media(max-width:620px){#wire footer{flex-direction:column-reverse;align-items:stretch}#wire [data-close]{align-self:center}#wire .from p{padding-inline:12px;font-size:13px}}
+@media(max-height:480px){#dash{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 16px;padding-block:4px}#mid{grid-column:auto;grid-row:auto;gap:12px}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}.g{font-size:13px;line-height:1.1}.g>div{height:4px;margin-top:2px}#map{height:34px}#nums{gap:0 10px;font-size:13px}#nums dd{font-size:22px}#mid button{min-height:36px;padding:0 9px}#head{padding-top:6px}#head b{font-size:24px}#head span{font-size:15px}#toast{top:8px;max-width:min(440px,calc(100% - 300px));padding:6px 12px;font-size:15px;line-height:1.25}#pad{padding-block:4px 6px}#pad button{height:44px}.sheet{align-content:start}#scores{align-content:safe center;padding:10px 16px}#wire{width:min(100%,640px)}#wire h2{font-size:36px;padding-block:4px 0}#wire .from p{padding-block:5px 2px}#wire .hs{grid-auto-flow:column;grid-template-rows:repeat(5,auto);grid-auto-columns:minmax(0,1fr);gap:4px 14px;padding-block:8px}#wire .hs li{min-height:27px}#wire footer{padding-block:0}#stamp{width:44px;height:44px;top:4px}#pick .brief,#pick .best,#levels .label>.pts{display:none}}
 </style>
 </head>
 <body>
@@ -94,7 +112,7 @@ body:not(.playing) #dash{display:none}
       <ol id="levels" aria-label="Level"></ol>
       <canvas id="plane" aria-hidden="true"></canvas>
     </div>
-    <div id="pick" aria-live="polite"><h2 id="pickName"></h2><p class="brief" id="pickBrief"></p><p class="best" id="pickBest"></p><button class="act main" id="go" data-first>Losfliegen</button></div>
+    <div id="pick" aria-live="polite"><h2 id="pickName"></h2><p class="brief" id="pickBrief"></p><p class="best" id="pickBest"></p><button class="lg" id="go" data-first><canvas id="flag" aria-hidden="true"></canvas><span>Losfliegen</span></button></div>
   </section>
   <section id="controls" class="sheet" hidden><div class="card"><h2>Steuerung</h2><dl class="keys">
     <div><dt id="pitch">↑ ↓</dt><dd>Nase hoch, runter (halten: Looping)</dd></div>
@@ -114,8 +132,13 @@ body:not(.playing) #dash{display:none}
   <section id="end" class="sheet" hidden><div class="card" id="endCard"><div><h2 id="endTitle"></h2><p id="endText"></p><div id="endMedals" role="img"></div><table><tbody id="endRows"></tbody></table>
     <form id="nameForm" autocomplete="off"><p><label for="name" id="place"></label></p><div><input id="name" type="text" placeholder="Dein Name" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="act main">Eintragen</button></div></form>
     <button class="act main" id="next" data-first></button><button class="act" data-title>Zum Hauptmenü</button></div>
-    <div id="endBoard"><h3 class="lg" id="endBoardTitle"></h3><ol class="hs" id="endList"></ol></div></div></section>
-  <section id="scores" class="sheet" hidden><div class="card" style="width:min(100%,520px)"><h2>Bestenliste</h2><div id="tabs" role="group" aria-label="Level"></div><h3 class="lg" id="boardTitle"></h3><ol class="hs" id="board"></ol><button class="act main" data-close data-first>Zurück</button></div></section>
+    <div id="endBoard" class="wire"><p id="endFrom"></p><ol class="hs" id="endList"></ol></div></div></section>
+  <section id="scores" class="sheet" aria-label="Bestenliste" hidden><div id="wire"><div class="wire"><div>
+    <h2>Telegramm</h2><canvas id="stamp" aria-hidden="true"></canvas>
+    <div class="from" aria-live="polite"><p id="boardFrom"></p><p id="boardYear"></p></div>
+    <ol class="hs" id="board"></ol>
+    <footer><button class="lg" data-close data-first>Zurück zur Karte</button><nav aria-label="Level wechseln"><button class="lg" id="prevBoard"></button><button class="lg" id="nextBoard"></button></nav></footer>
+  </div></div></div></section>
 </main>
 <section id="dash" aria-label="Armaturenbrett">
   <div id="bars">

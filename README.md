@@ -57,7 +57,7 @@ Auf Touch-Geräten erscheinen Schaltflächen.
 | `js/sprites.js` | Figuren als Formenlisten mit Tonwerten statt Farben |
 | `js/render.js` | Darstellung; Druckfarben je Zeitalter in `THEMES`, Figurengröße in `Z`, Bildausschnitt in `VIEW` |
 | `js/audio.js` | Erzeugte Töne (Web Audio) |
-| `js/chart.js` | Levelauswahl als Flugkarte: Kartenbild, Route, Stationen im Quer- und Hochformat |
+| `js/chart.js` | Levelauswahl als Flugkarte: Kartenbild, Route, Stationen im Quer- und Hochformat, Losfliegen-Banner und Telegrammstempel |
 | `js/scores.js` | Bestenliste je Level: Einsortieren, Namen bereinigen |
 | `js/main.js` | Eingabe, Menüs, Bildschleife |
 

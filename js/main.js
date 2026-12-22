@@ -1,12 +1,12 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, addScore, cleanName, NAME_MAX, NOBODY } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, addScore, cleanName, NAME_MAX, SCORE_SIZE, NOBODY } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
   const R = new Renderer($('view')), keys = {}, HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); } catch (e) { /* ohne Speicher geht es auch */ } } };
   const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false, name: '', scores: {} }, store.get());
-  let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, tips = [], shown = {}, entry = null;
+  let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, tips = [], shown = {}, entry = null, shownBoard = 0;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb' };
   const keyOf = e => KEYS[e.code] || KEYS[e.key] || KEYS[(e.key || '').toLowerCase()];
@@ -32,7 +32,7 @@
     g.putImageData(d, 0, 0); document.documentElement.style.setProperty('--grain', `url(${c.toDataURL()})`);
   }
 
-  const chart = new Chart({ title: $('title'), chart: $('chart'), art: $('art'), plane: $('plane'), levels: $('levels'), name: $('pickName'), brief: $('pickBrief'), best: $('pickBest'), go: $('go') }, i => { audio.unlock(); start(i); });
+  const chart = new Chart({ title: $('title'), chart: $('chart'), art: $('art'), plane: $('plane'), levels: $('levels'), name: $('pickName'), brief: $('pickBrief'), best: $('pickBest'), go: $('go'), flag: $('flag') }, i => { audio.unlock(); start(i); });
   function title() {
     mode = 'title'; audio.motor(false); $('toast').hidden = true; document.body.classList.remove('playing'); inks('weltkrieg');
     show('title'); chart.show(save, sel);
@@ -61,7 +61,7 @@
     entry = won ? { n: save.name, p: total, e: w.easy ? 1 : 0 } : null;
     const place = won ? addScore(scoresOf(cur), entry) : 0; if (won) store.set(save);
     $('endCard').classList.toggle('wide', won); $('endBoard').hidden = !won; $('nameForm').hidden = !place;
-    if (won) board('endList', cur, entry);
+    if (won) { $('endFrom').textContent = `Ort: ${LEVELS[cur].name}`; board('endList', cur, entry); }
     if (place) { $('place').textContent = `Platz ${place} in der Bestenliste! Wie heißt du?`; $('name').value = save.name; }
     show('end'); if (place && matchMedia('(pointer: fine)').matches) $('name').select();
   }
@@ -76,17 +76,24 @@
     for (const [k, up] of [['up', !on], ['down', on]]) document.querySelector(`[data-key=${k}]`).setAttribute('aria-label', up ? 'Nase hoch' : 'Nase runter');
   }
 
-  // Liste eines Levels ausgeben; mark hebt den eigenen neuen Eintrag hervor. Namen nur als Text einsetzen, nie als HTML.
+  // Liste eines Levels als Telegrammstreifen; mark hebt den eigenen Eintrag hervor. Namen nur als Text einsetzen, nie als HTML.
   const scoresOf = i => Array.isArray(save.scores[i]) ? save.scores[i] : save.scores[i] = [];
+  const line = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
   function board(id, i, mark) {
-    const el = (tag, text) => { const n = document.createElement(tag); n.textContent = text; return n; };
-    const rows = scoresOf(i).map((o, k) => { const li = document.createElement('li'); li.append(el('i', `${k + 1}.`), el('b', o.n || NOBODY)); if (o.e) li.append(el('small', 'Flugschüler')); li.append(el('span', o.p.toLocaleString('de-DE'))); if (o === mark) li.className = 'new'; return li; });
-    $(id).replaceChildren(...(rows.length ? rows : [el('li', 'Noch keine Einträge. Gewinne das Level, dann stehst du hier.')]));
-    $(id === 'endList' ? 'endBoardTitle' : 'boardTitle').textContent = `${i + 1}. ${LEVELS[i].name}`;
+    const rows = scoresOf(i).map((o, k) => { const li = line('li', '', o === mark ? 'new' : ''); li.append(line('i', k + 1), line('b', o.n || NOBODY)); if (o.e) li.append(line('small', 'Flugschüler')); li.append(line('span', o.p.toLocaleString('de-DE'))); return li; });
+    $(id).replaceChildren(...(rows.length ? rows : [line('li', 'Noch keine Einträge stop'), line('li', 'Erst Level gewinnen stop')]));
   }
+  // Bestenliste im Menü: rot ist das beste Ergebnis unter dem eigenen Namen, freie Plätze bleiben als Linien stehen
   function boards(i) {
-    $('tabs').innerHTML = LEVELS.map((l, k) => `<button class="lg" data-tab="${k}" aria-label="Level ${k + 1}, ${l.name}" aria-pressed="${k === i}" ${k >= save.open ? 'disabled' : ''}>${k + 1}</button>`).join('');
-    board('board', i);
+    const l = LEVELS[i]; shownBoard = i; board('board', i, scoresOf(i).find(o => o.n && o.n === save.name));
+    while ($('board').children.length < SCORE_SIZE) { const li = line('li', '', 'blank'); li.setAttribute('aria-hidden', 'true'); $('board').append(li); }
+    $('boardFrom').textContent = `Ort: ${l.name}`; $('boardYear').textContent = /^\d+$/.test(l.year) ? `Anno ${l.year}` : l.year;
+    for (const [id, k] of [['prevBoard', i - 1], ['nextBoard', i + 1]]) { const ok = k >= 0 && k < chart.open; $(id).disabled = !ok; $(id).textContent = !ok ? '' : k < i ? `← ${LEVELS[k].name}` : `${LEVELS[k].name} →`; }
+  }
+  function turn(d) {
+    if (shownBoard + d < 0 || shownBoard + d >= chart.open) return;
+    const f = document.activeElement; boards(shownBoard + d);
+    if (f.disabled) $(d > 0 ? 'prevBoard' : 'nextBoard').focus();    // am Ende der Reihe verschwindet der Knopf
   }
 
   function clearKeys() { for (const k in keys) keys[k] = false; }
@@ -97,6 +104,7 @@
     if (mode === 'title') {
       if (e.key === 'Escape' && $('title').inert) close();
       if (!$('title').inert && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { chart.step(e.key === 'ArrowLeft' ? -1 : 1); $('go').focus({ preventScroll: true }); e.preventDefault(); }
+      else if (!$('scores').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { turn(e.key === 'ArrowLeft' ? -1 : 1); e.preventDefault(); }
     }
     if (isKey(e, 'M') && !e.repeat) { mute(!save.mute); return; }
     if ((isKey(e, 'P') || e.key === 'Escape') && !e.repeat) { pause(mode === 'play'); return; }
@@ -120,7 +128,7 @@
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => { opener = b; if (b.dataset.open === 'scores') boards(chart.sel); show(b.dataset.open); });
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', close);
   $('easy').checked = save.easy; $('sound').addEventListener('change', e => mute(!e.target.checked));
-  $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { boards(+b.dataset.tab); $('tabs').children[b.dataset.tab].focus(); } });
+  $('prevBoard').onclick = () => turn(-1); $('nextBoard').onclick = () => turn(1); KK.stamp($('stamp'));
   $('mute').addEventListener('click', e => { mute(!save.mute); e.currentTarget.blur(); });
   $('stop').addEventListener('click', e => { e.currentTarget.blur(); pause(mode === 'play'); });
   $('resume').onclick = () => pause(false); $('again').onclick = () => start(cur);

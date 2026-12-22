@@ -37,8 +37,15 @@
     g.restore(); g.lineWidth = Math.max(2.5, R * 0.05); g.strokeStyle = ring; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke();
   }
 
+  // Poststempel mit Flugzeug für das Telegramm
+  function stamp(cv) {
+    cv.width = cv.height = 244; const g = cv.getContext('2d'); g.scale(2, 2); g.globalAlpha = 0.85; g.strokeStyle = P.ac;
+    for (const [r, w] of [[58, 3], [48, 1.6]]) { g.lineWidth = w; g.beginPath(); g.arc(61, 61, r, 0, 7); g.stroke(); }
+    figure(g, 'plane', 59, 60, 1.7, P, P.ac);
+  }
+
   class Chart {
-    // ui: { title, chart, art, plane, levels, name, brief, best, go }, onStart(i) startet ein Level
+    // ui: { title, chart, art, plane, levels, name, brief, best, go, flag }, onStart(i) startet ein Level
     constructor(ui, onStart) {
       Object.assign(this, { ui, onStart, sel: 0, open: 1, pos: 0, W: 0, H: 0, t: 0, calm: matchMedia('(prefers-reduced-motion: reduce)') });
       ui.levels.addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (!b) return; const i = +b.dataset.level; if (i === this.sel) onStart(i); else this.select(i); });
@@ -82,7 +89,9 @@
       }
       box.classList.toggle('tall', this.tall); this.ui.chart.style.height = this.H + 'px'; this.ui.chart.style.setProperty('--u', this.u);
       box.style.setProperty('--u', this.u);
-      this.route(); this.place(); this.draw(); this.fly();
+      const h = this.tall ? 48 : Math.max(46, 62 * this.u), b = this.flag = this.tall ? { h, s: 1.2, band: 120, w: 176 } : { h, s: h / 27, band: h * 3.5, w: h * 5.4 };   // Losfliegen-Banner
+      for (const [n, v] of [['gh', b.h], ['gb', b.band], ['gw', b.w]]) box.style.setProperty('--' + n, v + 'px');
+      this.route(); this.place(); this.draw(); this.fly(); this.wave();
     }
 
     // weiche Kurve durch alle Stationen, abgetastet in 24 Schritten je Abschnitt
@@ -161,11 +170,26 @@
       const bob = going || this.calm.matches ? 0 : Math.sin(this.t * 2) * 2 * this.u;
       cv.style.transform = `translate(${x - this.big * 0.62 - w / 2}px, ${y - this.big * 1.5 - h / 2 + bob}px)`;
     }
+    // Losfliegen-Knopf: Flugzeug zieht ein wehendes Banner
+    wave() {
+      if (!this.W) return;
+      const { h, s, band, w } = this.flag, cv = this.ui.flag, k = Math.min(2, root.devicePixelRatio || 1), cw = Math.round(w * k), ch = Math.round(h * k), g = cv.getContext('2d');
+      if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+      const q = h / 60, t = this.calm.matches ? 0 : this.t, top = 4 * q, bot = h - 4 * q, mid = h / 2, px = w - 19 * s, off = x => Math.sin(x / (46 * q) + t * 3) * 3 * q * (1 - x / band);
+      g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h);
+      g.strokeStyle = P.d; g.lineWidth = Math.max(1, 1.4 * q); g.beginPath(); trace(g, [[band, top + 3], [px - 15 * s, mid], [band, bot - 3]]); g.stroke();
+      const up = [], down = []; for (let i = 0; i <= 40; i++) { const x = band * i / 40; up.push([x, top + off(x)]); down.unshift([x, bot + off(x)]); }
+      g.fillStyle = P.ac; g.beginPath(); trace(g, [...up, ...down, [14 * q, mid + off(14 * q)]]); g.fill();
+      g.fillStyle = mix(P.ac, P.d, 0.4); g.fillRect(band - 5 * q, top, 5 * q, bot - top);
+      figure(g, 'plane', px, mid, s, P);
+      const n = this.calm.matches ? 9 : [9, 5, 8, 3][Math.floor(this.t * 24) % 4]; g.lineWidth = s; g.beginPath(); g.moveTo(px + 14.5 * s, mid - n * s); g.lineTo(px + 14.5 * s, mid + n * s); g.stroke();
+    }
     tick(dt) {
       this.t += dt; const d = this.sel - this.pos;
       if (d) { const v = Math.max(1.6, Math.abs(d) * 2.4) * dt; this.pos = Math.abs(d) <= v ? this.sel : this.pos + Math.sign(d) * v; }
       if (d || !this.calm.matches) this.fly();
+      if (!this.calm.matches) this.wave();
     }
   }
-  KK.Chart = Chart;
+  Object.assign(KK, { Chart, stamp });
 })(window);
