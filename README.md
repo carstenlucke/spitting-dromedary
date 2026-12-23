@@ -27,6 +27,7 @@ Auf Touch-Geräten erscheinen Schaltflächen.
 - Alle Hauptziele zerstören (rote Punkte auf der Karte), dann auf der eigenen Bahn landen.
 - Auf der Bahn stehen füllt Treibstoff, Munition, Bomben und Rumpf auf.
 - Zum Landen: wenig Gas, flacher Winkel.
+- Mit leerem Tank bleibt nur ein kurzer Gleitflug, auch für Flugschüler. Vorher erscheint eine Warnung.
 - Feindliche Flieger hängen an einem Gebäude des Levels, etwa der Burg oder der Flugzeughalle. Ist es zerstört, kommen keine mehr.
 - Panzerloks und Stelzenpanzer kochen schwer beschädigt über und explodieren kurz darauf samt Umgebung.
 - Getroffene Tiere kosten 200 Punkte und eine der drei Schrauben.

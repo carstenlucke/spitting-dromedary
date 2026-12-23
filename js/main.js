@@ -1,12 +1,19 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, addScore, cleanName, NAME_MAX, SCORE_SIZE, NOBODY } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, addScore, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
   const R = new Renderer($('view')), keys = {}, HINT = 5.5;
-  const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); } catch (e) { /* ohne Speicher geht es auch */ } } };
+  const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher geht es auch */ } } };
   const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false, name: '', scores: {} }, store.get());
-  let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, tips = [], shown = {}, entry = null, shownBoard = 0;
+  adoptProgress(save, store.get());                                // bringt falsch sortierte Listen früherer Versionen schon für die erste Anzeige in Ordnung
+  // Vor jeder Änderung neu lesen, damit zwei offene Tabs sich nicht den Fortschritt überschreiben
+  const renamed = new Set();                                       // geänderte Namen, die noch nicht gespeichert sind
+  const change = fn => {
+    adoptProgress(save, store.get(), renamed); fn(); if (store.set(save)) renamed.clear();
+    if (mode === 'end' && !$('endBoard').hidden) ranking();         // das Zusammenführen kann die angezeigte Liste geändert haben
+  };
+  let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, shownBoard = 0;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb' };
   const keyOf = e => KEYS[e.code] || KEYS[e.key] || KEYS[(e.key || '').toLowerCase()];
@@ -18,7 +25,7 @@
     const f = id && $(id).querySelector('[data-first]:not([disabled])'); if (f) f.focus({ preventScroll: true });
   }
   const set = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
-  const bar = (id, k) => { const v = Math.round(k * 100); if (shown[id] !== v) { shown[id] = v; $(id).style.width = v + '%'; $(id).parentElement.classList.toggle('low', v < 26); } };
+  const bar = (id, k, low = Math.round(k * 100) < 26) => { const v = Math.round(k * 100), key = `${v} ${low}`; if (shown[id] !== key) { shown[id] = key; $(id).style.width = v + '%'; $(id).parentElement.classList.toggle('low', low); } };
   const toast = (msg, t = 3) => { $('toast').textContent = msg; $('toast').hidden = false; toastT = t; };
 
   // Druckfarben des Zeitalters auf Rahmen, Anzeigen und Menüs übertragen
@@ -48,7 +55,6 @@
   function finish(won) {
     mode = 'end'; audio.motor(false); const w = world, m = w.medals();
     const total = w.score + (won ? w.lives * 500 + (w.animalsHit ? 0 : 500) : 0);
-    if (won) { sel = Math.min(cur + 1, LAST); save.open = Math.min(LEVELS.length, Math.max(save.open, cur + 2)); save.best[cur] = Math.max(save.best[cur] || 0, total); save.medals[cur] = Math.max(save.medals[cur] || 0, m); store.set(save); }
     const lastLevel = cur === LAST;
     $('endTitle').textContent = !won ? 'Alle Kisten zerlegt' : lastLevel ? 'Das letzte Tor ist zu' : 'Sauber gelandet';
     $('endText').textContent = !won ? 'Der Mechaniker nagelt schon die nächste zusammen. Versuch es noch einmal.' : lastLevel ? 'Der Chronosaurier rostet friedlich vor sich hin, und die Zeit läuft wieder geradeaus.' : 'Alle Ziele zerstört und heil zu Hause.';
@@ -58,19 +64,35 @@
     $('next').textContent = !won ? 'Noch einmal' : lastLevel ? 'Zum Hauptmenü' : 'Nächster Einsatz';
     $('next').onclick = () => !won ? start(cur) : lastLevel ? title() : start(cur + 1);
     // Das Ergebnis steht sofort in der Liste, der Name lässt sich danach noch ändern
-    entry = won ? { n: save.name, p: total, e: w.easy ? 1 : 0 } : null;
-    const place = won ? addScore(scoresOf(cur), entry) : 0; if (won) store.set(save);
-    $('endCard').classList.toggle('wide', won); $('endBoard').hidden = !won; $('nameForm').hidden = !place;
-    if (won) { $('endFrom').textContent = `Ort: ${LEVELS[cur].name}`; board('endList', cur, entry); }
-    if (place) { $('place').textContent = `Platz ${place} in der Bestenliste! Wie heißt du?`; $('name').value = save.name; }
-    show('end'); if (place && matchMedia('(pointer: fine)').matches) $('name').select();
+    entry = won ? { n: save.name, p: total, e: w.easy ? 1 : 0, id: `${Date.now()}-${Math.random()}` } : null;
+    if (won) {
+      sel = Math.min(cur + 1, LAST);
+      change(() => {
+        save.open = Math.min(LEVELS.length, Math.max(save.open, cur + 2)); save.best[cur] = Math.max(save.best[cur] || 0, total); save.medals[cur] = Math.max(save.medals[cur] || 0, m);
+        addScore(scoresOf(cur), entry);
+      });
+    }
+    $('endCard').classList.toggle('wide', won); $('endBoard').hidden = !won;
+    const place = won ? ranking() : 0; $('nameForm').hidden = !place; $('name').value = save.name;
+    if (won) $('endFrom').textContent = `Ort: ${LEVELS[cur].name}`;
+    show('end'); if (place && matchMedia('(pointer: fine)').matches) { $('name').focus(); $('name').select(); }
+  }
+
+  // Liste und Platz am Ende eines Levels. Beides kann sich noch ändern, wenn ein zweiter Tab bessere Ergebnisse speichert.
+  function ranking() {
+    entry = entry && scoresOf(cur).find(o => o.id === entry.id) || null;   // null: inzwischen verdrängt
+    const place = scoresOf(cur).indexOf(entry) + 1; board('endList', cur, entry);
+    if (!place && $('nameRow').contains(document.activeElement)) $('endTitle').focus({ preventScroll: true });   // das Namensfeld verschwindet gleich
+    $('nameRow').hidden = !place;
+    $('place').textContent = place ? `Platz ${place} in der Bestenliste! Wie heißt du?` : 'Dein Ergebnis wurde inzwischen aus der Bestenliste verdrängt.';
+    return place;
   }
 
   // Höhenruder wahlweise wie am Steuerknüppel: runter drücken zieht hoch
   const steer = () => save.invert ? { ...keys, up: keys.down, down: keys.up } : keys;
   const tip = s => save.invert ? s.replaceAll('↑', '↓') : s;
   function invert(on) {
-    save.invert = on; store.set(save); clearKeys();
+    save.invert = on; clearKeys();
     for (const c of document.querySelectorAll('[data-invert]')) c.checked = on;
     $('pitch').textContent = on ? '↓ ↑' : '↑ ↓';
     for (const [k, up] of [['up', !on], ['down', on]]) document.querySelector(`[data-key=${k}]`).setAttribute('aria-label', up ? 'Nase hoch' : 'Nase runter');
@@ -100,14 +122,17 @@
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     audio.unlock();
+    if (mode !== 'play' && e.repeat && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); return; }   // noch gehaltene Tasten drücken keine Knöpfe
     if (e.target === $('name')) { if (e.repeat && e.key.length === 1) e.preventDefault(); return; }   // noch gehaltene Flugtasten nicht mitschreiben
+    // Der Fokus liegt am Ende auf der Überschrift: Enter geht weiter, die Leertaste ist noch das MG und tut nichts
+    if (mode === 'end' && e.key === 'Enter' && document.activeElement === $('endTitle')) { e.preventDefault(); $('next').click(); return; }
     if (mode === 'title') {
       if (e.key === 'Escape' && $('title').inert) close();
       if (!$('title').inert && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { chart.step(e.key === 'ArrowLeft' ? -1 : 1); document.activeElement.blur(); e.preventDefault(); }
       else if (!$('title').inert && e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { e.preventDefault(); start(chart.sel); return; }
       else if (!$('scores').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { turn(e.key === 'ArrowLeft' ? -1 : 1); e.preventDefault(); }
     }
-    if (isKey(e, 'M') && !e.repeat) { mute(!save.mute); return; }
+    if (isKey(e, 'M') && !e.repeat) { change(() => mute(!save.mute)); return; }
     if ((isKey(e, 'P') || e.key === 'Escape') && !e.repeat) { pause(mode === 'play'); return; }
     if (mode === 'play' && keyOf(e)) { keys[keyOf(e)] = true; e.preventDefault(); }
   });
@@ -119,31 +144,40 @@
     const on = v => e => { e.preventDefault(); keys[b.dataset.key] = v; b.classList.toggle('on', v); if (v && b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } };
     b.addEventListener('pointerdown', on(true)); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, on(false)); b.addEventListener('contextmenu', e => e.preventDefault());
   }
-  function mute(m) { save.mute = m; store.set(save); audio.mute(m); $('sound').checked = !m; $('mute').textContent = m ? 'Ton an' : 'Ton aus'; }
-  $('easy').addEventListener('change', e => { save.easy = e.target.checked; store.set(save); });
-  for (const c of document.querySelectorAll('[data-invert]')) c.addEventListener('change', () => invert(c.checked));
+  function mute(m) { save.mute = m; audio.mute(m); $('sound').checked = !m; $('mute').textContent = m ? 'Ton an' : 'Ton aus'; }
+  $('easy').addEventListener('change', e => { change(() => { save.easy = e.target.checked; }); });
+  for (const c of document.querySelectorAll('[data-invert]')) c.addEventListener('change', () => change(() => invert(c.checked)));
   $('name').maxLength = NAME_MAX;
-  $('name').addEventListener('input', () => { if (!entry) return; entry.n = save.name = cleanName($('name').value); store.set(save); board('endList', cur, entry); });
+  $('name').addEventListener('input', () => {
+    if (!entry) return;
+    change(() => {
+      save.name = cleanName($('name').value);
+      const own = scoresOf(cur).find(o => o.id === entry.id);        // fehlt, wenn es inzwischen verdrängt wurde
+      if (own) { own.n = save.name; renamed.add(own.id); }
+    });
+  });
   $('nameForm').addEventListener('submit', e => { e.preventDefault(); $('nameForm').hidden = true; $('next').focus(); });
   const close = () => { show('title'); if (opener) opener.focus({ preventScroll: true }); };
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => { opener = b; if (b.dataset.open === 'scores') boards(chart.sel); show(b.dataset.open); });
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', close);
-  $('easy').checked = save.easy; $('sound').addEventListener('change', e => mute(!e.target.checked));
+  $('easy').checked = save.easy; $('sound').addEventListener('change', e => change(() => mute(!e.target.checked)));
   $('prevBoard').onclick = () => turn(-1); $('nextBoard').onclick = () => turn(1); KK.stamp($('stamp'));
-  $('mute').addEventListener('click', e => { mute(!save.mute); e.currentTarget.blur(); });
+  $('mute').addEventListener('click', e => { change(() => mute(!save.mute)); e.currentTarget.blur(); });
   $('stop').addEventListener('click', e => { e.currentTarget.blur(); pause(mode === 'play'); });
   $('resume').onclick = () => pause(false); $('again').onclick = () => start(cur);
   for (const b of document.querySelectorAll('[data-title]')) b.addEventListener('click', title);
 
   function hud() {
     const p = world.p;
-    bar('fuel', p.fuel / MAX.fuel); bar('hull', p.hull / MAX.hull); bar('ammo', p.ammo / MAX.ammo); bar('speed', Math.min(1, p.v / 180)); bar('thr', p.thr);
+    bar('fuel', p.fuel / MAX.fuel, p.fuelWarned || p.fuel < world.lowFuel); bar('hull', p.hull / MAX.hull); bar('ammo', p.ammo / MAX.ammo); bar('speed', Math.min(1, p.v / 180)); bar('thr', p.thr);
     set('bombs', String(Math.floor(p.bombs))); set('lives', String(Math.max(0, world.lives))); set('score', world.score.toLocaleString('de-DE')); set('left', String(world.targetsLeft));
     set('wind', Math.abs(world.wind) < 4 ? 'still' : (world.wind > 0 ? '→ ' : '← ') + Math.round(Math.abs(world.wind))); R.map($('map'));
   }
-  const SAY = { stall: ['Strömungsabriss! Nase runter und Gas geben.', 2.5], edge: ['Gewitterfront, hier geht es nicht weiter.', 2], allclear: ['Alle Ziele zerstört. Flieg nach Hause und lande!', 6], boil: ['Der kocht über. Weg da!', 2], down: ['Getroffen, die Kiste geht runter!', 2], animal: ['Das war ein friedliches Tier. Minus 200 Punkte.', 2.5], bossdown: ['Der Chronosaurier zerfällt!', 4], shieldnote: ['Der Schild hält alles ab. Triff zuerst den Schirmturm!', 4], swarmdown: ['Rechenzentrum aus, der ganze Schwarm stürzt ab!', 3] };
+  const SAY = { stall: ['Strömungsabriss! Nase runter und Gas geben.', 2.5], edge: ['Gewitterfront, hier geht es nicht weiter.', 2], allclear: ['Alle Ziele zerstört. Flieg nach Hause und lande!', 6], again: ['Das zählt nicht als Landung. Starte noch einmal und lande heil!', 6], lowfuel: ['Der Treibstoff wird knapp. Flieg zurück und lande zum Auftanken!', 5], boil: ['Der kocht über. Weg da!', 2], down: ['Getroffen, die Kiste geht runter!', 2], animal: ['Das war ein friedliches Tier. Minus 200 Punkte.', 2.5], bossdown: ['Der Chronosaurier zerfällt!', 4], shieldnote: ['Der Schild hält alles ab. Triff zuerst den Schirmturm!', 4], swarmdown: ['Rechenzentrum aus, der ganze Schwarm stürzt ab!', 3] };
+  const FUEL_SEEN = 2.5;                                           // so lange muss die Treibstoffwarnung zu lesen sein, sonst kommt sie nach der Meldung wieder, die sie verdrängt hat
   const FREED = { raptor: 'Ein Raptor ist geschlüpft und rennt los.', elefree: 'Der Turm ist weg, der Elefant läuft davon. Lass ihn laufen!' };
-  const says = e => e.t === 'crow' ? world.level.planes.say && [world.level.planes.say, 2.5] : e.t === 'freed' ? [FREED[e.who], 3] : SAY[e.t];
+  const PARKED = ['Alle Ziele zerstört. Starte noch einmal und lande heil!', 6];
+  const says = e => e.t === 'allclear' && e.parked ? PARKED : e.t === 'crow' ? world.level.planes.say && [world.level.planes.say, 2.5] : e.t === 'freed' ? [FREED[e.who], 3] : SAY[e.t];
 
   function frame(now) {
     requestAnimationFrame(frame);
@@ -153,8 +187,10 @@
       acc += dt;
       while (acc >= 1 / 60) {
         acc -= 1 / 60; world.step(1 / 60, steer()); R.tick(1 / 60);
-        if (world.events.length) { R.events(world.events); for (const e of world.events) { audio.play(e, world.p.x); const m = says(e); if (m) toast(...m); } world.events.length = 0; }
+        if (world.events.length) { R.events(world.events); for (const e of world.events) { if (e.t === 'lowfuel') fuelT = FUEL_SEEN; audio.play(e, world.p.x); const m = says(e); if (m) toast(...m); } world.events.length = 0; }
         if (toastT > 0 && (toastT -= 1 / 60) <= 0) $('toast').hidden = true;
+        if (!world.p.fuelWarned || world.p.falling || world.p.dead) fuelT = 0;
+        if (fuelT > 0) { if (toastT <= 0) toast(...SAY.lowfuel); if ($('toast').textContent === SAY.lowfuel[0]) fuelT -= 1 / 60; }
         if (toastT <= 0 && tips.length && tips[0][1](world)) toast(tip(tips.shift()[0]), HINT); else if (tips.length > 2 && !world.p.ground) tips.shift();
         if (world.phase === 'won' || world.phase === 'lost') { finish(world.phase === 'won'); break; }
       }

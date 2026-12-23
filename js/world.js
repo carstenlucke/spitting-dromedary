@@ -9,6 +9,9 @@
   const H = 420;                       // Welthöhe
   const RUNWAY = { x0: 100, x1: 400 };
   const MAX = { hull: 100, fuel: 100, ammo: 240, bombs: 10 };
+  // Warnung bei knappem Treibstoff: mindestens LOW_FUEL, weiter draußen der Verbrauch für den Heimweg mit Vollgas
+  // (1,1 je Sekunde bei Tempo 130) plus Reserve fürs Wenden und eine späte Reaktion
+  const LOW_FUEL = 25, FUEL_PER_X = 1.1 / 130, FUEL_RESERVE = 12;
 
   const PHYS = {
     thrust: 90, drag: 90 / (130 * 130), gravity: 75, turn: 2.7,
@@ -173,12 +176,14 @@
       this.crowTimer = 6; this.rockTimer = 3; this.shieldNote = 0;
       this.ents = level.items.map(([type, x], i) => this.makeEnt(type, x, i));
       for (let i = 0; i < (level.flocks || 0); i++) this.addFlock(900 + i * 900 + this.rand() * 300);
+      this.hasLights = this.ents.some(e => e.kind === 'light');   // gilt auch noch, wenn alle Lampen zerstört sind
       this.p = {};
       this.resetPlayer();
     }
 
     ground(x) { return this.h[clamp(Math.round(x), 0, this.width)]; }
     emit(t, x, y, extra) { this.events.push(Object.assign({ t, x, y }, extra)); }
+    get lowFuel() { return Math.max(LOW_FUEL, FUEL_RESERVE + Math.max(0, this.p.x - RUNWAY.x1) * FUEL_PER_X); }
     get targetsLeft() { let n = 0; for (const e of this.ents) if (TYPES[e.type].obj) n++; return n; }
 
     makeEnt(type, x, i) {
@@ -201,7 +206,7 @@
       const y = this.ground(150) - 7;
       this.p = Object.assign(this.p, {
         x: 150, y, a: 0, flip: 1, roll: 1, v: 0, thr: 0, vx: 0, vy: 0, ground: true, stalled: false, falling: false, dead: false,
-        deadT: 0, inv: 0, hull: MAX.hull, fuel: MAX.fuel, ammo: MAX.ammo, bombs: MAX.bombs, gun: 0, drop: 0, safe: 1.5, bombHeld: false, spotted: 0
+        deadT: 0, inv: 0, hull: MAX.hull, fuel: MAX.fuel, ammo: MAX.ammo, bombs: MAX.bombs, gun: 0, drop: 0, safe: 1.5, bombHeld: false, spotted: 0, landed: false, fuelWarned: false
       });
     }
 
@@ -221,7 +226,10 @@
       this.stepRocks(dt);
       this.ents = this.ents.filter(e => e.hp > 0);
       if (this.born.length) this.ents.push(...this.born.splice(0));
-      if (this.phase === 'fight' && this.targetsLeft === 0) { this.phase = 'return'; this.emit('allclear', this.p.x, this.p.y); }
+      if (this.phase === 'fight' && this.targetsLeft === 0) {
+        const p = this.p; this.phase = 'return';
+        this.emit('allclear', p.x, p.y, { parked: !p.dead && p.ground && !p.landed });   // parked: steht noch vor dem Start, muss also erst abheben
+      }
     }
 
     /* ---------- Spieler ---------- */
@@ -232,7 +240,8 @@
         p.deadT -= dt;
         if (p.deadT <= 0) {
           this.lives--;
-          if (this.lives <= 0) { this.lives = 0; this.phase = 'lost'; this.emit('lost', p.x, p.y); } else this.resetPlayer();
+          if (this.lives <= 0) { this.lives = 0; this.phase = 'lost'; this.emit('lost', p.x, p.y); }
+          else { this.resetPlayer(); if (this.phase === 'return') this.emit('again', p.x, p.y); }
         }
         return;
       }
@@ -247,6 +256,7 @@
       if (push) p.thr = clamp(p.thr + (push === face ? 1.1 : -1.3) * dt, 0, 1);
       if (p.fuel <= 0) p.thr = 0;
       p.fuel = Math.max(0, p.fuel - (p.ground && p.thr === 0 ? 0 : 0.25 + p.thr * 0.85) * dt);
+      if (!p.ground && !p.fuelWarned && p.fuel < this.lowFuel) { p.fuelWarned = true; this.emit('lowfuel', p.x, p.y); }   // einmal je Tankfüllung
       if (p.ground) this.rollPlayer(dt, inp, push, face); else this.flyPlayer(dt, inp);
       if (p.dead) return;
 
@@ -282,9 +292,10 @@
         const before = p.fuel + p.hull + p.ammo + p.bombs;
         p.fuel = Math.min(MAX.fuel, p.fuel + 42 * k); p.hull = Math.min(MAX.hull, p.hull + 34 * k);
         p.ammo = Math.min(MAX.ammo, p.ammo + 100 * k); p.bombs = Math.min(MAX.bombs, p.bombs + 4 * k);
+        if (p.fuel >= this.lowFuel) p.fuelWarned = false;
         p.service = p.fuel + p.hull + p.ammo + p.bombs > before + 0.01;
         if (!p.service) { p.bombs = Math.floor(p.bombs); p.ammo = Math.floor(p.ammo); }
-        if (this.phase === 'return') { this.phase = 'won'; this.emit('won', p.x, p.y); }
+        if (this.phase === 'return' && p.landed) { this.phase = 'won'; this.emit('won', p.x, p.y); }
       } else { p.service = false; p.bombs = Math.floor(p.bombs); p.ammo = Math.floor(p.ammo); }
     }
 
@@ -306,7 +317,8 @@
 
       const dx = Math.cos(p.a), dy = Math.sin(p.a);
       p.v += (p.thr * PHYS.thrust - PHYS.drag * p.v * p.v + PHYS.gravity * dy) * dt;
-      p.v = clamp(p.v, this.easy ? 58 : 8, 210);
+      // Flugschüler halten immer Mindesttempo, aber nur mit Treibstoff; sonst flöge die Maschine mit leerem Tank endlos
+    p.v = clamp(p.v, this.easy && p.fuel > 0 ? 58 : 8, 210);
       const sink = p.v < 60 ? (1 - (p.v / 60) * (p.v / 60)) * 60 : 0;
       p.vx = dx * p.v + this.wind; p.vy = dy * p.v + sink;
       p.x += p.vx * dt; p.y += p.vy * dt;
@@ -318,7 +330,7 @@
       if (p.y + 7 >= this.ground(p.x)) {
         const onRunway = p.x > RUNWAY.x0 - 15 && p.x < RUNWAY.x1 + 15;
         if (onRunway && up > 0.6 && Math.abs(Math.sin(p.a)) < PHYS.landSlope && p.v < (this.easy ? 145 : PHYS.landSpeed)) {
-          p.ground = true; p.thr = 0; p.stalled = false; p.a = dx > 0 ? 0 : Math.PI; p.y = this.ground(p.x) - 7;
+          p.ground = true; p.landed = true; p.thr = 0; p.stalled = false; p.a = dx > 0 ? 0 : Math.PI; p.y = this.ground(p.x) - 7;
           this.emit('land', p.x, p.y);
         } else { this.crash(); return; }
       }
@@ -470,7 +482,7 @@
           e.dir = dx > 0 ? 1 : -1;
           const a = Math.atan2(p.y - (e.y - 8), dx);
           e.gunA = clamp(a, -Math.PI + 0.25, -0.25); if (a > 0) e.gunA = dx > 0 ? -0.25 : -Math.PI + 0.25;
-          const seen = !this.ents.some(o => o.kind === 'light') || p.spotted > 0;      // Flak mit Scheinwerfern trifft erst im Lichtkegel
+          const seen = !this.hasLights || p.spotted > 0;      // Flak mit Scheinwerfern trifft erst im Lichtkegel
           if (live && dist < T.range && e.cd <= 0) { e.cd = (seen ? T.cd : T.cd * 1.55) + this.rand() * 0.5; this.fire(e, seen ? T.err : T.err * 3); }
           break;
         }

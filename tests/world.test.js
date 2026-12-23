@@ -109,6 +109,79 @@ test('Sieg erst nach der Landung', () => {
   airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 5); assert.equal(w.phase, 'won');
 });
 
+test('Absturz nach dem letzten Ziel ist kein Sieg, erst Start und Landung zählen', () => {
+  const crash = w => { airborne(w, 1000, 340); w.p.a = 1.2; };
+  const w = bare(); w.damageEnt(w.ents[0], 99); crash(w); let hints = 0;
+  for (let i = 0; i < 240; i++) { w.step(DT, {}); hints += w.events.filter(e => e.t === 'again').length; w.events.length = 0; }
+  assert.deepEqual([w.phase, w.lives, w.p.ground, hints], ['return', 2, true, 1]);
+  run(w, 3, { right: true }); assert.equal(w.p.ground, false); assert.equal(w.phase, 'return');
+  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 5); assert.equal(w.phase, 'won');
+  const l = bare(); l.damageEnt(l.ents[0], 99); l.lives = 1; crash(l); run(l, 4); assert.equal(l.phase, 'lost');
+});
+
+test('Letztes Ziel explodiert erst nach dem Neustart am Boden: Hinweis auf den nötigen Start', () => {
+  const w = bare({ items: [['loco', 2000]] }), loco = w.ents[0], seen = [];
+  w.damageEnt(loco, loco.hp * 0.9); assert.ok(loco.boil > 0); airborne(w, 1000, 340); w.crash();
+  for (let i = 0; i < 300; i++) { w.step(DT, {}); seen.push(...w.events.filter(e => e.t === 'allclear' || e.t === 'again').map(e => [e.t, e.parked])); w.events.length = 0; }
+  assert.deepEqual(seen, [['allclear', true]]); assert.deepEqual([w.phase, w.p.ground], ['return', true]);
+  run(w, 3, { right: true }); assert.equal(w.p.ground, false); assert.equal(w.phase, 'return');
+  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 5); assert.equal(w.phase, 'won');
+  const air = bare(); air.damageEnt(air.ents[0], 99); airborne(air); air.step(DT, {});
+  assert.deepEqual(air.events.filter(e => e.t === 'allclear').map(e => e.parked), [false]);
+});
+
+test('Flak trifft im Dunkeln schlecht, auch wenn alle Lampen zerstört sind', () => {
+  const spread = (items, spotted, kill) => {
+    const w = new World(Object.assign({}, PLAIN, { items: [['flak17', 1000], ...items, ['house', 2000]] })), errs = new Set(), fire = w.fire;
+    w.fire = function (e, err) { errs.add(err / e.T.err); return fire.call(this, e, err); };
+    if (kill) for (const e of w.ents) if (e.kind === 'light') e.hp = 0;
+    for (let i = 0; i < 480; i++) { Object.assign(w.p, { ground: false, x: 940, y: w.ground(1000) - 120, a: 0, v: 110, safe: 9, spotted }); w.step(DT, {}); }
+    return [...errs].map(Math.round);
+  };
+  assert.deepEqual(spread([], 0), [1]);                          // Tag: kein Scheinwerfer im Level
+  assert.deepEqual(spread([['search', 2300]], 0), [3]);          // dunkel, Lampe weit weg
+  assert.deepEqual(spread([['search', 2300]], 0.5), [1]);        // im Lichtkegel
+  assert.deepEqual(spread([['search', 1100]], 0, true), [3]);    // letzte Lampe zerstört
+});
+
+test('Leerer Tank: auch Flugschüler gleiten nur noch, können aber auf der Bahn landen', () => {
+  for (const easy of [false, true]) {
+    const w = new World(PLAIN, { easy }); airborne(w, 1000, 200); Object.assign(w.p, { fuel: 0, thr: 0, a: -0.25 }); run(w, 15);
+    assert.equal(w.lives, 2, `easy ${easy}`);
+    airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1, fuel: 0, dead: false }); run(w, 8);
+    assert.deepEqual([w.lives, w.p.ground, w.p.fuel], [2, true, MAX.fuel], `easy ${easy}`);
+  }
+  const w = new World(PLAIN, { easy: true }); airborne(w, 1000, 200); Object.assign(w.p, { v: 30, thr: 0 }); w.step(DT, {}); assert.equal(w.p.v, 58);
+});
+
+test('Knapper Treibstoff wird je Tankfüllung einmal gemeldet', () => {
+  const w = bare(); airborne(w, 600, 200); w.p.fuel = 25.5; let n = 0;
+  for (let i = 0; i < 180; i++) { w.step(DT, {}); n += w.events.filter(e => e.t === 'lowfuel').length; w.events.length = 0; }
+  assert.equal(n, 1);
+});
+
+test('Treibstoffwarnung kommt früh genug für den Heimflug mit Vollgas', () => {
+  for (const l of LEVELS) for (let ph = 0; ph < 5; ph++) {
+    const far = Math.max(...l.items.map(([, x]) => x)), w = new World(Object.assign({}, l, { items: [], flocks: 0, volcano: null, planes: PLAIN.planes }), {}), p = w.p;
+    airborne(w, far, 130); w.t = ph * 4.2; p.fuel = w.lowFuel + 0.5; let st = null, warned = 0;
+    for (let i = 0; i < 60 * 60 && !p.dead && !(st && p.x <= 400); i++) {
+      const s = Math.sin(p.a), inp = st ? botInput(w, st) : { up: s > 0.05 || p.y > w.ground(p.x) - 110, down: s < -0.3 };
+      if (p.x > 900) { delete inp.left; delete inp.right; }        // Vollgas bis kurz vor der Bahn
+      w.step(DT, inp);
+      if (w.events.some(e => e.t === 'lowfuel')) { warned++; st = st || { home: true, turn: 1 }; }
+      w.events.length = 0;
+    }
+    assert.deepEqual([warned, p.dead, p.x <= 400, p.fuel > 5], [1, false, true, true], `${l.name}, Wind ${ph}, Rest ${p.fuel}`);
+  }
+});
+
+test('Treibstoffwarnung: nach dem Auftanken und nach einem Absturz wieder scharf', () => {
+  const w = bare(), low = () => { airborne(w, 600, 200); w.p.fuel = 24; let n = 0; for (let i = 0; i < 60; i++) { w.step(DT, {}); n += w.events.filter(e => e.t === 'lowfuel').length; w.events.length = 0; } return n; };
+  assert.deepEqual([low(), low()], [1, 0]);
+  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 6); assert.equal(w.p.fuel, MAX.fuel); assert.equal(low(), 1);
+  w.crash(); run(w, 3); assert.equal(low(), 1);
+});
+
 for (const [i, l] of LEVELS.entries()) test(`Level ${i + 1} „${l.name}“ ist durchspielbar (Autopilot, Flugschüler)`, () => {
   const w = new World(l, { easy: true }), st = {}; w.lives = 99;
   let sec = 0; while (w.phase !== 'won' && sec < 1500) { run(w, 1, x => botInput(x, st)); sec++; }
