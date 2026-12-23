@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Spitting Dromedary</title>
+<meta name="description" content="Doppeldecker-Spiel für den Browser mit zehn Leveln, von der Urzeit bis ins Jahr 1.000.000.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2b2a22">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Spitting Dromedary">
+<meta property="og:description" content="Doppeldecker-Spiel für den Browser mit zehn Leveln, von der Urzeit bis ins Jahr 1.000.000.">
+<meta property="og:url" content="{{URL}}">
+<meta property="og:image" content="{{URL}}poster.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Plakat: Ein Dromedar mit Fliegerhaube fliegt einen Doppeldecker und feuert mit dem MG. Darunter liegt ein Planet mit zehn Zeitaltern.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="spielen/fonts/fonts.css">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<header class="hero" id="hero">
+  <canvas id="sky" role="img" aria-label="Plakat: Ein Dromedar mit Fliegerhaube und Schal fliegt einen Doppeldecker und feuert mit dem MG. Darunter liegt ein Planet mit zehn Zeitaltern, vom Tyrannosaurus über Burg und Dampflok bis zum Chronosaurier."></canvas>
+  <canvas id="plane" aria-hidden="true"></canvas>
+  <a class="banner" id="tow" href="spielen/"><canvas aria-hidden="true"></canvas><span>Jetzt spielen</span></a>
+  <div class="title"><h1>Spitting Dromedary</h1></div>
+</header>
+
+<main>
+<section class="map" id="karte" aria-labelledby="mapTitle">
+  <div class="chart" id="chart">
+    <canvas class="art" id="art" aria-hidden="true"></canvas>
+    <div class="intro"><h2 id="mapTitle">Die Flugkarte</h2><p>Das ist das Menü im Spiel. Wenn du eine Station auswählst, fliegt das Flugzeug dorthin.</p></div>
+    <ol class="stations" id="stations" aria-label="Level"></ol>
+    <canvas class="mini" id="mini" aria-hidden="true"></canvas>
+  </div>
+  <div class="dock"><div class="pick" id="pick" aria-live="polite"><h3 id="pickName"></h3><p id="pickBrief"></p><p id="pickBest" hidden></p><button id="go"><canvas id="flag" aria-hidden="true"></canvas><span>Ansehen</span></button></div></div>
+</section>
+
+<section aria-labelledby="erasTitle">
+  <div class="lead"><h2 id="erasTitle">Die zehn Level</h2><p>Zum Anschauen fliegt hier der Autopilot. Wenn du selbst spielst, beginnst du im Farnsumpf und schaltest die übrigen Level nacheinander frei.</p></div>
+{{ERAS}}
+</section>
+
+<section class="school" aria-labelledby="schoolTitle">
+  <h2 id="schoolTitle">So fliegst du</h2>
+  <ol>
+    <li><canvas data-lesson="0" aria-hidden="true"></canvas><div><h3>Starten</h3><p><kbd>→</kbd> gibt Gas, <kbd>↑</kbd> zieht die Nase hoch.</p></div></li>
+    <li><canvas data-lesson="1" aria-hidden="true"></canvas><div><h3>Looping</h3><p><kbd>↑</kbd> gedrückt halten, bis du wieder geradeaus fliegst.</p></div></li>
+    <li><canvas data-lesson="2" aria-hidden="true"></canvas><div><h3>Angreifen</h3><p><kbd>Leertaste</kbd> feuert das MG, <kbd>B</kbd> wirft eine Bombe.</p></div></li>
+    <li><canvas data-lesson="3" aria-hidden="true"></canvas><div><h3>Landen</h3><p>Flieg mit wenig Gas flach auf deine Bahn zu. Dort wird das Flugzeug aufgetankt, beladen und repariert.</p></div></li>
+  </ol>
+  <div class="notes">
+    <p><b>Am Handy</b> Zum Steuern erscheinen Schaltflächen unter dem Bild.</p>
+    <p><b>Flugschüler</b> Dieser Modus ist am Anfang eingeschaltet. Es gibt dann keinen Strömungsabriss, du nimmst nur halben Schaden, und die Gegner reagieren langsamer.</p>
+    <p><b>Steuerknüppel</b> In den Einstellungen kannst du hoch und runter vertauschen, falls du lieber wie mit einem Steuerknüppel fliegst.</p>
+  </div>
+</section>
+
+<section class="herd" aria-labelledby="herdTitle">
+  <div><h2 id="herdTitle">Die hier tun nichts</h2><p>Für jedes getroffene Tier werden dir 200 Punkte abgezogen. Zudem gibt es pro Level drei Schrauben als Auszeichnung, und eine davon bekommst du nur, wenn du kein Tier triffst.</p></div>
+  <canvas id="herd" role="img" aria-label="Mondschaf, Kuh, Dromedar, Elefant, Schaf und Langhals laufen hintereinander her."></canvas>
+</section>
+
+<section class="origin" aria-labelledby="originTitle">
+  <div><h2 id="originTitle">Woher der Name kommt</h2>
+    <p>Die Idee kam mir, da es früher ein DOS-Spiel namens Sopwith gab. Sopwith war auch der Hersteller der Sopwith Camel, eines Doppeldeckers aus dem Ersten Weltkrieg.</p>
+    <p>Ich wollte mein Spiel aber weder Sopwith noch Camel nennen. Daher ist aus dem Kamel ein Dromedar geworden. „Spitting“ bezieht sich auf das Flugzeug, denn es spuckt Maschinengewehrfeuer.</p>
+    <p>Die echte Camel heißt übrigens so, da die Verkleidung über ihren Maschinengewehren wie ein Höcker aussah.</p></div>
+  <canvas id="origin" role="img" aria-label="Der Doppeldecker von der Seite. „Dromedary“ zeigt auf den Piloten, „Spitting“ auf das Mündungsfeuer."></canvas>
+</section>
+
+<section class="wireRoom" aria-labelledby="boardTitle">
+  <div class="say"><h2 id="boardTitle">Bestenliste</h2>
+    <p>Zum Vergleich stehen hier die Punkte, die der Autopilot als Flugschüler erreicht. Sobald du ein Level gewonnen hast, steht dein Bestwert daneben.</p>
+    <p>Im Spiel hat jedes Level eine eigene Liste mit zehn Plätzen. Gespeichert wird sie nur in deinem Browser.</p></div>
+  <div class="sheaf"><div class="wire"><div class="form">
+    <div class="wireHead"><h3>Telegramm</h3><canvas id="stamp" aria-hidden="true"></canvas></div>
+    <table><thead><tr><th scope="col">Level</th><th scope="col">Autopilot</th><th scope="col">Du</th></tr></thead><tbody id="board">
+{{BOARD}}
+    </tbody></table>
+  </div></div></div>
+</section>
+</main>
+
+<footer class="home">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div class="last"><h2>Die Kiste ist vollgetankt</h2><a class="banner" href="spielen/"><canvas aria-hidden="true"></canvas><span>Jetzt spielen</span></a></div>
+  <p class="small">Diese Seite setzt keine Cookies und lädt nichts von fremden Servern. <a href="https://github.com/carstenlucke/spitting-dromedary">Quelltext auf GitHub</a></p>
+</footer>
+
+<a class="quick" id="quick" href="spielen/" hidden>Jetzt spielen</a>
+<noscript><p class="nojs">Das Spiel und die Bilder auf dieser Seite brauchen JavaScript.</p></noscript>
+<script src="spielen/js/levels.js"></script>
+<script src="spielen/js/world.js"></script>
+<script src="spielen/js/bot.js"></script>
+<script src="spielen/js/sprites.js"></script>
+<script src="spielen/js/render.js"></script>
+<script src="spielen/js/chart.js"></script>
+<script src="poster.js"></script>
+<script src="landing.js"></script>
+</body>
+</html>

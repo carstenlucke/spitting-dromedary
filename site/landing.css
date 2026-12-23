@@ -1,0 +1,108 @@
+/* Landingpage: Papier und Druckfarben wie im Spiel. Jeder Levelstreifen bringt seine eigenen Farben als Variablen mit (siehe build.js). */
+:root{color-scheme:light;--d:#2b2a22;--m:#646044;--l:#a59765;--p:#e4d6ab;--ac:#b7472a;--cream:#fff6e0;--gut:max(20px,5vw)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:0}
+body{margin:0;background:var(--p);color:var(--d);font:400 18px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.banner,.head,.quick,#go,.stations b{font-family:"League Gothic",Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.01em}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}canvas{display:block}a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
+h2{font-size:clamp(46px,6.4vw,92px);line-height:1;text-wrap:balance}
+:focus-visible{outline:3px solid var(--ac);outline-offset:4px}
+
+/* Plakat mit Druckrand */
+.hero{position:relative;height:calc(100svh - 44px);min-height:340px;margin:0;border:clamp(8px,1.1vw,16px) solid var(--cream);background:var(--d);overflow:hidden}
+.hero::after,.map .chart::after,.stage::after,.herd::after,.origin::after,.home::after{content:"";position:absolute;inset:0;background:var(--grain) 0 0/120px;pointer-events:none}
+#sky{position:absolute;inset:0;width:100%;height:100%}#plane{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.title{position:absolute;inset:auto 0 0;padding:0 16px clamp(14px,2.6vh,30px);color:var(--cream);text-align:center}
+.title h1{font-size:min(18svh,12vw);line-height:1;white-space:nowrap}
+.tall .title{padding-bottom:calc(clamp(60px,8svh,76px) + 6svh)}.tall .title h1{width:min-content;margin:0 auto;white-space:normal;font-size:min(12svh,27vw);line-height:.88}
+
+/* Schleppbanner als Knopf */
+.banner{--h:64px;position:relative;display:inline-block;width:calc(var(--h)*4.1);height:var(--h);color:var(--cream);text-decoration:none;font-size:calc(var(--h)*.66);line-height:1;white-space:nowrap}
+.banner canvas{position:absolute;inset:0;width:100%;height:100%}.banner span{position:absolute;inset:0;display:grid;place-content:center;padding:0 0 .08em .2em}
+.banner:hover canvas{filter:brightness(1.12)}.banner:focus-visible{outline-color:var(--cream)}
+.hero .banner{position:absolute;left:50%;bottom:3svh;translate:-50% 0;z-index:1}
+.quick{position:fixed;z-index:5;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));padding:9px 20px 11px 34px;background:var(--ac);color:var(--cream);font-size:27px;line-height:1.1;text-decoration:none;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,14px 50%)}
+.quick:hover{filter:brightness(1.12)}.quick:focus-visible{outline:none;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+
+/* Flugkarte: gleiche Maße wie im Spiel, gezeichnet von js/chart.js */
+.map{position:relative;aspect-ratio:1440/900;max-height:max(110vh,600px);width:100%;overflow:hidden}
+.chart{position:relative;overflow:hidden}.art{position:absolute;inset:0;width:100%;height:100%}.mini{position:absolute;left:0;top:0;pointer-events:none}
+.intro{position:absolute;left:calc(var(--u)*50px);top:calc(var(--u)*44px);width:calc(var(--u)*700px)}
+.intro h2{font-size:calc(var(--u)*88px);white-space:nowrap}.intro p{margin-top:calc(var(--u)*8px);max-width:27em;font-size:max(15px,calc(var(--u)*20px));font-weight:500;line-height:1.4}
+.stations button{position:absolute;translate:-50% 0;padding:0;background:none;border:0;line-height:1.25;text-align:center}
+.stations b,.stations .label>span{display:table;margin:0 auto;white-space:nowrap}
+.stations b{font-size:max(17px,calc(var(--u)*29px));line-height:1.12}.stations .label>span{font-size:max(12.5px,calc(var(--u)*16px));font-weight:500}
+.stations .sel b{font-size:max(20px,calc(var(--u)*37px))}.stations button:hover b{color:var(--ac)}
+.pick{position:absolute;left:calc(var(--u)*50px);top:calc(var(--u)*262px);width:max(210px,calc(var(--u)*430px))}
+.pick h3{font-size:max(24px,calc(var(--u)*54px));line-height:1.05;color:#a63d22;white-space:nowrap}.pick p{margin-top:calc(var(--u)*8px);font-size:max(15px,calc(var(--u)*19px));line-height:1.35;font-weight:500}
+#go{position:relative;display:block;width:var(--gw);height:var(--gh);margin-top:max(6px,calc(var(--u)*18px));padding:0;background:none;border:0;color:var(--cream);font-size:calc(var(--gh)*.64);line-height:1}
+#flag{position:absolute;inset:0;width:100%;height:100%}#go span{position:absolute;left:0;top:0;width:var(--gb);height:100%;display:grid;place-content:center;padding:0 0 .1em .25em}#go:hover #flag{filter:brightness(1.12)}
+.dock{display:contents}
+.map.tall{aspect-ratio:auto;max-height:none;padding-bottom:180px;overflow:visible}
+/* Leiste mit der gewählten Station: klebt unten, aber erst unterhalb der Überschrift */
+.map.tall .dock{position:absolute;inset:460px 0 0;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
+.map.tall .intro{left:20px;top:calc(var(--u)*24px);width:calc(100% - 40px)}.map.tall .intro h2{font-size:calc(var(--u)*47px)}.map.tall .intro p{margin-top:calc(var(--u)*4px);font-size:calc(var(--u)*15px)}
+.map.tall .stations b{font-size:calc(var(--u)*21px)}.map.tall .stations .sel b{font-size:calc(var(--u)*24px)}.map.tall .stations .label>span{font-size:calc(var(--u)*13.5px)}
+.map.tall .pick{position:sticky;inset:auto 0 0;z-index:2;width:auto;pointer-events:auto;padding:12px 20px 16px;background:var(--p);border-top:3px solid var(--d);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+.map.tall .pick h3{font-size:28px;white-space:normal}.map.tall .pick h3 span{white-space:nowrap}.map.tall .pick p{grid-column:1/-1;margin:0;font-size:15px}.map.tall #go{grid-area:1/2;margin:0}
+
+/* Levelstreifen */
+.lead{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 6vw;align-items:end;padding:clamp(48px,8vw,110px) var(--gut) clamp(32px,4vw,56px);background:var(--d);color:var(--p)}.lead p{max-width:36em}
+.era{background:var(--d);color:var(--p)}
+.stage{position:relative;height:clamp(340px,68vh,720px);overflow:hidden;background:var(--sky)}.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.head{position:absolute;z-index:1;left:var(--gut);top:clamp(16px,2.4vw,30px);color:var(--ink);font-size:clamp(20px,2.1vw,30px);line-height:1.1}
+.head h3,.head b{display:block;font-size:clamp(40px,5vw,72px);line-height:1;font-weight:400}.head.right{left:auto;right:var(--gut);text-align:right}.head.right b{font-variant-numeric:tabular-nums}.head span{display:block}
+.plate{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px 6vw;align-items:center;padding:clamp(20px,2.6vw,36px) var(--gut) clamp(28px,3.4vw,48px);background:var(--d)}
+.plate>p{max-width:34em;font-size:clamp(17px,1.45vw,21px);line-height:1.45}
+.plate ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.plate li{font-size:15px;line-height:1.25;text-align:center;hyphens:auto}.plate li canvas{width:100%;height:clamp(76px,8vw,112px);margin-bottom:8px;background:var(--l)}
+
+/* Flugschule */
+.school{padding-top:clamp(56px,8vw,110px);background:var(--p)}.school h2{padding:0 var(--gut)}
+.school ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.school li{display:grid;grid-template-rows:auto 1fr}
+.school canvas{width:100%;height:clamp(220px,23vw,360px)}
+.school li>div{padding:14px 12px 30px var(--gut);background:var(--d);color:var(--p)}.school li+li>div{padding-left:clamp(16px,2vw,32px)}
+.school h3{font-size:clamp(30px,2.8vw,42px);line-height:1.1}.school li p{max-width:22em;margin-top:4px}
+kbd{display:inline-block;min-width:1.7em;padding:.05em .45em;background:var(--p);color:var(--d);box-shadow:0 3px 0 var(--l);font:600 .92em/1.45 Barlow,system-ui,sans-serif;text-align:center}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px clamp(20px,4vw,60px);padding:12px var(--gut) clamp(44px,5vw,72px);background:var(--d);color:var(--p)}
+.notes b{display:block;font:400 27px/1.2 "League Gothic",Impact,sans-serif;letter-spacing:.01em}
+
+/* Tiere */
+.herd{position:relative;background:#c9bd8b;padding-top:clamp(48px,6vw,84px)}.herd>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 6vw;align-items:end;padding:0 var(--gut)}.herd p{max-width:32em;font-weight:500}
+#herd{width:100%;height:clamp(150px,25vw,380px)}
+
+/* Namensherkunft */
+.origin{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:32px 5vw;align-items:center;padding:clamp(48px,6vw,92px) var(--gut);background:#9aaba4}.origin p{max-width:33em;margin-top:16px;font-weight:500}
+#origin{width:100%;aspect-ratio:1180/780}
+
+/* Telegramm */
+.wireRoom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:48px 6vw;align-items:center;padding:clamp(48px,7vw,100px) var(--gut) clamp(64px,8vw,120px);background:var(--d);color:var(--p)}
+.say p{max-width:31em;margin-top:18px}
+.sheaf{position:relative;isolation:isolate;color:var(--d);rotate:-.8deg;max-width:680px;width:100%;justify-self:center}
+.sheaf::before,.sheaf::after{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--p),var(--l) 55%);transform:translate(1.4%,1%) rotate(2.4deg)}.sheaf::after{background:color-mix(in srgb,var(--p),var(--l) 35%);transform:translate(-1.2%,.8%) rotate(-1.3deg)}
+.wire{--sheet:color-mix(in srgb,var(--p) 58%,#fff);background:var(--sheet);padding:clamp(9px,1.2vw,18px)}.form{border:2.5px solid var(--d)}
+.wireHead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px clamp(14px,2vw,26px) 6px;border-bottom:1.5px solid var(--d)}.wireHead h3{font-size:clamp(46px,5.4vw,78px);line-height:1.05}
+#stamp{width:clamp(58px,7vw,96px);height:clamp(58px,7vw,96px);rotate:12deg}
+table{width:100%;border-collapse:collapse;font:700 clamp(14px,1.25vw,18px)/1.3 "Courier Prime","Courier New",monospace}
+th,td{padding:9px clamp(14px,2vw,26px) 6px 0;text-align:right;white-space:nowrap}th:first-child{padding-left:clamp(14px,2vw,26px);text-align:left;white-space:normal}
+thead th{border-bottom:1.5px solid var(--d);font:400 21px/1.2 "League Gothic",Impact,sans-serif;letter-spacing:.02em}
+tbody tr+tr>*{border-top:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet))}tbody tr:last-child>*{padding-bottom:14px}
+td[data-own]:empty::before{content:"offen";color:var(--m)}td.beat{color:#a63d22}
+
+/* Schluss */
+.home{position:relative;background:var(--p);overflow:hidden}#field{width:100%;height:clamp(420px,72vh,720px)}
+.last{position:absolute;z-index:1;inset:clamp(36px,8vh,84px) var(--gut) auto;display:grid;gap:22px;justify-items:start}.last .banner{--h:clamp(60px,6vw,84px)}.last .banner:focus-visible{outline-color:var(--d)}
+.small{position:relative;z-index:1;padding:16px var(--gut) 28px;background:var(--d);color:var(--p);font-size:16px}
+.nojs{position:fixed;inset:auto 0 0;padding:14px 20px;background:var(--ac);color:var(--cream);text-align:center}
+
+@media(max-width:900px){
+  .lead,.plate,.herd>div,.origin,.wireRoom{grid-template-columns:minmax(0,1fr)}.lead{align-items:start}
+  .school ol{grid-template-columns:repeat(2,minmax(0,1fr))}.school canvas{height:clamp(190px,42vw,320px)}.school li:nth-child(3)>div{padding-left:var(--gut)}
+  .notes{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:560px){
+  body{font-size:17px}.stage{height:46vh;min-height:320px}
+  .plate ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}.plate li canvas{height:88px}
+  .school ol{grid-template-columns:minmax(0,1fr)}.school canvas{height:230px;margin-top:-1px}.school li>div,.school li+li>div{padding:12px var(--gut) 24px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
