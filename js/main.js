@@ -1,9 +1,9 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, addScore, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, Gamepads, addScore, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
-  const R = new Renderer($('view')), keys = {}, HINT = 5.5;
+  const R = new Renderer($('view')), keys = {}, gamepad = new Gamepads(), HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher geht es auch */ } } };
   const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false, name: '', scores: {} }, store.get());
   adoptProgress(save, store.get());                                // bringt falsch sortierte Listen früherer Versionen schon für die erste Anzeige in Ordnung
@@ -13,13 +13,14 @@
     adoptProgress(save, store.get(), renamed); fn(); if (store.set(save)) renamed.clear();
     if (mode === 'end' && !$('endBoard').hidden) ranking();         // das Zusammenführen kann die angezeigte Liste geändert haben
   };
-  let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, shownBoard = 0;
+  let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, shownBoard = 0, byPad = false, padWait = 0, padLabels = null;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb' };
   const keyOf = e => KEYS[e.code] || KEYS[e.key] || KEYS[(e.key || '').toLowerCase()];
   const isKey = (e, c) => e.code === 'Key' + c || (!e.code && (e.key || '').toUpperCase() === c);
   // Fenster umschalten; die Karte bleibt hinter ihren eigenen Fenstern sichtbar, ist dann aber gesperrt
   function show(id) {
+    gamepad.release(); padWait = id === 'end' ? 0.7 : 0;           // wer am Ende noch feuert, soll nicht gleich weiterklicken
     for (const s of document.querySelectorAll('.sheet')) s.hidden = s.id !== id && !(s.id === 'title' && mode === 'title');
     $('title').inert = id !== 'title';
     const f = id && $(id).querySelector('[data-first]:not([disabled])'); if (f) f.focus({ preventScroll: true });
@@ -48,10 +49,10 @@
     cur = sel = i; world = new World(LEVELS[i], { easy: save.easy, seed: Date.now() % 1e6 }); R.load(world); inks(LEVELS[i].scenery); mode = 'play'; show(null); clearKeys();
     $('lvName').textContent = LEVELS[i].name; $('lvYear').textContent = `Level ${i + 1}, ${LEVELS[i].year}`;
     document.body.classList.add('playing'); toast(LEVELS[i].brief, 7);
-    tips = i === 0 ? [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Lass ↑ gedrückt, dann fliegst du einen Looping. Bomben wirfst du mit B, das MG feuert mit Leertaste.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort wird alles aufgefüllt.', w => w.p.bombs < 4 || w.p.fuel < 45]] : [];
+    tips = i === 0 ? [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Lass ↑ gedrückt, dann fliegst du einen Looping. Bomben wirfst du mit {bomb}, das MG feuert mit {fire}.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort wird alles aufgefüllt.', w => w.p.bombs < 4 || w.p.fuel < 45]] : [];
     if (document.activeElement) document.activeElement.blur();
   }
-  function pause(on) { if (on && mode === 'play') { mode = 'pause'; audio.motor(false); show('pause'); } else if (!on && mode === 'pause') { mode = 'play'; clearKeys(); show(null); } }
+  function pause(on, text = 'Der Motor läuft im Leerlauf.') { if (on && mode === 'play') { mode = 'pause'; $('pauseText').textContent = text; audio.motor(false); show('pause'); } else if (!on && mode === 'pause') { mode = 'play'; clearKeys(); show(null); } }
   function finish(won) {
     mode = 'end'; audio.motor(false); const w = world, m = w.medals();
     const total = w.score + (won ? w.lives * 500 + (w.animalsHit ? 0 : 500) : 0);
@@ -89,8 +90,11 @@
   }
 
   // Höhenruder wahlweise wie am Steuerknüppel: runter drücken zieht hoch
-  const steer = () => save.invert ? { ...keys, up: keys.down, down: keys.up } : keys;
-  const tip = s => save.invert ? s.replaceAll('↑', '↓') : s;
+  function steer() {
+    const k = { ...keys }; for (const a in gamepad.held) k[a] = k[a] || gamepad.held[a];
+    return save.invert ? { ...k, up: k.down, down: k.up } : k;
+  }
+  const tip = s => (save.invert ? s.replaceAll('↑', '↓') : s).replace('{fire}', byPad ? gamepad.names.fire : 'Leertaste').replace('{bomb}', byPad ? gamepad.names.bomb : 'B');
   function invert(on) {
     save.invert = on; clearKeys();
     for (const c of document.querySelectorAll('[data-invert]')) c.checked = on;
@@ -144,6 +148,48 @@
     const on = v => e => { e.preventDefault(); keys[b.dataset.key] = v; b.classList.toggle('on', v); if (v && b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } };
     b.addEventListener('pointerdown', on(true)); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, on(false)); b.addEventListener('contextmenu', e => e.preventDefault());
   }
+
+  // Controller: im Flug lenkt gamepad.held über steer(), hier folgen Pause und Menüs
+  const pads = () => { try { return navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { return []; /* in fremden Rahmen gesperrt */ } };
+  function setByPad(on) { if (byPad !== on) { byPad = on; document.body.classList.toggle('gamepad', on); } }
+  for (const t of ['keydown', 'pointerdown']) addEventListener(t, () => setByPad(false), true);
+  function padInput(dt) {
+    const { used, lost, dropped, events } = gamepad.poll(pads(), dt);
+    // Wer an der Tastatur spielt, wird nicht gestört, wenn sich ein unbenutzter Controller abschaltet
+    const gone = lost && (byPad || dropped), paused = gone && mode === 'play';
+    if (gone) { setByPad(false); pause(true, 'Die Verbindung zum Controller ist weg.'); }
+    if (used && document.hasFocus()) { setByPad(true); audio.unlock(); }
+    if (padLabels !== gamepad.names) { padLabels = gamepad.names; padKeys(); }
+    // Der Ton braucht je Seitenaufruf einen Klick oder Tastendruck, der Controller zählt dafür in den Browsern nicht
+    $('padHint').hidden = !(mode === 'title' && byPad && !save.mute && !audio.running && !$('title').inert);
+    if (padWait > 0) { padWait -= dt; return; }
+    if (!paused && document.hasFocus()) for (const e of events) padEvent(e);   // die eben geöffnete Pause soll niemand im selben Bild wegklicken
+  }
+  function padKeys() { const n = gamepad.names; $('padKeys').textContent = `Stick oder Steuerkreuz: fliegen, Gas. ${n.fire} oder ${n.fire2}: MG. ${n.bomb} oder ${n.bomb2}: Bombe. ${n.pause}: Pause`; }
+  function padEvent(e) {
+    if (e === 'pause') { pause(mode === 'play'); return; }
+    if (mode === 'play') return;
+    const sheet = document.querySelector('.sheet:not([hidden]):not([inert])'), at = document.activeElement, d = e === 'up' || e === 'left' ? -1 : 1;
+    const focus = n => n && n.focus({ preventScroll: sheet.id === 'title' });
+    if (sheet.id === 'title') {                                    // Karte: links und rechts wählt das Level, hoch geht ins Menü, runter zurück zur Karte
+      const menu = [...sheet.querySelectorAll('nav button')], i = menu.indexOf(at);
+      if (e === 'ok') at && at.matches('#title button') ? at.click() : start(chart.sel);   // auch eine Station, die per Tab den Fokus hat
+      else if (e === 'up') { if (i < 0) { if (chart.tall) sheet.scrollTo({ top: 0 }); focus(menu[0]); } }   // im Hochformat scrollt das Menü mit der Karte weg
+      else if (e === 'down' || e === 'back') { at.blur(); if (i >= 0 && chart.tall) chart.select(chart.sel); }   // und zurück zur gewählten Station
+      else if (i < 0) { chart.step(d); at.blur(); }
+      else focus(menu[i + d]);
+      return;
+    }
+    if (e === 'back') { mode === 'pause' ? pause(false) : mode === 'end' ? title() : close(); return; }
+    if (e === 'ok') {
+      if (at === $('name')) $('nameForm').requestSubmit(); else if (at === $('endTitle')) $('next').click(); else if (sheet.contains(at)) at.click(); else focus(sheet.querySelector('[data-first]'));
+      return;
+    }
+    if (sheet.id === 'scores' && (e === 'left' || e === 'right')) { turn(d); return; }
+    const all = [...sheet.querySelectorAll('button:not([disabled]),input')].filter(n => n.offsetParent), i = all.indexOf(at);
+    focus(all[i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length]);
+  }
+
   function mute(m) { save.mute = m; audio.mute(m); $('sound').checked = !m; $('mute').textContent = m ? 'Ton an' : 'Ton aus'; }
   $('easy').addEventListener('change', e => { change(() => { save.easy = e.target.checked; }); });
   for (const c of document.querySelectorAll('[data-invert]')) c.addEventListener('change', () => change(() => invert(c.checked)));
@@ -183,6 +229,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
+    padInput(dt);
     if (mode === 'title') { chart.tick(dt); return; }
     if (mode === 'play') {
       acc += dt;
