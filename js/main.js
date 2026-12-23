@@ -139,7 +139,7 @@
   addEventListener('keyup', e => { if (keyOf(e)) keys[keyOf(e)] = false; });
   addEventListener('blur', () => { clearKeys(); pause(true); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
-  addEventListener('pointerdown', () => audio.unlock());
+  for (const t of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(t, () => audio.unlock());   // Bei Berührung geben Browser den Ton erst beim Loslassen frei
   for (const b of document.querySelectorAll('[data-key]')) {
     const on = v => e => { e.preventDefault(); keys[b.dataset.key] = v; b.classList.toggle('on', v); if (v && b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } };
     b.addEventListener('pointerdown', on(true)); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, on(false)); b.addEventListener('contextmenu', e => e.preventDefault());

@@ -3,10 +3,13 @@
   'use strict';
   const KK = root.KK;
   let ac, out, engine, engGain, noiseBuf, muted = false, last = {};
+  // iOS schaltet Web Audio mit dem Stummschalter ab, außer die Seite meldet sich als Wiedergabe an. Bei „Ton aus“ darf fremde Musik weiterlaufen.
+  const session = () => { try { if (root.navigator.audioSession) root.navigator.audioSession.type = muted ? 'ambient' : 'playback'; } catch (e) { /* egal */ } };
   const A = KK.audio = {
     unlock() {
-      if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
+      if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }   // 'suspended', auf iOS nach Anruf oder App-Wechsel auch 'interrupted'
       const AC = root.AudioContext || root.webkitAudioContext; if (!AC) return;
+      session();
       try {
         ac = new AC(); out = ac.createGain(); out.gain.value = muted ? 0 : 0.5; out.connect(ac.destination);
         noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); let v = 0;
@@ -15,7 +18,7 @@
         engine = ac.createOscillator(); engine.type = 'square'; engine.frequency.value = 40; engine.connect(f); f.connect(engGain); engGain.connect(out); engine.start();
       } catch (e) { ac = null; }
     },
-    mute(m) { muted = m; if (ac) out.gain.setTargetAtTime(m ? 0 : 0.5, ac.currentTime, 0.02); },
+    mute(m) { muted = m; if (!ac) return; session(); out.gain.setTargetAtTime(m ? 0 : 0.5, ac.currentTime, 0.02); },
     motor(on, thr = 0, v = 0) { if (!ac) return; engGain.gain.setTargetAtTime(on ? 0.05 + thr * 0.05 : 0, ac.currentTime, 0.08); engine.frequency.setTargetAtTime(34 + thr * 26 + v * 0.16, ac.currentTime, 0.08); },
     tone(f0, f1, dur, vol = 0.12, type = 'square', at = 0) { if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02); },
     noise(dur, vol, freq) { if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(80, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 0.4, dur); },
