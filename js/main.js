@@ -8,7 +8,10 @@
   const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false, name: '', scores: {} }, store.get());
   // Vor jeder Änderung neu lesen, damit zwei offene Tabs sich nicht den Fortschritt überschreiben
   const renamed = new Set();                                       // geänderte Namen, die noch nicht gespeichert sind
-  const change = fn => { adoptProgress(save, store.get(), renamed); fn(); if (store.set(save)) renamed.clear(); };
+  const change = fn => {
+    adoptProgress(save, store.get(), renamed); fn(); if (store.set(save)) renamed.clear();
+    if (mode === 'end' && !$('endBoard').hidden) ranking();         // das Zusammenführen kann die angezeigte Liste geändert haben
+  };
   let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, shownBoard = 0;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb' };
@@ -76,7 +79,10 @@
 
   // Liste und Platz am Ende eines Levels. Beides kann sich noch ändern, wenn ein zweiter Tab bessere Ergebnisse speichert.
   function ranking() {
-    const place = scoresOf(cur).indexOf(entry) + 1; board('endList', cur, entry); $('nameRow').hidden = !place;
+    entry = entry && scoresOf(cur).find(o => o.id === entry.id) || null;   // null: inzwischen verdrängt
+    const place = scoresOf(cur).indexOf(entry) + 1; board('endList', cur, entry);
+    if (!place && $('nameRow').contains(document.activeElement)) $('endTitle').focus({ preventScroll: true });   // das Namensfeld verschwindet gleich
+    $('nameRow').hidden = !place;
     $('place').textContent = place ? `Platz ${place} in der Bestenliste! Wie heißt du?` : 'Dein Ergebnis wurde inzwischen aus der Bestenliste verdrängt.';
     return place;
   }
@@ -145,10 +151,9 @@
     if (!entry) return;
     change(() => {
       save.name = cleanName($('name').value);
-      entry = scoresOf(cur).find(o => o.id === entry.id) || null;    // null: inzwischen verdrängt
-      if (entry) { entry.n = save.name; renamed.add(entry.id); }
+      const own = scoresOf(cur).find(o => o.id === entry.id);        // fehlt, wenn es inzwischen verdrängt wurde
+      if (own) { own.n = save.name; renamed.add(own.id); }
     });
-    if (!ranking()) $('endTitle').focus({ preventScroll: true });    // das Namensfeld ist weg
   });
   $('nameForm').addEventListener('submit', e => { e.preventDefault(); $('nameForm').hidden = true; $('next').focus(); });
   const close = () => { show('title'); if (opener) opener.focus({ preventScroll: true }); };
