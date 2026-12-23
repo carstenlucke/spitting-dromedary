@@ -17,6 +17,17 @@ test('Bestenliste: bei Gleichstand bleibt das ältere Ergebnis vorn', () => {
   assert.equal(addScore(l, { n: 'Neu', p: 500 }), 2);
 });
 
+test('Bestenliste: beim Zusammenführen bleibt bei Gleichstand das ältere Ergebnis vorn und im letzten Platz', () => {
+  const merge = (mine, stored) => adoptProgress({ open: 1, best: {}, medals: {}, scores: { 0: mine } }, { scores: { 0: stored } }).scores[0].map(o => o.n);
+  const old = { n: 'Alt', p: 500, id: '1766000000000-0.7' }, young = { n: 'Neu', p: 500, id: '1766000005000-0.2' }, legacy = { n: 'Ohne id', p: 500 };
+  assert.deepEqual(merge([old], [young]), ['Alt', 'Neu']);
+  assert.deepEqual(merge([young], [old]), ['Alt', 'Neu']);
+  assert.deepEqual(merge([old], [legacy, young]), ['Ohne id', 'Alt', 'Neu']);
+  const top = Array.from({ length: SCORE_SIZE - 1 }, (_, i) => ({ n: 'x', p: 1000 + i, id: `1765000000000-0.${i}` })).reverse();
+  assert.equal(merge([old], [...top, young]).at(-1), 'Alt');
+  assert.equal(merge([young], [...top, old]).at(-1), 'Alt');
+});
+
 test('Bestenliste: höchstens zehn Einträge, der schwächste fällt heraus', () => {
   const l = [];
   for (let i = 1; i <= SCORE_SIZE; i++) addScore(l, { n: 'x', p: i * 100 });

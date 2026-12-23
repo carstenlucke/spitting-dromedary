@@ -4,11 +4,13 @@
   const KK = root.KK = root.KK || {};
   const SIZE = 10, NAME = 14, NOBODY = 'Ohne Name';
   const cleanName = s => Array.from(String(s == null ? '' : s).replace(/\s+/g, ' ').trim()).slice(0, NAME).join('').trim();
+  // Die id beginnt mit dem Zeitpunkt in ms; Einträge ohne lesbaren Zeitpunkt gelten als älter als der neue.
+  const bornAt = o => parseInt(o.id, 10);
   // Trägt entry = { n: Name, p: Punkte, e: Flugschüler, id } ein und liefert den Platz ab 1, oder 0, wenn es nicht reicht.
-  // Bei gleicher Punktzahl bleibt das ältere Ergebnis vorn.
+  // Bei gleicher Punktzahl bleibt das ältere Ergebnis vorn, auch wenn es erst beim Zusammenführen nachgetragen wird.
   function addScore(list, entry) {
     if (!(entry.p > 0)) return 0;
-    let i = list.findIndex(o => o.p < entry.p); if (i < 0) i = list.length;
+    let i = list.findIndex(o => o.p < entry.p || (o.p === entry.p && bornAt(o) > bornAt(entry))); if (i < 0) i = list.length;
     if (i >= SIZE) return 0;
     list.splice(i, 0, entry); list.length = Math.min(list.length, SIZE);
     return i + 1;
