@@ -41,7 +41,7 @@
   const map = $('karte'), chart = new Chart({ title: map, chart: $('chart'), art: $('art'), plane: $('mini'), levels: $('stations'), name: $('pickName'), brief: $('pickBrief'), best: $('pickBest'), go: $('go'), flag: $('flag') },
     i => { $(`level-${i + 1}`).scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); });
   function mapSize() {                                             // im Hochformat bestimmt die Karte ihre Höhe selbst
-    const tall = map.clientWidth < 760; map.style.height = tall ? '700px' : ''; map.style.aspectRatio = tall ? 'auto' : ''; chart.resize(); map.style.height = tall ? 'auto' : '';
+    const tall = map.clientWidth < 760; if (!tall) map.classList.remove('tall'); map.style.height = tall ? '700px' : ''; map.style.aspectRatio = tall ? 'auto' : ''; chart.resize(); map.style.height = tall ? 'auto' : '';
   }
   { const h = map.clientWidth < 760; if (h) { map.style.aspectRatio = 'auto'; map.style.height = '700px'; } chart.show({ open: LEVELS.length, best: {}, medals: {} }, 0); mapSize(); }
 
