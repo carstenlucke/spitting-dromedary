@@ -30,18 +30,20 @@
       const force = a => Math.max(0, ...pads.map(p => push(p, a)));
       for (const a in BUTTONS) raw[a] = force(a) > (was[a] ? OFF : ON);
       for (const a of HELD) { if (!raw[a]) this.blocked[a] = false; this.held[a] = raw[a] && !this.blocked[a]; }
+      // Wer steuert gerade wirklich? Leichter Ausschlag unter der Schwelle und gesperrte Tasten zählen nicht
+      this.busy = pads.filter(p => HELD.some(a => this.held[a] && push(p, a) > (this.busy.includes(p.index) ? OFF : ON))).map(p => p.index);
       // Der bisherige Controller bleibt der benutzte, solange er selbst etwas drückt
-      this.busy = pads.filter(p => HELD.some(a => push(p, a) > OFF)).map(p => p.index); if (gone(this.index)) this.index = null;
+      if (gone(this.index)) this.index = null;
       const uses = p => Object.keys(BUTTONS).some(a => push(p, a) > ON), active = pads.find(p => p.index === this.index && uses(p)) || pads.find(uses);
       if (active) this.index = active.index; if (active || first) this.names = padNames((active || first).id);
       const used = Object.keys(raw).some(a => raw[a] && !was[a]);
       // Browser melden den Controller erst mit dem ersten Tastendruck. Der weckt ihn nur und löst noch nichts aus.
       const events = MENU.filter(a => raw[a] && !was[a] && old.some(p => push(p, a) > ON));
       // Menüs folgen nur einer Richtung, auch wenn der Stick schräg steht: der stärksten, bis sie losgelassen wird
-      this.locked = (this.locked || added.some(p => DIRS.some(a => push(p, a) > OFF))) && DIRS.some(a => raw[a]);
+      this.locked = (this.locked || added.some(p => DIRS.some(a => push(p, a) > OFF))) && DIRS.some(a => force(a) > OFF);
       if (this.locked || !raw[this.nav]) {
         this.nav = this.locked ? null : DIRS.filter(a => force(a) > ON).sort((a, b) => force(b) - force(a))[0] || null;
-        this.repeat = this.nav && { a: this.nav, t: WAIT }; if (this.nav) events.push(this.nav);
+        this.repeat = this.nav && { a: this.nav, t: WAIT }; if (this.nav) events.unshift(this.nav);   // erst wählen, dann bestätigen
       } else if ((this.repeat.t -= dt) <= 0) { this.repeat.t = EVERY; events.push(this.repeat.a); }
       return { used, lost, dropped, events: lost ? [] : events };   // bei einer Trennung öffnet sich die Pause, die soll niemand im selben Bild wegklicken
     }

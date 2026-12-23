@@ -97,6 +97,23 @@ test('Controller: ein neu erkannter zweiter löst beim Wecken nichts aus und st�
   g = ready(); const right = b({ 15: 1 }); assert.deepEqual(g.poll([pad(), right], DT).events, []); assert.deepEqual(g.poll([pad(), right], DT).events, []);
 });
 
+test('Controller: nur wirksame Flugaktionen zählen beim Ausfall als Steuern', () => {
+  const gone = (g, ...left) => g.poll(left, DT).dropped, b = axes => pad({}, axes, { index: 1 });
+  let g = ready(); g.poll([pad({}, [0.4, 0, 0, 0])], DT); assert.equal(g.held.right, false); assert.equal(gone(g), false);   // Schwelle nie erreicht
+  g = ready(); g.poll([pad({ 0: 1 })], DT); g.release(); g.poll([pad({ 0: 1 })], DT); assert.equal(g.held.fire, false); assert.equal(gone(g), false);   // MG gesperrt
+  g = ready(); g.poll([pad({}, [0.5, 0, 0, 0])], DT); g.poll([pad({}, [0.4, 0, 0, 0])], DT); assert.equal(g.held.right, true); assert.equal(gone(g), true);   // noch gehalten
+  g = ready(); g.poll([pad(), b([0, 0])], DT); g.poll([pad({ 15: 1 }), b([0.4, 0])], DT); assert.equal(gone(g, pad({ 15: 1 })), false);   // nur der andere steuert
+});
+
+test('Controller: Richtungssperre löst sich erst, wenn beide Achsen in der Mitte sind', () => {
+  const g = ready(), at = (x, y) => g.poll([pad({}, [x, y, 0, 0])], DT).events;
+  at(0.4, -0.8); g.release(); assert.deepEqual(at(0.4, 0), []); assert.deepEqual(at(0.8, 0), []); assert.deepEqual(at(0, 0), []); assert.deepEqual(at(0.8, 0), ['right']);
+});
+
+test('Controller: neue Richtung kommt vor dem Bestätigen im selben Bild', () => {
+  assert.deepEqual(ready().poll([pad({ 0: 1, 15: 1 })], DT).events, ['right', 'ok']);
+});
+
 test('Controller: leere Plätze und fremde Belegungen stören nicht', () => {
   const g = new Gamepads(); g.poll([null, pad({ 0: 1 }, [1, 1], { mapping: '' })], DT); assert.equal(g.on, false); assert.deepEqual(on(g), []);
   g.poll(undefined, DT); assert.equal(g.on, false);
