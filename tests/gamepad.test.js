@@ -105,6 +105,16 @@ test('Controller: nur wirksame Flugaktionen zählen beim Ausfall als Steuern', (
   g = ready(); g.poll([pad(), b([0, 0])], DT); g.poll([pad({ 15: 1 }), b([0.4, 0])], DT); assert.equal(gone(g, pad({ 15: 1 })), false);   // nur der andere steuert
 });
 
+test('Controller: Lenkung und Ausfall folgen bei zwei Controllern derselben Halteschwelle', () => {
+  const b = (x, y = 0) => pad({}, [x, y, 0, 0], { index: 1 }), two = () => { const g = new Gamepads(); g.poll([pad(), b(0)], DT); return g; }, right = pad({}, [0.8, 0, 0, 0]);
+  let g = two(); g.poll([right, b(0.4)], DT); g.poll([pad(), b(0.4)], DT);   // B hat die Schwelle nie erreicht und übernimmt deshalb nicht
+  assert.equal(g.held.right, false); assert.equal(g.poll([pad()], DT).dropped, false);
+  g = two(); g.poll([right, b(0.5)], DT); g.poll([pad(), b(0.4)], DT);       // hier schon
+  assert.equal(g.held.right, true); assert.equal(g.poll([pad()], DT).dropped, true);
+  g = two(); g.poll([right, b(0, -1)], DT); g.poll([right, b(0.4)], DT);     // B hat hochgezogen und losgelassen, nur A steuert noch
+  assert.deepEqual(on(g), ['right']); assert.equal(g.poll([right], DT).dropped, false);
+});
+
 test('Controller: Richtungssperre löst sich erst, wenn beide Achsen in der Mitte sind', () => {
   const g = ready(), at = (x, y) => g.poll([pad({}, [x, y, 0, 0])], DT).events;
   at(0.4, -0.8); g.release(); assert.deepEqual(at(0.4, 0), []); assert.deepEqual(at(0.8, 0), []); assert.deepEqual(at(0, 0), []); assert.deepEqual(at(0.8, 0), ['right']);

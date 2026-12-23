@@ -19,26 +19,25 @@
   const push = (p, a) => Math.max(BUTTONS[a].some(i => p.buttons[i] && p.buttons[i].value > TRIGGER) ? 1 : 0, STICK[a] ? (p.axes[STICK[a][0]] || 0) * STICK[a][1] : 0);
 
   class Gamepads {
-    constructor() { this.on = false; this.known = []; this.busy = []; this.index = null; this.names = PS; this.raw = {}; this.held = {}; this.blocked = {}; this.nav = null; this.locked = false; this.repeat = null; }
+    constructor() { this.on = false; this.down = {}; this.index = null; this.names = PS; this.raw = {}; this.held = {}; this.blocked = {}; this.nav = null; this.locked = false; this.repeat = null; }
     // Einmal je Bild mit navigator.getGamepads() aufrufen. used: gerade betätigt, events: neu gedrückte Menüaktionen.
     // lost: der zuletzt benutzte oder ein gerade steuernder Controller ist weg, dropped: er hat dabei noch gesteuert
     poll(list, dt) {
       const pads = Array.from(list || []).filter(p => p && p.connected && p.mapping === 'standard'), was = this.raw, first = !this.on && pads[0];
-      const here = pads.map(p => p.index), old = pads.filter(p => this.known.includes(p.index)), added = pads.filter(p => !old.includes(p));
-      const gone = i => !here.includes(i), dropped = this.busy.some(gone), lost = dropped || (this.index !== null && gone(this.index));
-      const raw = this.raw = {}; this.on = pads.length > 0; this.known = here;
-      const force = a => Math.max(0, ...pads.map(p => push(p, a)));
-      for (const a in BUTTONS) raw[a] = force(a) > (was[a] ? OFF : ON);
+      // down: was jeder Controller für sich gerade drückt. Daraus folgt alles Weitere, auch wer beim Trennen gesteuert hat
+      const before = this.down, down = this.down = {}, raw = this.raw = {}; this.on = pads.length > 0;
+      for (const p of pads) { const d = down[p.index] = {}, b = before[p.index] || {}; for (const a in BUTTONS) d[a] = push(p, a) > (b[a] ? OFF : ON); }
+      const dropped = Object.keys(before).some(i => !down[i] && HELD.some(a => before[i][a] && this.held[a])), lost = dropped || (this.index !== null && !down[this.index]);
+      const old = pads.filter(p => before[p.index]), added = pads.filter(p => !before[p.index]), force = a => Math.max(0, ...pads.map(p => push(p, a)));
+      for (const a in BUTTONS) raw[a] = pads.some(p => down[p.index][a]);
       for (const a of HELD) { if (!raw[a]) this.blocked[a] = false; this.held[a] = raw[a] && !this.blocked[a]; }
-      // Wer steuert gerade wirklich? Leichter Ausschlag unter der Schwelle und gesperrte Tasten zählen nicht
-      this.busy = pads.filter(p => HELD.some(a => this.held[a] && push(p, a) > (this.busy.includes(p.index) ? OFF : ON))).map(p => p.index);
       // Der bisherige Controller bleibt der benutzte, solange er selbst etwas drückt
-      if (gone(this.index)) this.index = null;
-      const uses = p => Object.keys(BUTTONS).some(a => push(p, a) > ON), active = pads.find(p => p.index === this.index && uses(p)) || pads.find(uses);
+      if (lost && !down[this.index]) this.index = null;
+      const uses = p => Object.values(down[p.index]).some(Boolean), active = pads.find(p => p.index === this.index && uses(p)) || pads.find(uses);
       if (active) this.index = active.index; if (active || first) this.names = padNames((active || first).id);
       const used = Object.keys(raw).some(a => raw[a] && !was[a]);
       // Browser melden den Controller erst mit dem ersten Tastendruck. Der weckt ihn nur und löst noch nichts aus.
-      const events = MENU.filter(a => raw[a] && !was[a] && old.some(p => push(p, a) > ON));
+      const events = MENU.filter(a => raw[a] && !was[a] && old.some(p => down[p.index][a]));
       // Menüs folgen nur einer Richtung, auch wenn der Stick schräg steht: der stärksten, bis sie losgelassen wird
       this.locked = (this.locked || added.some(p => DIRS.some(a => push(p, a) > OFF))) && DIRS.some(a => force(a) > OFF);
       if (this.locked || !raw[this.nav]) {
