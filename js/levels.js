@@ -9,7 +9,7 @@
   KK.LEVELS = [
     {
       name: 'Farnsumpf', year: 'vor 68 Mio. Jahren', width: 2700, seed: 11, amp: 14, scenery: 'farn', wind: 0, volcano: { x: 1560 },
-      brief: 'Räum Gelege, Knochenlager und die großen Räuber weg. Der Vulkan wirft Brocken, und der Langhals ist friedlich.',
+      brief: 'Räum Nester, Knochenlager und die großen Räuber weg. Der Vulkan wirft Brocken, und der Langhals ist friedlich.',
       planes: { types: ['ptero'], total: 2, max: 1, from: 'ribs', say: 'Ein Flugsaurier steigt auf.' },
       items: [...row('raptor', 640, 2, 34), ['eggs', 820], ['raptor', 950], ['trike', 1080], ['sauro', 1270], ['spitter', 1470], ['eggs', 1640],
         ...row('raptor', 1730, 2, 34), ['trex', 1930], ['spitter', 2110], ['ribs', 2260], ['trike', 2400], ['eggs', 2540]]
