@@ -119,6 +119,17 @@ test('Absturz nach dem letzten Ziel ist kein Sieg, erst Start und Landung zähle
   const l = bare(); l.damageEnt(l.ents[0], 99); l.lives = 1; crash(l); run(l, 4); assert.equal(l.phase, 'lost');
 });
 
+test('Letztes Ziel explodiert erst nach dem Neustart am Boden: Hinweis auf den nötigen Start', () => {
+  const w = bare({ items: [['loco', 2000]] }), loco = w.ents[0], seen = [];
+  w.damageEnt(loco, loco.hp * 0.9); assert.ok(loco.boil > 0); airborne(w, 1000, 340); w.crash();
+  for (let i = 0; i < 300; i++) { w.step(DT, {}); seen.push(...w.events.filter(e => e.t === 'allclear' || e.t === 'again').map(e => [e.t, e.parked])); w.events.length = 0; }
+  assert.deepEqual(seen, [['allclear', true]]); assert.deepEqual([w.phase, w.p.ground], ['return', true]);
+  run(w, 3, { right: true }); assert.equal(w.p.ground, false); assert.equal(w.phase, 'return');
+  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 5); assert.equal(w.phase, 'won');
+  const air = bare(); air.damageEnt(air.ents[0], 99); airborne(air); air.step(DT, {});
+  assert.deepEqual(air.events.filter(e => e.t === 'allclear').map(e => e.parked), [false]);
+});
+
 test('Flak trifft im Dunkeln schlecht, auch wenn alle Lampen zerstört sind', () => {
   const spread = (items, spotted, kill) => {
     const w = new World(Object.assign({}, PLAIN, { items: [['flak17', 1000], ...items, ['house', 2000]] })), errs = new Set(), fire = w.fire;

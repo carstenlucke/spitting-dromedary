@@ -223,7 +223,10 @@
       this.stepRocks(dt);
       this.ents = this.ents.filter(e => e.hp > 0);
       if (this.born.length) this.ents.push(...this.born.splice(0));
-      if (this.phase === 'fight' && this.targetsLeft === 0) { this.phase = 'return'; this.emit('allclear', this.p.x, this.p.y); }
+      if (this.phase === 'fight' && this.targetsLeft === 0) {
+        const p = this.p; this.phase = 'return';
+        this.emit('allclear', p.x, p.y, { parked: !p.dead && p.ground && !p.landed });   // parked: steht noch vor dem Start, muss also erst abheben
+      }
     }
 
     /* ---------- Spieler ---------- */

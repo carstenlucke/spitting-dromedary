@@ -154,7 +154,8 @@
   }
   const SAY = { stall: ['Strömungsabriss! Nase runter und Gas geben.', 2.5], edge: ['Gewitterfront, hier geht es nicht weiter.', 2], allclear: ['Alle Ziele zerstört. Flieg nach Hause und lande!', 6], again: ['Das zählt nicht als Landung. Starte noch einmal und lande heil!', 6], lowfuel: ['Der Treibstoff wird knapp. Flieg zurück und lande zum Auftanken!', 5], boil: ['Der kocht über. Weg da!', 2], down: ['Getroffen, die Kiste geht runter!', 2], animal: ['Das war ein friedliches Tier. Minus 200 Punkte.', 2.5], bossdown: ['Der Chronosaurier zerfällt!', 4], shieldnote: ['Der Schild hält alles ab. Triff zuerst den Schirmturm!', 4], swarmdown: ['Rechenzentrum aus, der ganze Schwarm stürzt ab!', 3] };
   const FREED = { raptor: 'Ein Raptor ist geschlüpft und rennt los.', elefree: 'Der Turm ist weg, der Elefant läuft davon. Lass ihn laufen!' };
-  const says = e => e.t === 'crow' ? world.level.planes.say && [world.level.planes.say, 2.5] : e.t === 'freed' ? [FREED[e.who], 3] : SAY[e.t];
+  const PARKED = ['Alle Ziele zerstört. Starte noch einmal und lande heil!', 6];
+  const says = e => e.t === 'allclear' && e.parked ? PARKED : e.t === 'crow' ? world.level.planes.say && [world.level.planes.say, 2.5] : e.t === 'freed' ? [FREED[e.who], 3] : SAY[e.t];
 
   function frame(now) {
     requestAnimationFrame(frame);
