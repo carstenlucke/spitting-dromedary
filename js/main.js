@@ -71,7 +71,7 @@
     $('endCard').classList.toggle('wide', won); $('endBoard').hidden = !won; $('nameForm').hidden = !place;
     if (won) { $('endFrom').textContent = `Ort: ${LEVELS[cur].name}`; board('endList', cur, entry); }
     if (place) { $('place').textContent = `Platz ${place} in der Bestenliste! Wie heißt du?`; $('name').value = save.name; }
-    show('end'); if (place && matchMedia('(pointer: fine)').matches) $('name').select();
+    show('end'); if (place && matchMedia('(pointer: fine)').matches) { $('name').focus(); $('name').select(); }
   }
 
   // Höhenruder wahlweise wie am Steuerknüppel: runter drücken zieht hoch
@@ -108,7 +108,10 @@
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     audio.unlock();
+    if (mode !== 'play' && e.repeat && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); return; }   // noch gehaltene Tasten drücken keine Knöpfe
     if (e.target === $('name')) { if (e.repeat && e.key.length === 1) e.preventDefault(); return; }   // noch gehaltene Flugtasten nicht mitschreiben
+    // Der Fokus liegt am Ende auf der Überschrift: Enter geht weiter, die Leertaste ist noch das MG und tut nichts
+    if (mode === 'end' && e.key === 'Enter' && document.activeElement === $('endTitle')) { e.preventDefault(); $('next').click(); return; }
     if (mode === 'title') {
       if (e.key === 'Escape' && $('title').inert) close();
       if (!$('title').inert && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { chart.step(e.key === 'ArrowLeft' ? -1 : 1); document.activeElement.blur(); e.preventDefault(); }
