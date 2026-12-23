@@ -13,10 +13,22 @@
     list.splice(i, 0, entry); list.length = Math.min(list.length, SIZE);
     return i + 1;
   }
-  // Übernimmt den Fortschritt aus dem gespeicherten Stand, den ein zweiter Tab inzwischen geändert haben kann.
-  // Einstellungen bleiben, wie dieser Tab sie anzeigt.
-  function adoptProgress(save, stored) {
-    for (const k of ['open', 'best', 'medals', 'scores']) if (stored && stored[k]) save[k] = stored[k];
+  // Führt den Fortschritt mit dem gespeicherten Stand zusammen: Den kann ein zweiter Tab inzwischen geändert haben,
+  // und er ist veraltet, wenn das letzte Speichern scheiterte. Einstellungen bleiben, wie dieser Tab sie anzeigt.
+  // renamed: ids der Einträge, deren Namen dieser Tab geändert, aber noch nicht gespeichert hat.
+  function adoptProgress(save, stored, renamed = new Set()) {
+    if (!stored) return save;
+    save.open = Math.max(save.open, stored.open || 0);
+    for (const k of ['best', 'medals']) for (const [i, v] of Object.entries(stored[k] || {})) save[k][i] = Math.max(save[k][i] || 0, v || 0);
+    for (const [i, list] of Object.entries(stored.scores || {})) {
+      if (!Array.isArray(list)) continue;
+      for (const o of Array.isArray(save.scores[i]) ? save.scores[i] : []) {
+        if (!o.id) continue;                                         // alte Einträge ohne id stammen immer aus dem Speicher
+        const twin = list.find(s => s.id === o.id);
+        if (!twin) addScore(list, o); else if (renamed.has(o.id)) twin.n = o.n;
+      }
+      save.scores[i] = list;
+    }
     return save;
   }
   Object.assign(KK, { addScore, adoptProgress, cleanName, SCORE_SIZE: SIZE, NAME_MAX: NAME, NOBODY });

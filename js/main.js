@@ -4,10 +4,11 @@
   const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, addScore, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
   const R = new Renderer($('view')), keys = {}, HINT = 5.5;
-  const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); } catch (e) { /* ohne Speicher geht es auch */ } } };
+  const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher geht es auch */ } } };
   const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false, name: '', scores: {} }, store.get());
   // Vor jeder Änderung neu lesen, damit zwei offene Tabs sich nicht den Fortschritt überschreiben
-  const change = fn => { adoptProgress(save, store.get()); fn(); store.set(save); };
+  const renamed = new Set();                                       // geänderte Namen, die noch nicht gespeichert sind
+  const change = fn => { adoptProgress(save, store.get(), renamed); fn(); if (store.set(save)) renamed.clear(); };
   let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, tips = [], shown = {}, entry = null, shownBoard = 0;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb' };
@@ -134,7 +135,7 @@
   $('easy').addEventListener('change', e => { change(() => { save.easy = e.target.checked; }); });
   for (const c of document.querySelectorAll('[data-invert]')) c.addEventListener('change', () => change(() => invert(c.checked)));
   $('name').maxLength = NAME_MAX;
-  $('name').addEventListener('input', () => { if (!entry) return; change(() => { entry = scoresOf(cur).find(o => o.id === entry.id) || entry; entry.n = save.name = cleanName($('name').value); }); board('endList', cur, entry); });
+  $('name').addEventListener('input', () => { if (!entry) return; change(() => { entry = scoresOf(cur).find(o => o.id === entry.id) || entry; entry.n = save.name = cleanName($('name').value); renamed.add(entry.id); }); board('endList', cur, entry); });
   $('nameForm').addEventListener('submit', e => { e.preventDefault(); $('nameForm').hidden = true; $('next').focus(); });
   const close = () => { show('title'); if (opener) opener.focus({ preventScroll: true }); };
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => { opener = b; if (b.dataset.open === 'scores') boards(chart.sel); show(b.dataset.open); });

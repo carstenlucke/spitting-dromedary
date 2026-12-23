@@ -48,3 +48,33 @@ test('Zwei Tabs: Fortschritt kommt aus dem Speicher, Einstellungen bleiben', () 
   assert.deepEqual([a.easy, b.easy], [true, false]);
   assert.equal(adoptProgress(tab(), {}).open, 1);                // leerer oder gesperrter Speicher
 });
+
+test('Fehlgeschlagenes Speichern: Fortschritt bleibt und wird mit dem anderen Tab zusammengeführt', () => {
+  let disk = JSON.stringify({ open: 2, best: { 0: 700 }, medals: { 0: 3 }, scores: { 0: [{ n: 'Alt', p: 700 }, { n: 'X', p: 300, id: 'x' }] } }), full = false;
+  const tab = () => ({ save: Object.assign({ open: 1, best: {}, medals: {}, scores: {} }, JSON.parse(disk)), renamed: new Set() });
+  const change = (t, fn) => { adoptProgress(t.save, JSON.parse(disk), t.renamed); fn(t.save); if (!full) { disk = JSON.stringify(t.save); t.renamed.clear(); } };
+  const rename = (t, id, n) => change(t, s => { s.scores[0].find(o => o.id === id).n = n; t.renamed.add(id); });
+  const names = () => JSON.parse(disk).scores[0].map(o => o.n);
+  const a = tab(), b = tab();
+  full = true;
+  change(a, s => { s.open = 3; s.best[0] = 900; s.medals[0] = 1; addScore(s.scores[0], { n: '', p: 900, id: 'a' }); });
+  rename(a, 'a', 'Anna'); rename(a, 'x', 'Xaver');
+  change(a, () => {});                                           // etwa Ton aus: nichts davon geht verloren
+  assert.deepEqual([a.save.open, a.save.best[0], a.save.scores[0].map(o => o.n)], [3, 900, ['Anna', 'Alt', 'Xaver']]);
+  full = false;
+  change(b, s => { s.best[1] = 400; addScore(s.scores[0], { n: 'B', p: 500, id: 'b' }); });
+  change(a, () => {});
+  const end = JSON.parse(disk);
+  assert.deepEqual([end.open, end.best, end.medals[0], names()], [3, { 0: 900, 1: 400 }, 3, ['Anna', 'Alt', 'B', 'Xaver']]);
+  // Ein Tab, dessen Speichern scheiterte, darf spätere Namen des anderen nicht zurückdrehen
+  change(b, () => {}); full = true; change(b, () => {}); full = false;
+  rename(a, 'a', 'Anna II'); change(b, () => {});
+  assert.deepEqual(names(), ['Anna II', 'Alt', 'B', 'Xaver']);
+});
+
+test('Zwei Tabs: verdrängte Einträge kommen nicht zurück', () => {
+  const mine = { open: 1, best: {}, medals: {}, scores: { 0: [{ n: 'alt', p: 100, id: 'old' }] } };
+  const list = Array.from({ length: SCORE_SIZE }, (_, i) => ({ n: 'x', p: 1000 - i, id: 'n' + i }));
+  adoptProgress(mine, { scores: { 0: list } });
+  assert.deepEqual(mine.scores[0].map(o => o.id), list.map(o => o.id));
+});
