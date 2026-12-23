@@ -48,6 +48,27 @@ test('Controller: gehaltene Richtung wiederholt sich im Menü, nach einem Bildwe
   g.release(); assert.equal(count(60), 0); assert.equal(g.held.right, true);
 });
 
+test('Controller: schräger Stick löst im Menü nur die stärkere Richtung aus, im Flug wirken beide', () => {
+  const g = ready(); assert.deepEqual(g.poll([pad({}, [0.88, -0.47, 0, 0])], DT).events, ['right']); assert.deepEqual(on(g), ['right', 'up']);
+  assert.equal(ready().poll([pad({ 12: 1, 15: 1 })], DT).events.length, 1);
+});
+
+test('Controller: Menürichtung wechselt erst, wenn die alte losgelassen ist', () => {
+  const g = ready(), at = (x, y) => g.poll([pad({}, [x, y, 0, 0])], DT).events;
+  assert.deepEqual(at(0.69, -0.72), ['up']); assert.deepEqual(at(0.72, -0.69), []); assert.deepEqual(at(0.69, -0.72), []);   // pendelt um 45 Grad
+  assert.deepEqual(at(1, -0.2), ['right']); assert.deepEqual(at(0.36, 0), []); assert.deepEqual(at(0, 0), []);
+  assert.deepEqual(at(0.69, -0.72), ['up']); assert.deepEqual(at(0.36, -0.34), []);   // auf dem Weg zurück zur Mitte
+});
+
+test('Controller: nach einem Bildwechsel zählen Richtungen erst wieder ab der Mittelstellung', () => {
+  const g = ready(), press = b => g.poll([pad(b)], DT).events;
+  press({ 12: 1, 15: 1 }); g.release(); assert.deepEqual(press({ 15: 1 }), []); assert.deepEqual(press({}), []); assert.deepEqual(press({ 15: 1 }), ['right']);
+});
+
+test('Controller: Steuerkreuz geht auch ohne Stickachsen', () => {
+  const g = ready(); assert.deepEqual(g.poll([pad({ 15: 1 }, [])], DT).events, ['right']); assert.deepEqual(on(g), ['right']);
+});
+
 test('Controller: Trennung wird einmal gemeldet und lässt nichts gedrückt', () => {
   const g = ready(); g.poll([pad({ 0: 1, 12: 1 })], DT);
   assert.equal(g.poll([null, null], DT).lost, true); assert.deepEqual(on(g), []); assert.equal(g.poll([], DT).lost, false);
