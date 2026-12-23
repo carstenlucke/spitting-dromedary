@@ -61,18 +61,24 @@
     $('next').onclick = () => !won ? start(cur) : lastLevel ? title() : start(cur + 1);
     // Das Ergebnis steht sofort in der Liste, der Name lässt sich danach noch ändern
     entry = won ? { n: save.name, p: total, e: w.easy ? 1 : 0, id: `${Date.now()}-${Math.random()}` } : null;
-    let place = 0;
     if (won) {
       sel = Math.min(cur + 1, LAST);
       change(() => {
         save.open = Math.min(LEVELS.length, Math.max(save.open, cur + 2)); save.best[cur] = Math.max(save.best[cur] || 0, total); save.medals[cur] = Math.max(save.medals[cur] || 0, m);
-        place = addScore(scoresOf(cur), entry);
+        addScore(scoresOf(cur), entry);
       });
     }
-    $('endCard').classList.toggle('wide', won); $('endBoard').hidden = !won; $('nameForm').hidden = !place;
-    if (won) { $('endFrom').textContent = `Ort: ${LEVELS[cur].name}`; board('endList', cur, entry); }
-    if (place) { $('place').textContent = `Platz ${place} in der Bestenliste! Wie heißt du?`; $('name').value = save.name; }
+    $('endCard').classList.toggle('wide', won); $('endBoard').hidden = !won;
+    const place = won ? ranking() : 0; $('nameForm').hidden = !place; $('name').value = save.name;
+    if (won) $('endFrom').textContent = `Ort: ${LEVELS[cur].name}`;
     show('end'); if (place && matchMedia('(pointer: fine)').matches) { $('name').focus(); $('name').select(); }
+  }
+
+  // Liste und Platz am Ende eines Levels. Beides kann sich noch ändern, wenn ein zweiter Tab bessere Ergebnisse speichert.
+  function ranking() {
+    const place = scoresOf(cur).indexOf(entry) + 1; board('endList', cur, entry); $('nameRow').hidden = !place;
+    $('place').textContent = place ? `Platz ${place} in der Bestenliste! Wie heißt du?` : 'Dein Ergebnis wurde inzwischen aus der Bestenliste verdrängt.';
+    return place;
   }
 
   // Höhenruder wahlweise wie am Steuerknüppel: runter drücken zieht hoch
@@ -135,7 +141,15 @@
   $('easy').addEventListener('change', e => { change(() => { save.easy = e.target.checked; }); });
   for (const c of document.querySelectorAll('[data-invert]')) c.addEventListener('change', () => change(() => invert(c.checked)));
   $('name').maxLength = NAME_MAX;
-  $('name').addEventListener('input', () => { if (!entry) return; change(() => { entry = scoresOf(cur).find(o => o.id === entry.id) || entry; entry.n = save.name = cleanName($('name').value); renamed.add(entry.id); }); board('endList', cur, entry); });
+  $('name').addEventListener('input', () => {
+    if (!entry) return;
+    change(() => {
+      save.name = cleanName($('name').value);
+      entry = scoresOf(cur).find(o => o.id === entry.id) || null;    // null: inzwischen verdrängt
+      if (entry) { entry.n = save.name; renamed.add(entry.id); }
+    });
+    if (!ranking()) $('endTitle').focus({ preventScroll: true });    // das Namensfeld ist weg
+  });
   $('nameForm').addEventListener('submit', e => { e.preventDefault(); $('nameForm').hidden = true; $('next').focus(); });
   const close = () => { show('title'); if (opener) opener.focus({ preventScroll: true }); };
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => { opener = b; if (b.dataset.open === 'scores') boards(chart.sel); show(b.dataset.open); });
@@ -154,6 +168,7 @@
     set('wind', Math.abs(world.wind) < 4 ? 'still' : (world.wind > 0 ? '→ ' : '← ') + Math.round(Math.abs(world.wind))); R.map($('map'));
   }
   const SAY = { stall: ['Strömungsabriss! Nase runter und Gas geben.', 2.5], edge: ['Gewitterfront, hier geht es nicht weiter.', 2], allclear: ['Alle Ziele zerstört. Flieg nach Hause und lande!', 6], again: ['Das zählt nicht als Landung. Starte noch einmal und lande heil!', 6], lowfuel: ['Der Treibstoff wird knapp. Flieg zurück und lande zum Auftanken!', 5], boil: ['Der kocht über. Weg da!', 2], down: ['Getroffen, die Kiste geht runter!', 2], animal: ['Das war ein friedliches Tier. Minus 200 Punkte.', 2.5], bossdown: ['Der Chronosaurier zerfällt!', 4], shieldnote: ['Der Schild hält alles ab. Triff zuerst den Schirmturm!', 4], swarmdown: ['Rechenzentrum aus, der ganze Schwarm stürzt ab!', 3] };
+  const FUEL_SEEN = 2.5;                                           // so lange muss die Treibstoffwarnung zu lesen sein, sonst kommt sie nach der Meldung wieder, die sie verdrängt hat
   const FREED = { raptor: 'Ein Raptor ist geschlüpft und rennt los.', elefree: 'Der Turm ist weg, der Elefant läuft davon. Lass ihn laufen!' };
   const PARKED = ['Alle Ziele zerstört. Starte noch einmal und lande heil!', 6];
   const says = e => e.t === 'allclear' && e.parked ? PARKED : e.t === 'crow' ? world.level.planes.say && [world.level.planes.say, 2.5] : e.t === 'freed' ? [FREED[e.who], 3] : SAY[e.t];
@@ -168,7 +183,8 @@
         acc -= 1 / 60; world.step(1 / 60, steer()); R.tick(1 / 60);
         if (world.events.length) { R.events(world.events); for (const e of world.events) { if (e.t === 'lowfuel') fuelT = FUEL_SEEN; audio.play(e, world.p.x); const m = says(e); if (m) toast(...m); } world.events.length = 0; }
         if (toastT > 0 && (toastT -= 1 / 60) <= 0) $('toast').hidden = true;
-  const FUEL_SEEN = 2.5;                                           // so lange muss die Treibstoffwarnung zu lesen sein, sonst kommt sie nach der Meldung wieder, die sie verdrängt hat
+        if (!world.p.fuelWarned || world.p.falling || world.p.dead) fuelT = 0;
+        if (fuelT > 0) { if (toastT <= 0) toast(...SAY.lowfuel); if ($('toast').textContent === SAY.lowfuel[0]) fuelT -= 1 / 60; }
         if (toastT <= 0 && tips.length && tips[0][1](world)) toast(tip(tips.shift()[0]), HINT); else if (tips.length > 2 && !world.p.ground) tips.shift();
         if (world.phase === 'won' || world.phase === 'lost') { finish(world.phase === 'won'); break; }
       }
@@ -180,5 +196,3 @@
   paper(); mute(save.mute); invert(save.invert); title(); requestAnimationFrame(frame);
   KK.debug = { get world() { return world; }, get mode() { return mode; }, start, title, R, chart };
 })();
-        if (!world.p.fuelWarned || world.p.falling || world.p.dead) fuelT = 0;
-        if (fuelT > 0) { if (toastT <= 0) toast(...SAY.lowfuel); if ($('toast').textContent === SAY.lowfuel[0]) fuelT -= 1 / 60; }
