@@ -160,6 +160,7 @@
   const close = () => { show('title'); if (opener) opener.focus({ preventScroll: true }); };
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => { opener = b; if (b.dataset.open === 'scores') boards(chart.sel); show(b.dataset.open); });
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', close);
+  $('version').textContent = 'Version ' + KK.VERSION;
   $('easy').checked = save.easy; $('sound').addEventListener('change', e => change(() => mute(!e.target.checked)));
   $('prevBoard').onclick = () => turn(-1); $('nextBoard').onclick = () => turn(1); KK.stamp($('stamp'));
   $('mute').addEventListener('click', e => { change(() => mute(!save.mute)); e.currentTarget.blur(); });

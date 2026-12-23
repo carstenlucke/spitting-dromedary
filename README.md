@@ -56,6 +56,7 @@ Auf Touch-Geräten erscheinen Schaltflächen.
 
 | Datei | Inhalt |
 |---|---|
+| `js/version.js` | Versionsnummer des Spiels |
 | `js/levels.js` | Die zehn Level als Daten: Gelände, Wind, Gegner, Flieger, Positionen |
 | `js/world.js` | Simulation und Regeln, ohne DOM; Flugwerte in `PHYS`, Bodenfiguren in `TYPES`, Flieger in `FLYERS`, Geschosse in `SHOTS` |
 | `js/bot.js` | Autopilot für die Tests |
@@ -66,6 +67,10 @@ Auf Touch-Geräten erscheinen Schaltflächen.
 | `js/scores.js` | Bestenliste je Level: Einsortieren, Namen bereinigen |
 | `js/main.js` | Eingabe, Menüs, Bildschleife |
 | `site/` | Landingpage für GitHub Pages |
+
+## Version
+
+Die Versionsnummer steht in `js/version.js` und folgt [Semantic Versioning](https://semver.org/lang/de/). Im Spiel wird sie in den Einstellungen angezeigt.
 
 ## GitHub Pages
 
@@ -84,4 +89,4 @@ Kommt ein Level dazu, braucht es in `site/build.js` einen Eintrag in `ERAS`, son
 
 ## Tests
 
-`node --test tests/` prüft Flugverhalten, Regeln und Bestenliste und lässt den Autopiloten jedes Level durchspielen.
+`node --test tests/` prüft Flugverhalten, Regeln, Bestenliste und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.

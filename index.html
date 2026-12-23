@@ -54,6 +54,7 @@ button:focus-visible,#go:focus-visible span{outline:none;text-decoration:underli
 .sheaf h2{margin:0;padding:10px 22px 4px;font-size:56px;line-height:1.05}
 .sheaf footer{padding:8px 22px;border-top:1.5px solid var(--d)}
 .sheaf footer button{min-height:44px;padding:0;background:none;border:0;font-size:28px;white-space:nowrap}.sheaf footer button:hover{color:var(--ac)}.sheaf [data-close]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+#settings footer{display:flex;align-items:center;justify-content:space-between;gap:0 16px}#version{font-size:15px;white-space:nowrap}
 .body{padding:14px 22px 22px;border-top:1.5px solid var(--d)}.body>p{margin:0 0 10px}
 .keys{margin:0;padding:4px 22px 14px;border-top:1.5px solid var(--d)}.keys div,.opt{border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet))}.keys div{display:flex;gap:14px;align-items:baseline;padding:9px 0 7px}.keys div:last-child,.opts .opt:last-child{border:0}
 dd{margin:0}.keys dt{flex:0 0 138px;font:700 16px/1.3 "Courier Prime","Courier New",monospace;text-transform:uppercase}
@@ -131,7 +132,7 @@ body:not(.playing) #dash{display:none}
     <label class="opt"><input type="checkbox" id="easy"> <span><b>Flugschüler</b> Kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
     <label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <label class="opt"><input type="checkbox" id="sound"> <span><b>Ton</b> Motor, MG und Einschläge</span></label>
-    </div><footer><button class="lg" data-close data-first>Zurück zur Karte</button></footer></div></div></div></section>
+    </div><footer><button class="lg" data-close data-first>Zurück zur Karte</button><span id="version"></span></footer></div></div></div></section>
   <section id="pause" class="sheet" aria-label="Pause" hidden><div class="sheaf" style="--w:460px"><div class="wire"><div class="form"><h2>Pause</h2><div class="body"><p>Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></div></div></div></section>
   <section id="end" class="sheet" aria-labelledby="endTitle" hidden><div class="sheaf" id="endCard"><div class="wire"><div class="form"><h2 id="endTitle" tabindex="-1" data-first></h2><div class="body"><div><p id="endText"></p><div id="endMedals" role="img"></div><table><tbody id="endRows"></tbody></table>
@@ -158,6 +159,7 @@ body:not(.playing) #dash{display:none}
   </div>
 </section>
 <nav id="pad" aria-label="Touch-Steuerung"><button data-key="left" aria-label="Links">←</button><button data-key="right" aria-label="Rechts">→</button><button data-key="fire" class="f">MG</button><button data-key="bomb" class="b">Bombe</button><button data-key="down" aria-label="Nase runter">↓</button><button data-key="up" aria-label="Nase hoch">↑</button></nav>
+<script src="js/version.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/world.js"></script>
 <script src="js/sprites.js"></script>
