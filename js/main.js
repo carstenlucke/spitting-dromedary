@@ -9,7 +9,7 @@
   // Vor jeder Änderung neu lesen, damit zwei offene Tabs sich nicht den Fortschritt überschreiben
   const renamed = new Set();                                       // geänderte Namen, die noch nicht gespeichert sind
   const change = fn => { adoptProgress(save, store.get(), renamed); fn(); if (store.set(save)) renamed.clear(); };
-  let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, tips = [], shown = {}, entry = null, shownBoard = 0;
+  let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, shownBoard = 0;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb' };
   const keyOf = e => KEYS[e.code] || KEYS[e.key] || KEYS[(e.key || '').toLowerCase()];
@@ -166,8 +166,9 @@
       acc += dt;
       while (acc >= 1 / 60) {
         acc -= 1 / 60; world.step(1 / 60, steer()); R.tick(1 / 60);
-        if (world.events.length) { R.events(world.events); for (const e of world.events) { audio.play(e, world.p.x); const m = says(e); if (m) toast(...m); } world.events.length = 0; }
+        if (world.events.length) { R.events(world.events); for (const e of world.events) { if (e.t === 'lowfuel') fuelT = FUEL_SEEN; audio.play(e, world.p.x); const m = says(e); if (m) toast(...m); } world.events.length = 0; }
         if (toastT > 0 && (toastT -= 1 / 60) <= 0) $('toast').hidden = true;
+  const FUEL_SEEN = 2.5;                                           // so lange muss die Treibstoffwarnung zu lesen sein, sonst kommt sie nach der Meldung wieder, die sie verdrängt hat
         if (toastT <= 0 && tips.length && tips[0][1](world)) toast(tip(tips.shift()[0]), HINT); else if (tips.length > 2 && !world.p.ground) tips.shift();
         if (world.phase === 'won' || world.phase === 'lost') { finish(world.phase === 'won'); break; }
       }
@@ -179,3 +180,5 @@
   paper(); mute(save.mute); invert(save.invert); title(); requestAnimationFrame(frame);
   KK.debug = { get world() { return world; }, get mode() { return mode; }, start, title, R, chart };
 })();
+        if (!world.p.fuelWarned || world.p.falling || world.p.dead) fuelT = 0;
+        if (fuelT > 0) { if (toastT <= 0) toast(...SAY.lowfuel); if ($('toast').textContent === SAY.lowfuel[0]) fuelT -= 1 / 60; }
