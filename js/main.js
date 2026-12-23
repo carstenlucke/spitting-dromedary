@@ -171,8 +171,8 @@
     if (sheet.id === 'title') {                                    // Karte: links und rechts wählt das Level, hoch geht ins Menü, runter zurück zur Karte
       const menu = [...sheet.querySelectorAll('nav button')], i = menu.indexOf(at);
       if (e === 'ok') i < 0 ? start(chart.sel) : at.click();
-      else if (e === 'up') { if (i < 0) focus(menu[0]); }
-      else if (e === 'down' || e === 'back') at.blur();
+      else if (e === 'up') { if (i < 0) { if (chart.tall) sheet.scrollTo({ top: 0 }); focus(menu[0]); } }   // im Hochformat scrollt das Menü mit der Karte weg
+      else if (e === 'down' || e === 'back') { at.blur(); if (i >= 0 && chart.tall) chart.select(chart.sel); }   // und zurück zur gewählten Station
       else if (i < 0) { chart.step(d); at.blur(); }
       else focus(menu[i + d]);
       return;
