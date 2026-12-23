@@ -109,6 +109,16 @@ test('Sieg erst nach der Landung', () => {
   airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 5); assert.equal(w.phase, 'won');
 });
 
+test('Absturz nach dem letzten Ziel ist kein Sieg, erst Start und Landung zählen', () => {
+  const crash = w => { airborne(w, 1000, 340); w.p.a = 1.2; };
+  const w = bare(); w.damageEnt(w.ents[0], 99); crash(w); let hints = 0;
+  for (let i = 0; i < 240; i++) { w.step(DT, {}); hints += w.events.filter(e => e.t === 'again').length; w.events.length = 0; }
+  assert.deepEqual([w.phase, w.lives, w.p.ground, hints], ['return', 2, true, 1]);
+  run(w, 3, { right: true }); assert.equal(w.p.ground, false); assert.equal(w.phase, 'return');
+  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 5); assert.equal(w.phase, 'won');
+  const l = bare(); l.damageEnt(l.ents[0], 99); l.lives = 1; crash(l); run(l, 4); assert.equal(l.phase, 'lost');
+});
+
 for (const [i, l] of LEVELS.entries()) test(`Level ${i + 1} „${l.name}“ ist durchspielbar (Autopilot, Flugschüler)`, () => {
   const w = new World(l, { easy: true }), st = {}; w.lives = 99;
   let sec = 0; while (w.phase !== 'won' && sec < 1500) { run(w, 1, x => botInput(x, st)); sec++; }

@@ -201,7 +201,7 @@
       const y = this.ground(150) - 7;
       this.p = Object.assign(this.p, {
         x: 150, y, a: 0, flip: 1, roll: 1, v: 0, thr: 0, vx: 0, vy: 0, ground: true, stalled: false, falling: false, dead: false,
-        deadT: 0, inv: 0, hull: MAX.hull, fuel: MAX.fuel, ammo: MAX.ammo, bombs: MAX.bombs, gun: 0, drop: 0, safe: 1.5, bombHeld: false, spotted: 0
+        deadT: 0, inv: 0, hull: MAX.hull, fuel: MAX.fuel, ammo: MAX.ammo, bombs: MAX.bombs, gun: 0, drop: 0, safe: 1.5, bombHeld: false, spotted: 0, landed: false
       });
     }
 
@@ -232,7 +232,8 @@
         p.deadT -= dt;
         if (p.deadT <= 0) {
           this.lives--;
-          if (this.lives <= 0) { this.lives = 0; this.phase = 'lost'; this.emit('lost', p.x, p.y); } else this.resetPlayer();
+          if (this.lives <= 0) { this.lives = 0; this.phase = 'lost'; this.emit('lost', p.x, p.y); }
+          else { this.resetPlayer(); if (this.phase === 'return') this.emit('again', p.x, p.y); }
         }
         return;
       }
@@ -284,7 +285,7 @@
         p.ammo = Math.min(MAX.ammo, p.ammo + 100 * k); p.bombs = Math.min(MAX.bombs, p.bombs + 4 * k);
         p.service = p.fuel + p.hull + p.ammo + p.bombs > before + 0.01;
         if (!p.service) { p.bombs = Math.floor(p.bombs); p.ammo = Math.floor(p.ammo); }
-        if (this.phase === 'return') { this.phase = 'won'; this.emit('won', p.x, p.y); }
+        if (this.phase === 'return' && p.landed) { this.phase = 'won'; this.emit('won', p.x, p.y); }
       } else { p.service = false; p.bombs = Math.floor(p.bombs); p.ammo = Math.floor(p.ammo); }
     }
 
@@ -318,7 +319,7 @@
       if (p.y + 7 >= this.ground(p.x)) {
         const onRunway = p.x > RUNWAY.x0 - 15 && p.x < RUNWAY.x1 + 15;
         if (onRunway && up > 0.6 && Math.abs(Math.sin(p.a)) < PHYS.landSlope && p.v < (this.easy ? 145 : PHYS.landSpeed)) {
-          p.ground = true; p.thr = 0; p.stalled = false; p.a = dx > 0 ? 0 : Math.PI; p.y = this.ground(p.x) - 7;
+          p.ground = true; p.landed = true; p.thr = 0; p.stalled = false; p.a = dx > 0 ? 0 : Math.PI; p.y = this.ground(p.x) - 7;
           this.emit('land', p.x, p.y);
         } else { this.crash(); return; }
       }
