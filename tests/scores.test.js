@@ -26,6 +26,11 @@ test('Bestenliste: beim Zusammenführen bleibt bei Gleichstand das ältere Ergeb
   const top = Array.from({ length: SCORE_SIZE - 1 }, (_, i) => ({ n: 'x', p: 1000 + i, id: `1765000000000-0.${i}` })).reverse();
   assert.equal(merge([old], [...top, young]).at(-1), 'Alt');
   assert.equal(merge([young], [...top, old]).at(-1), 'Alt');
+  // Frühere Versionen haben Gleichstände auch verkehrt herum gespeichert
+  const mid = { n: 'Mitte', p: 500, id: '1766000002000-0.5' };
+  assert.deepEqual(merge([], [young, old]), ['Alt', 'Neu']);
+  assert.deepEqual(merge([mid], [young, old]), ['Alt', 'Mitte', 'Neu']);
+  assert.deepEqual(merge([mid], [...top.slice(1), young, old]).slice(-2), ['Alt', 'Mitte']);
 });
 
 test('Bestenliste: höchstens zehn Einträge, der schwächste fällt heraus', () => {
