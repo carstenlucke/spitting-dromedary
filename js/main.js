@@ -21,7 +21,7 @@
     const f = id && $(id).querySelector('[data-first]:not([disabled])'); if (f) f.focus({ preventScroll: true });
   }
   const set = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
-  const bar = (id, k) => { const v = Math.round(k * 100); if (shown[id] !== v) { shown[id] = v; $(id).style.width = v + '%'; $(id).parentElement.classList.toggle('low', v < 26); } };
+  const bar = (id, k, low = Math.round(k * 100) < 26) => { const v = Math.round(k * 100), key = `${v} ${low}`; if (shown[id] !== key) { shown[id] = key; $(id).style.width = v + '%'; $(id).parentElement.classList.toggle('low', low); } };
   const toast = (msg, t = 3) => { $('toast').textContent = msg; $('toast').hidden = false; toastT = t; };
 
   // Druckfarben des Zeitalters auf Rahmen, Anzeigen und Menüs übertragen
@@ -149,7 +149,7 @@
 
   function hud() {
     const p = world.p;
-    bar('fuel', p.fuel / MAX.fuel); bar('hull', p.hull / MAX.hull); bar('ammo', p.ammo / MAX.ammo); bar('speed', Math.min(1, p.v / 180)); bar('thr', p.thr);
+    bar('fuel', p.fuel / MAX.fuel, p.fuelWarned || p.fuel < world.lowFuel); bar('hull', p.hull / MAX.hull); bar('ammo', p.ammo / MAX.ammo); bar('speed', Math.min(1, p.v / 180)); bar('thr', p.thr);
     set('bombs', String(Math.floor(p.bombs))); set('lives', String(Math.max(0, world.lives))); set('score', world.score.toLocaleString('de-DE')); set('left', String(world.targetsLeft));
     set('wind', Math.abs(world.wind) < 4 ? 'still' : (world.wind > 0 ? '→ ' : '← ') + Math.round(Math.abs(world.wind))); R.map($('map'));
   }

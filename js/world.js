@@ -9,7 +9,9 @@
   const H = 420;                       // Welthöhe
   const RUNWAY = { x0: 100, x1: 400 };
   const MAX = { hull: 100, fuel: 100, ammo: 240, bombs: 10 };
-  const LOW_FUEL = 25;                 // ab hier warnt eine Meldung
+  // Warnung bei knappem Treibstoff: mindestens LOW_FUEL, weiter draußen der Verbrauch für den Heimweg mit Vollgas
+  // (1,1 je Sekunde bei Tempo 130) plus Reserve fürs Wenden und eine späte Reaktion
+  const LOW_FUEL = 25, FUEL_PER_X = 1.1 / 130, FUEL_RESERVE = 12;
 
   const PHYS = {
     thrust: 90, drag: 90 / (130 * 130), gravity: 75, turn: 2.7,
@@ -181,6 +183,7 @@
 
     ground(x) { return this.h[clamp(Math.round(x), 0, this.width)]; }
     emit(t, x, y, extra) { this.events.push(Object.assign({ t, x, y }, extra)); }
+    get lowFuel() { return Math.max(LOW_FUEL, FUEL_RESERVE + Math.max(0, this.p.x - RUNWAY.x1) * FUEL_PER_X); }
     get targetsLeft() { let n = 0; for (const e of this.ents) if (TYPES[e.type].obj) n++; return n; }
 
     makeEnt(type, x, i) {
@@ -203,7 +206,7 @@
       const y = this.ground(150) - 7;
       this.p = Object.assign(this.p, {
         x: 150, y, a: 0, flip: 1, roll: 1, v: 0, thr: 0, vx: 0, vy: 0, ground: true, stalled: false, falling: false, dead: false,
-        deadT: 0, inv: 0, hull: MAX.hull, fuel: MAX.fuel, ammo: MAX.ammo, bombs: MAX.bombs, gun: 0, drop: 0, safe: 1.5, bombHeld: false, spotted: 0, landed: false
+        deadT: 0, inv: 0, hull: MAX.hull, fuel: MAX.fuel, ammo: MAX.ammo, bombs: MAX.bombs, gun: 0, drop: 0, safe: 1.5, bombHeld: false, spotted: 0, landed: false, fuelWarned: false
       });
     }
 
@@ -252,9 +255,8 @@
       const push = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
       if (push) p.thr = clamp(p.thr + (push === face ? 1.1 : -1.3) * dt, 0, 1);
       if (p.fuel <= 0) p.thr = 0;
-      const before = p.fuel;
-    p.fuel = Math.max(0, p.fuel - (p.ground && p.thr === 0 ? 0 : 0.25 + p.thr * 0.85) * dt);
-    if (before >= LOW_FUEL && p.fuel < LOW_FUEL) this.emit('lowfuel', p.x, p.y);
+      p.fuel = Math.max(0, p.fuel - (p.ground && p.thr === 0 ? 0 : 0.25 + p.thr * 0.85) * dt);
+      if (!p.ground && !p.fuelWarned && p.fuel < this.lowFuel) { p.fuelWarned = true; this.emit('lowfuel', p.x, p.y); }   // einmal je Tankfüllung
       if (p.ground) this.rollPlayer(dt, inp, push, face); else this.flyPlayer(dt, inp);
       if (p.dead) return;
 
@@ -290,6 +292,7 @@
         const before = p.fuel + p.hull + p.ammo + p.bombs;
         p.fuel = Math.min(MAX.fuel, p.fuel + 42 * k); p.hull = Math.min(MAX.hull, p.hull + 34 * k);
         p.ammo = Math.min(MAX.ammo, p.ammo + 100 * k); p.bombs = Math.min(MAX.bombs, p.bombs + 4 * k);
+        if (p.fuel >= this.lowFuel) p.fuelWarned = false;
         p.service = p.fuel + p.hull + p.ammo + p.bombs > before + 0.01;
         if (!p.service) { p.bombs = Math.floor(p.bombs); p.ammo = Math.floor(p.ammo); }
         if (this.phase === 'return' && p.landed) { this.phase = 'won'; this.emit('won', p.x, p.y); }
