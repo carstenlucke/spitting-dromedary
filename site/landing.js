@@ -3,7 +3,8 @@
   'use strict';
   const KK = window.KK, { LEVELS, THEMES, World, Renderer, Chart, palette, paint, shape, botInput, mixInk: mix } = KK, { scene, layout, plane, P, CREAM, disc, line, poly } = KK.poster;
   const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)], root = document.documentElement;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'), dpr = () => Math.min(2, devicePixelRatio || 1), DT = 1 / 60;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)'), calm = { paused: false, get matches() { return this.paused || reduce.matches; } };   // ruhig: vom System gewünscht oder auf der Seite angehalten
+  const dpr = () => Math.min(2, devicePixelRatio || 1), DT = 1 / 60;
   // Canvas auf seine Anzeigegröße bringen; liefert Zeichenfläche und Maße in CSS-Pixeln
   function fit(cv, w = cv.clientWidth, h = cv.clientHeight) { const k = dpr(), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(k, 0, 0, k, 0, 0); return [g, w, h]; }
   const put = (g, name, x, y, s, { Q = P, w = 0, a = 0, f = 1, flat } = {}) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(s * f, s); paint(g, shape(name, w), Q, flat); g.restore(); };
@@ -17,18 +18,19 @@
   const hero = $('hero'), tow = $('tow'), BOX = [-110, -70, 1370, 760];      // Ausschnitt des Flugzeugs samt Seil und Leuchtspur
   let L;
   function poster() {
-    const [g, w, h] = fit($('sky')); L = scene(g, w, h); hero.classList.toggle('tall', L.tall);
+    const [g, w, h] = fit($('sky')); L = scene(g, w, h);
     const { s, x, y, tilt } = L.plane, cv = $('plane'), y0 = y + 70 * s, c = Math.cos(tilt), n = Math.sin(tilt), at = (a, b) => [x + (a * c - b * n) * s, y0 + (a * n + b * c) * s];
     cv.style.width = BOX[2] * s + 'px'; cv.style.height = BOX[3] * s + 'px'; const [px, py] = at(BOX[0], BOX[1]); L.pos = [px, py, tilt];
-    if (L.tall) { tow.style.cssText = `--h:${Math.min(76, Math.max(60, h * 0.08))}px`; } else {
-      const H = Math.max(46, 112 * s), [bx, by] = at(-100, 392); tow.style.cssText = `--h:${H}px;left:${bx - H * 4.1}px;top:${by - H / 2}px;bottom:auto;translate:none;transform-origin:100% 50%;rotate:${tilt}rad`;
-    }
+    const H = Math.max(46, 112 * s), [bx, by] = at(-100, 392), left = bx - H * 4.1; L.towed = !L.tall && left >= 8;      // ohne Platz hinter dem Flugzeug steht das Banner mittig unter dem Titel
+    hero.classList.toggle('tall', L.tall); hero.classList.toggle('loose', !L.towed);
+    tow.style.cssText = L.towed ? `--h:${H}px;left:${left}px;top:${by - H / 2}px;bottom:auto;translate:none;transform-origin:100% 50%;rotate:${tilt}rad`
+      : `--h:${Math.min(h < 400 ? (w - 110) / 4.1 : 76, Math.max(60, h * 0.08))}px`;                                       // in flachen Fenstern bleibt links Platz für den Pausenknopf
     flyHero(calm.matches ? null : 0);
   }
   function flyHero(t) {
     const s = L.plane.s, [g] = fit($('plane'), BOX[2] * s, BOX[3] * s), bob = t === null ? 0 : Math.sin(t * 1.7) * 7 * s; g.scale(s, s); g.translate(-BOX[0], -BOX[1]);
-    if (!L.tall) { const e = Math.max(46, 112 * s) / s * 0.43; line(g, P.d, 3.5, [-101, 392 - e], [72, 392], [-101, 392 + e]); }
-    plane(g, t); $('plane').style.transform = `translate(${L.pos[0]}px,${L.pos[1] + bob}px) rotate(${L.pos[2]}rad)`; tow.style.marginTop = L.tall ? '' : bob + 'px';
+    if (L.towed) { const e = Math.max(46, 112 * s) / s * 0.43; line(g, P.d, 3.5, [-101, 392 - e], [72, 392], [-101, 392 + e]); }
+    plane(g, t); $('plane').style.transform = `translate(${L.pos[0]}px,${L.pos[1] + bob}px) rotate(${L.pos[2]}rad)`; tow.style.marginTop = L.towed ? bob + 'px' : '';
   }
   // Wehendes Tuch hinter jedem Knopf
   function wave(a, t) {
@@ -39,11 +41,13 @@
 
   /* ---------- Flugkarte ---------- */
   const map = $('karte'), chart = new Chart({ title: map, chart: $('chart'), art: $('art'), plane: $('mini'), levels: $('stations'), name: $('pickName'), brief: $('pickBrief'), best: $('pickBest'), go: $('go'), flag: $('flag') },
-    i => { $(`level-${i + 1}`).scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); });
-  function mapSize() {                                             // im Hochformat bestimmt die Karte ihre Höhe selbst
-    const tall = map.clientWidth < 760; if (!tall) map.classList.remove('tall'); map.style.height = tall ? '700px' : ''; map.style.aspectRatio = tall ? 'auto' : ''; chart.resize(); map.style.height = tall ? 'auto' : '';
+    i => { $(`level-${i + 1}`).scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' }); });
+  chart.calm = calm;
+  function mapSize(draw = () => chart.resize()) {                  // im Hochformat bestimmt die Karte ihre Höhe selbst; gemessen wird immer ohne .tall, damit die vorige Fenstergröße nicht mitentscheidet
+    const narrow = map.clientWidth < 760; map.classList.remove('tall'); map.style.height = narrow ? '700px' : ''; map.style.aspectRatio = narrow ? 'auto' : '';
+    draw(); map.classList.toggle('tall', chart.tall); map.style.height = narrow ? 'auto' : '';
   }
-  { const h = map.clientWidth < 760; if (h) { map.style.aspectRatio = 'auto'; map.style.height = '700px'; } chart.show({ open: LEVELS.length, best: {}, medals: {} }, 0); mapSize(); }
+  mapSize(() => chart.show({ open: LEVELS.length, best: {}, medals: {} }, 0));
 
   /* ---------- Levelstreifen ---------- */
   class Demo {
@@ -122,14 +126,16 @@
   }
 
   /* ---------- Eigene Bestwerte: gleicher Speicher wie im Spiel ---------- */
+  const SAVE = 'spitting-dromedary';
   function own() {
-    let best = {}; try { best = (JSON.parse(localStorage.getItem('spitting-dromedary')) || {}).best || {}; } catch (e) { /* ohne Speicher bleibt die Spalte offen */ }
+    let best = {}; try { best = (JSON.parse(localStorage.getItem(SAVE)) || {}).best || {}; } catch (e) { /* ohne Speicher bleibt die Spalte offen */ }
     for (const td of all('[data-own]')) { const v = +best[td.dataset.own] || 0; td.textContent = v ? v.toLocaleString('de-DE') : ''; td.classList.toggle('beat', v > +td.previousElementSibling.textContent.replace(/\D/g, '')); }
   }
-  addEventListener('pageshow', own); own(); KK.stamp($('stamp'));
+  addEventListener('pageshow', own); addEventListener('storage', e => { if (e.key === SAVE || e.key === null) own(); }); own();   // storage: das Spiel speichert in einem anderen Tab
+  KK.stamp($('stamp'));
 
   /* ---------- Ablauf ---------- */
-  const quick = $('quick'), banners = all('.banner');
+  const quick = $('quick'), pause = $('pause'), pick = $('pick'), banners = all('.banner');
   function stills() { poster(); for (const b of banners) wave(b, 0); all('[data-fig]').forEach(figure); all('[data-lesson]').forEach(lesson); field($('field')); herd(0); origin(); }
   document.fonts.load('104px "League Gothic"').then(origin);
   let wide = 0, high = 0;
@@ -141,12 +147,20 @@
   for (const cv of demos.keys()) near.observe(cv);
   // Kleiner Spielen-Knopf in der Ecke: nur, wenn gerade kein Banner zu sehen ist und er auf kleinen Schirmen keine Station der Karte verdeckt
   const shows = n => { const r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
-  const corner = () => { quick.hidden = banners.some(shows) || (innerWidth < 1000 && shows(map)); };
-  addEventListener('scroll', corner, { passive: true });
+  const corner = () => {
+    quick.hidden = banners.some(shows) || (innerWidth < 1000 && shows(map));
+    const r = pick.getBoundingClientRect(), under = map.classList.contains('tall') && r.top < innerHeight && r.bottom > innerHeight - 58; pause.style.translate = under ? `0 ${r.top - innerHeight}px` : '';   // über die klebende Leiste der Karte heben
+  };
+  addEventListener('scroll', corner, { passive: true }); new ResizeObserver(corner).observe(pick);
+
+  /* ---------- Bewegung anhalten ---------- */
+  function label() { const s = calm.paused ? 'Bewegung fortsetzen' : 'Bewegung anhalten'; pause.setAttribute('aria-label', s); pause.title = s; pause.classList.toggle('paused', calm.paused); pause.hidden = reduce.matches; }
+  pause.addEventListener('click', () => { calm.paused = !calm.paused; if (calm.paused) { chart.pos = chart.sel; chart.fly(); } label(); });
+  reduce.addEventListener('change', label); label();
 
   let last = 0, t = 0;
   function frame(now) {
-    requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; t += dt;
+    requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; if (!calm.matches) t += dt;
     if (inView.has(map)) chart.tick(dt);
     if (calm.matches) return;
     if (inView.has(hero)) { flyHero(t); wave(banners[0], t); }
