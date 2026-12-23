@@ -173,6 +173,7 @@
       this.crowTimer = 6; this.rockTimer = 3; this.shieldNote = 0;
       this.ents = level.items.map(([type, x], i) => this.makeEnt(type, x, i));
       for (let i = 0; i < (level.flocks || 0); i++) this.addFlock(900 + i * 900 + this.rand() * 300);
+      this.hasLights = this.ents.some(e => e.kind === 'light');   // gilt auch noch, wenn alle Lampen zerstört sind
       this.p = {};
       this.resetPlayer();
     }
@@ -471,7 +472,7 @@
           e.dir = dx > 0 ? 1 : -1;
           const a = Math.atan2(p.y - (e.y - 8), dx);
           e.gunA = clamp(a, -Math.PI + 0.25, -0.25); if (a > 0) e.gunA = dx > 0 ? -0.25 : -Math.PI + 0.25;
-          const seen = !this.ents.some(o => o.kind === 'light') || p.spotted > 0;      // Flak mit Scheinwerfern trifft erst im Lichtkegel
+          const seen = !this.hasLights || p.spotted > 0;      // Flak mit Scheinwerfern trifft erst im Lichtkegel
           if (live && dist < T.range && e.cd <= 0) { e.cd = (seen ? T.cd : T.cd * 1.55) + this.rand() * 0.5; this.fire(e, seen ? T.err : T.err * 3); }
           break;
         }

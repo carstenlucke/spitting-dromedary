@@ -119,6 +119,20 @@ test('Absturz nach dem letzten Ziel ist kein Sieg, erst Start und Landung zähle
   const l = bare(); l.damageEnt(l.ents[0], 99); l.lives = 1; crash(l); run(l, 4); assert.equal(l.phase, 'lost');
 });
 
+test('Flak trifft im Dunkeln schlecht, auch wenn alle Lampen zerstört sind', () => {
+  const spread = (items, spotted, kill) => {
+    const w = new World(Object.assign({}, PLAIN, { items: [['flak17', 1000], ...items, ['house', 2000]] })), errs = new Set(), fire = w.fire;
+    w.fire = function (e, err) { errs.add(err / e.T.err); return fire.call(this, e, err); };
+    if (kill) for (const e of w.ents) if (e.kind === 'light') e.hp = 0;
+    for (let i = 0; i < 480; i++) { Object.assign(w.p, { ground: false, x: 940, y: w.ground(1000) - 120, a: 0, v: 110, safe: 9, spotted }); w.step(DT, {}); }
+    return [...errs].map(Math.round);
+  };
+  assert.deepEqual(spread([], 0), [1]);                          // Tag: kein Scheinwerfer im Level
+  assert.deepEqual(spread([['search', 2300]], 0), [3]);          // dunkel, Lampe weit weg
+  assert.deepEqual(spread([['search', 2300]], 0.5), [1]);        // im Lichtkegel
+  assert.deepEqual(spread([['search', 1100]], 0, true), [3]);    // letzte Lampe zerstört
+});
+
 for (const [i, l] of LEVELS.entries()) test(`Level ${i + 1} „${l.name}“ ist durchspielbar (Autopilot, Flugschüler)`, () => {
   const w = new World(l, { easy: true }), st = {}; w.lives = 99;
   let sec = 0; while (w.phase !== 'won' && sec < 1500) { run(w, 1, x => botInput(x, st)); sec++; }
