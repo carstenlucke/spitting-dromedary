@@ -6,6 +6,7 @@
   const R = new Renderer($('view')), keys = {}, HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher geht es auch */ } } };
   const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false, name: '', scores: {} }, store.get());
+  adoptProgress(save, store.get());                                // bringt falsch sortierte Listen früherer Versionen schon für die erste Anzeige in Ordnung
   // Vor jeder Änderung neu lesen, damit zwei offene Tabs sich nicht den Fortschritt überschreiben
   const renamed = new Set();                                       // geänderte Namen, die noch nicht gespeichert sind
   const change = fn => {

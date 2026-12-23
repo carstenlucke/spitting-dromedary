@@ -29,6 +29,7 @@ test('Bestenliste: beim Zusammenführen bleibt bei Gleichstand das ältere Ergeb
   // Frühere Versionen haben Gleichstände auch verkehrt herum gespeichert
   const mid = { n: 'Mitte', p: 500, id: '1766000002000-0.5' };
   assert.deepEqual(merge([], [young, old]), ['Alt', 'Neu']);
+  assert.deepEqual(merge([young, legacy, old], [young, legacy, old]), ['Ohne id', 'Alt', 'Neu']);   // so beim Laden der Seite
   assert.deepEqual(merge([mid], [young, old]), ['Alt', 'Mitte', 'Neu']);
   assert.deepEqual(merge([mid], [...top.slice(1), young, old]).slice(-2), ['Alt', 'Mitte']);
 });
