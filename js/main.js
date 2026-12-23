@@ -13,14 +13,14 @@
     adoptProgress(save, store.get(), renamed); fn(); if (store.set(save)) renamed.clear();
     if (mode === 'end' && !$('endBoard').hidden) ranking();         // das Zusammenführen kann die angezeigte Liste geändert haben
   };
-  let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, shownBoard = 0, byPad = false, padWait = 0;
+  let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, shownBoard = 0, byPad = false, padWait = 0, padLabels = null;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb' };
   const keyOf = e => KEYS[e.code] || KEYS[e.key] || KEYS[(e.key || '').toLowerCase()];
   const isKey = (e, c) => e.code === 'Key' + c || (!e.code && (e.key || '').toUpperCase() === c);
   // Fenster umschalten; die Karte bleibt hinter ihren eigenen Fenstern sichtbar, ist dann aber gesperrt
   function show(id) {
-    gamepad.release();
+    gamepad.release(); padWait = id === 'end' ? 0.7 : 0;           // wer am Ende noch feuert, soll nicht gleich weiterklicken
     for (const s of document.querySelectorAll('.sheet')) s.hidden = s.id !== id && !(s.id === 'title' && mode === 'title');
     $('title').inert = id !== 'title';
     const f = id && $(id).querySelector('[data-first]:not([disabled])'); if (f) f.focus({ preventScroll: true });
@@ -54,7 +54,7 @@
   }
   function pause(on, text = 'Der Motor läuft im Leerlauf.') { if (on && mode === 'play') { mode = 'pause'; $('pauseText').textContent = text; audio.motor(false); show('pause'); } else if (!on && mode === 'pause') { mode = 'play'; clearKeys(); show(null); } }
   function finish(won) {
-    mode = 'end'; padWait = 0.7; audio.motor(false); const w = world, m = w.medals();
+    mode = 'end'; audio.motor(false); const w = world, m = w.medals();
     const total = w.score + (won ? w.lives * 500 + (w.animalsHit ? 0 : 500) : 0);
     const lastLevel = cur === LAST;
     $('endTitle').textContent = !won ? 'Alle Kisten zerlegt' : lastLevel ? 'Das letzte Tor ist zu' : 'Sauber gelandet';
@@ -156,12 +156,14 @@
   function padInput(dt) {
     const { used, lost, dropped, events } = gamepad.poll(pads(), dt);
     // Wer an der Tastatur spielt, wird nicht gestört, wenn sich ein unbenutzter Controller abschaltet
-    if (lost && (byPad || dropped)) { setByPad(false); pause(true, 'Die Verbindung zum Controller ist weg.'); }
-    if (used && document.hasFocus()) { setByPad(true); audio.unlock(); padKeys(); }
+    const gone = lost && (byPad || dropped), paused = gone && mode === 'play';
+    if (gone) { setByPad(false); pause(true, 'Die Verbindung zum Controller ist weg.'); }
+    if (used && document.hasFocus()) { setByPad(true); audio.unlock(); }
+    if (padLabels !== gamepad.names) { padLabels = gamepad.names; padKeys(); }
     // Der Ton braucht je Seitenaufruf einen Klick oder Tastendruck, der Controller zählt dafür in den Browsern nicht
     $('padHint').hidden = !(mode === 'title' && byPad && !save.mute && !audio.running && !$('title').inert);
-    if (padWait > 0) { padWait -= dt; return; }                    // wer am Ende noch feuert, soll nicht gleich weiterklicken
-    if (document.hasFocus()) for (const e of events) padEvent(e);
+    if (padWait > 0) { padWait -= dt; return; }
+    if (!paused && document.hasFocus()) for (const e of events) padEvent(e);   // die eben geöffnete Pause soll niemand im selben Bild wegklicken
   }
   function padKeys() { const n = gamepad.names; $('padKeys').textContent = `Stick oder Steuerkreuz: fliegen, Gas. ${n.fire} oder ${n.fire2}: MG. ${n.bomb} oder ${n.bomb2}: Bombe. ${n.pause}: Pause`; }
   function padEvent(e) {
@@ -171,7 +173,7 @@
     const focus = n => n && n.focus({ preventScroll: sheet.id === 'title' });
     if (sheet.id === 'title') {                                    // Karte: links und rechts wählt das Level, hoch geht ins Menü, runter zurück zur Karte
       const menu = [...sheet.querySelectorAll('nav button')], i = menu.indexOf(at);
-      if (e === 'ok') i < 0 ? start(chart.sel) : at.click();
+      if (e === 'ok') at && at.matches('#title button') ? at.click() : start(chart.sel);   // auch eine Station, die per Tab den Fokus hat
       else if (e === 'up') { if (i < 0) { if (chart.tall) sheet.scrollTo({ top: 0 }); focus(menu[0]); } }   // im Hochformat scrollt das Menü mit der Karte weg
       else if (e === 'down' || e === 'back') { at.blur(); if (i >= 0 && chart.tall) chart.select(chart.sel); }   // und zurück zur gewählten Station
       else if (i < 0) { chart.step(d); at.blur(); }

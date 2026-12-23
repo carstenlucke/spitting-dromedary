@@ -42,6 +42,21 @@ test('Controller: gehaltene Taste feuert nach einem Bildwechsel erst wieder nach
   g.poll([pad()], DT); g.poll([pad({ 0: 1 })], DT); assert.equal(g.held.fire, true);
 });
 
+test('Controller: der weckende Tastendruck feuert auch im Flug erst nach dem Loslassen', () => {
+  for (const [i, a] of [[0, 'fire'], [1, 'bomb']]) {
+    const g = new Gamepads(), press = b => { g.poll([pad(b)], DT); return g.held[a]; };
+    assert.equal(press({ [i]: 1 }), false); assert.equal(press({ [i]: 1 }), false); assert.equal(press({}), false); assert.equal(press({ [i]: 1 }), true);
+  }
+  const b = pad({ 0: 1 }, [0, 0], { index: 1 }), g = ready(); g.poll([pad({ 0: 1 })], DT);
+  g.poll([pad({ 0: 1 }), b], DT); assert.equal(g.held.fire, true);           // wer schon schießt, schießt weiter
+  g.poll([pad(), b], DT); assert.equal(g.held.fire, false); assert.equal(g.poll([pad()], DT).dropped, false);
+});
+
+test('Controller: Druck zwischen letztem Bild und Bildwechsel wirkt erst nach dem Loslassen', () => {
+  const g = ready(); g.release(); assert.deepEqual(g.poll([pad({ 0: 1, 1: 1, 15: 1 })], DT).events.includes('right'), false); assert.deepEqual(on(g), ['right']);
+  g.poll([pad()], DT); assert.deepEqual(g.poll([pad({ 0: 1, 1: 1, 15: 1 })], DT).events, ['right', 'ok', 'back']); assert.deepEqual(on(g), ['bomb', 'fire', 'right']);
+});
+
 test('Controller: gehaltene Richtung wiederholt sich im Menü, nach einem Bildwechsel nicht mehr', () => {
   const g = ready(), count = n => { let c = 0; for (let i = 0; i < n; i++) c += g.poll([pad({ 15: 1 })], DT).events.length; return c; };
   assert.equal(count(1), 1); assert.equal(count(20), 0); assert.ok(count(40) >= 3);
@@ -78,8 +93,8 @@ test('Controller: fällt der benutzte aus, zählt das auch bei einem zweiten ver
   const b = (pressed, axes) => pad(pressed, axes, { index: 1 });
   for (const a of [pad({ 0: 1 }), pad({}, [1, 0, 0, 0])]) {
     const g = new Gamepads(); g.poll([pad(), b()], DT); g.poll([a, b()], DT); g.poll([pad(), b()], DT);
-    const r = g.poll([null, b({ 0: 1 })], DT); assert.equal(r.lost, true); assert.equal(r.dropped, false); assert.deepEqual(r.events, []);
-    assert.equal(g.poll([null, b()], DT).lost, false); assert.deepEqual(g.poll([null, b({ 0: 1 })], DT).events, ['ok']);
+    const r = g.poll([null, b({ 0: 1 })], DT); assert.equal(r.lost, true); assert.equal(r.dropped, false); assert.deepEqual(r.events, ['ok']);   // ob der Druck zählt, entscheidet der Ablauf
+    assert.equal(g.poll([null, b()], DT).lost, false);
   }
 });
 
@@ -133,4 +148,10 @@ test('Controller: Aufschriften passen zum Hersteller', () => {
   assert.equal(padNames('054c-09cc-DUALSHOCK 4 Wireless Controller').fire, '✕');
   assert.equal(padNames('Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)').fire, 'B');
   assert.equal(padNames('Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)').fire, 'A');
+});
+
+test('Controller: Aufschriften folgen dem benutzten, sonst dem ersten verbundenen Controller', () => {
+  const xbox = b => pad(b, [0, 0], { index: 1, id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)' }), g = new Gamepads(), fire = (...l) => { g.poll(l, DT); return g.names.fire; };
+  assert.equal(fire(null, xbox()), 'A'); assert.equal(fire(pad(), xbox()), '✕'); assert.equal(fire(pad(), xbox({ 0: 1 })), 'A'); assert.equal(fire(pad(), xbox()), 'A');
+  assert.equal(fire(pad()), '✕'); assert.equal(fire(), '✕');
 });
