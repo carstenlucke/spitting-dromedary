@@ -1,13 +1,17 @@
 # Spitting Dromedary
 
+[![Plakat: Ein Dromedar mit Fliegerhaube fliegt einen Doppeldecker und feuert mit dem MG, darunter ein Planet mit zehn Zeitaltern](site/poster.jpg)](https://carstenlucke.github.io/spitting-dromedary/)
+
+**[Im Browser spielen](https://carstenlucke.github.io/spitting-dromedary/)**
+
 Ein Doppeldecker-Spiel für den Browser im Geist der seitlich scrollenden DOS-Flugspiele der 80er.
 Der Einsatz führt durch zehn Zeitalter, von den Dinosauriern über 1917 bis ins Jahr 1.000.000. Die Grafik ist an Plakatdrucke angelehnt.
 Name, Grafik, Level, Figuren und Töne sind eigenständig; es enthält keinen Code und keine Inhalte anderer Spiele.
 
 ## Starten
 
-`index.html` im Browser öffnen. Es gibt keine Abhängigkeiten und keinen Build-Schritt.
-Nur die Schriften kommen von Google Fonts; ohne Netz greifen Ersatzschriften.
+`index.html` im Browser öffnen. Es gibt keine Abhängigkeiten, und das Spiel braucht keinen Build-Schritt.
+Die Schriften liegen in `fonts/` (SIL Open Font License), es wird nichts nachgeladen.
 
 ## Steuerung
 
@@ -61,6 +65,22 @@ Auf Touch-Geräten erscheinen Schaltflächen.
 | `js/chart.js` | Levelauswahl als Flugkarte: Kartenbild, Route, Stationen im Quer- und Hochformat, Losfliegen-Banner und Telegrammstempel |
 | `js/scores.js` | Bestenliste je Level: Einsortieren, Namen bereinigen |
 | `js/main.js` | Eingabe, Menüs, Bildschleife |
+| `site/` | Landingpage für GitHub Pages |
+
+## GitHub Pages
+
+Jeder Push auf `main` testet, baut und veröffentlicht die Seite (`.github/workflows/pages.yml`). In den Einstellungen des Repositorys muss dafür unter Pages als Quelle „GitHub Actions“ gewählt sein.
+
+`node site/build.js` baut dasselbe lokal nach `_site/`: die Landingpage im Wurzelverzeichnis, das Spiel unter `spielen/`. Zum Ansehen genügt `python3 -m http.server -d _site`.
+
+| Datei | Inhalt |
+|---|---|
+| `site/build.js` | Setzt die Levelstreifen aus `js/levels.js` zusammen, lässt den Autopiloten jedes Level fliegen und trägt seine Punkte ein. Hier stehen auch die Texte je Level. |
+| `site/poster.js` | Teaser-Plakat: Planet mit zehn Zeitaltern, Doppeldecker mit Dromedar |
+| `site/landing.js`, `site/landing.css`, `site/index.html` | Ablauf, Gestaltung und Text der Seite |
+| `site/poster.jpg` | Aufnahme des Plakats in 1200 × 630 als Vorschaubild für geteilte Links |
+
+Kommt ein Level dazu, braucht es in `site/build.js` einen Eintrag in `ERAS`, sonst bricht der Build ab.
 
 ## Tests
 
