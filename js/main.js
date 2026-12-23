@@ -78,7 +78,7 @@
   const steer = () => save.invert ? { ...keys, up: keys.down, down: keys.up } : keys;
   const tip = s => save.invert ? s.replaceAll('↑', '↓') : s;
   function invert(on) {
-    change(() => { save.invert = on; }); clearKeys();
+    save.invert = on; clearKeys();
     for (const c of document.querySelectorAll('[data-invert]')) c.checked = on;
     $('pitch').textContent = on ? '↓ ↑' : '↑ ↓';
     for (const [k, up] of [['up', !on], ['down', on]]) document.querySelector(`[data-key=${k}]`).setAttribute('aria-label', up ? 'Nase hoch' : 'Nase runter');
@@ -118,7 +118,7 @@
       else if (!$('title').inert && e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { e.preventDefault(); start(chart.sel); return; }
       else if (!$('scores').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { turn(e.key === 'ArrowLeft' ? -1 : 1); e.preventDefault(); }
     }
-    if (isKey(e, 'M') && !e.repeat) { mute(!save.mute); return; }
+    if (isKey(e, 'M') && !e.repeat) { change(() => mute(!save.mute)); return; }
     if ((isKey(e, 'P') || e.key === 'Escape') && !e.repeat) { pause(mode === 'play'); return; }
     if (mode === 'play' && keyOf(e)) { keys[keyOf(e)] = true; e.preventDefault(); }
   });
@@ -130,18 +130,18 @@
     const on = v => e => { e.preventDefault(); keys[b.dataset.key] = v; b.classList.toggle('on', v); if (v && b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } };
     b.addEventListener('pointerdown', on(true)); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, on(false)); b.addEventListener('contextmenu', e => e.preventDefault());
   }
-  function mute(m) { change(() => { save.mute = m; }); audio.mute(m); $('sound').checked = !m; $('mute').textContent = m ? 'Ton an' : 'Ton aus'; }
+  function mute(m) { save.mute = m; audio.mute(m); $('sound').checked = !m; $('mute').textContent = m ? 'Ton an' : 'Ton aus'; }
   $('easy').addEventListener('change', e => { change(() => { save.easy = e.target.checked; }); });
-  for (const c of document.querySelectorAll('[data-invert]')) c.addEventListener('change', () => invert(c.checked));
+  for (const c of document.querySelectorAll('[data-invert]')) c.addEventListener('change', () => change(() => invert(c.checked)));
   $('name').maxLength = NAME_MAX;
   $('name').addEventListener('input', () => { if (!entry) return; change(() => { entry = scoresOf(cur).find(o => o.id === entry.id) || entry; entry.n = save.name = cleanName($('name').value); }); board('endList', cur, entry); });
   $('nameForm').addEventListener('submit', e => { e.preventDefault(); $('nameForm').hidden = true; $('next').focus(); });
   const close = () => { show('title'); if (opener) opener.focus({ preventScroll: true }); };
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => { opener = b; if (b.dataset.open === 'scores') boards(chart.sel); show(b.dataset.open); });
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', close);
-  $('easy').checked = save.easy; $('sound').addEventListener('change', e => mute(!e.target.checked));
+  $('easy').checked = save.easy; $('sound').addEventListener('change', e => change(() => mute(!e.target.checked)));
   $('prevBoard').onclick = () => turn(-1); $('nextBoard').onclick = () => turn(1); KK.stamp($('stamp'));
-  $('mute').addEventListener('click', e => { mute(!save.mute); e.currentTarget.blur(); });
+  $('mute').addEventListener('click', e => { change(() => mute(!save.mute)); e.currentTarget.blur(); });
   $('stop').addEventListener('click', e => { e.currentTarget.blur(); pause(mode === 'play'); });
   $('resume').onclick = () => pause(false); $('again').onclick = () => start(cur);
   for (const b of document.querySelectorAll('[data-title]')) b.addEventListener('click', title);
