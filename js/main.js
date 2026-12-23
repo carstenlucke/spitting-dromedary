@@ -154,8 +154,9 @@
   function setByPad(on) { if (byPad !== on) { byPad = on; document.body.classList.toggle('gamepad', on); } }
   for (const t of ['keydown', 'pointerdown']) addEventListener(t, () => setByPad(false), true);
   function padInput(dt) {
-    const { used, lost, events } = gamepad.poll(pads(), dt);
-    if (lost && byPad) { setByPad(false); pause(true, 'Die Verbindung zum Controller ist weg.'); }
+    const { used, lost, dropped, events } = gamepad.poll(pads(), dt);
+    // Wer an der Tastatur spielt, wird nicht gestört, wenn sich ein unbenutzter Controller abschaltet
+    if (lost && (byPad || dropped)) { setByPad(false); pause(true, 'Die Verbindung zum Controller ist weg.'); }
     if (used && document.hasFocus()) { setByPad(true); audio.unlock(); padKeys(); }
     // Der Ton braucht je Seitenaufruf einen Klick oder Tastendruck, der Controller zählt dafür in den Browsern nicht
     $('padHint').hidden = !(mode === 'title' && byPad && !save.mute && !audio.running && !$('title').inert);

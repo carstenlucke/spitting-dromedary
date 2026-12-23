@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 require('../js/gamepad.js');
 const { Gamepads, padNames } = globalThis.KK;
 const DT = 1 / 60;
-const pad = (pressed = {}, axes = [0, 0, 0, 0], extra = {}) => ({ id: 'DUALSHOCK 4 Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)', connected: true, mapping: 'standard', axes, buttons: Array.from({ length: 18 }, (_, i) => ({ value: +(pressed[i] || 0), pressed: !!pressed[i] })), ...extra });
+const pad = (pressed = {}, axes = [0, 0, 0, 0], extra = {}) => ({ index: 0, id: 'DUALSHOCK 4 Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)', connected: true, mapping: 'standard', axes, buttons: Array.from({ length: 18 }, (_, i) => ({ value: +(pressed[i] || 0), pressed: !!pressed[i] })), ...extra });
 const ready = () => { const g = new Gamepads(); g.poll([pad()], DT); return g; };
 const on = g => Object.keys(g.held).filter(a => g.held[a]).sort();
 
@@ -72,6 +72,29 @@ test('Controller: Steuerkreuz geht auch ohne Stickachsen', () => {
 test('Controller: Trennung wird einmal gemeldet und lässt nichts gedrückt', () => {
   const g = ready(); g.poll([pad({ 0: 1, 12: 1 })], DT);
   assert.equal(g.poll([null, null], DT).lost, true); assert.deepEqual(on(g), []); assert.equal(g.poll([], DT).lost, false);
+});
+
+test('Controller: fällt der benutzte aus, zählt das auch bei einem zweiten verbundenen als Trennung', () => {
+  const b = (pressed, axes) => pad(pressed, axes, { index: 1 });
+  for (const a of [pad({ 0: 1 }), pad({}, [1, 0, 0, 0])]) {
+    const g = new Gamepads(); g.poll([pad(), b()], DT); g.poll([a, b()], DT); g.poll([pad(), b()], DT);
+    const r = g.poll([null, b({ 0: 1 })], DT); assert.equal(r.lost, true); assert.equal(r.dropped, false); assert.deepEqual(r.events, []);
+    assert.equal(g.poll([null, b()], DT).lost, false); assert.deepEqual(g.poll([null, b({ 0: 1 })], DT).events, ['ok']);
+  }
+});
+
+test('Controller: ein unbenutzter darf verschwinden, ein steuernder nicht', () => {
+  const b = (pressed, axes) => pad(pressed, axes, { index: 1 }), two = () => { const g = new Gamepads(); g.poll([pad(), b()], DT); return g; };
+  let g = two(); g.poll([pad({ 0: 1 }), b()], DT); assert.equal(g.poll([pad()], DT).lost, false);
+  g = two(); g.poll([pad({ 15: 1 }), b({ 12: 1 })], DT); assert.equal(g.poll([pad({ 15: 1 })], DT).dropped, true); assert.equal(g.poll([pad({ 15: 1 })], DT).lost, false);
+  g = two(); g.poll([pad({ 9: 1 }), b()], DT); assert.equal(g.poll([null, b()], DT).dropped, false);   // Options steuert nicht
+});
+
+test('Controller: ein neu erkannter zweiter löst beim Wecken nichts aus und stört den ersten nicht', () => {
+  const b = (pressed, axes) => pad(pressed, axes, { index: 1 });
+  let g = ready(); assert.deepEqual(g.poll([pad(), b({ 0: 1 })], DT).events, []); g.poll([pad(), b()], DT); assert.deepEqual(g.poll([pad(), b({ 0: 1 })], DT).events, ['ok']);
+  g = ready(); assert.deepEqual(g.poll([pad({ 9: 1 }), b({ 0: 1 })], DT).events, ['pause']);
+  g = ready(); const right = b({ 15: 1 }); assert.deepEqual(g.poll([pad(), right], DT).events, []); assert.deepEqual(g.poll([pad(), right], DT).events, []);
 });
 
 test('Controller: leere Plätze und fremde Belegungen stören nicht', () => {
