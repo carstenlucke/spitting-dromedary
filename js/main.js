@@ -1,11 +1,13 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, addScore, cleanName, NAME_MAX, SCORE_SIZE, NOBODY } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, addScore, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
   const R = new Renderer($('view')), keys = {}, HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); } catch (e) { /* ohne Speicher geht es auch */ } } };
   const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false, name: '', scores: {} }, store.get());
+  // Vor jeder Änderung neu lesen, damit zwei offene Tabs sich nicht den Fortschritt überschreiben
+  const change = fn => { adoptProgress(save, store.get()); fn(); store.set(save); };
   let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, tips = [], shown = {}, entry = null, shownBoard = 0;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb' };
@@ -48,7 +50,6 @@
   function finish(won) {
     mode = 'end'; audio.motor(false); const w = world, m = w.medals();
     const total = w.score + (won ? w.lives * 500 + (w.animalsHit ? 0 : 500) : 0);
-    if (won) { sel = Math.min(cur + 1, LAST); save.open = Math.min(LEVELS.length, Math.max(save.open, cur + 2)); save.best[cur] = Math.max(save.best[cur] || 0, total); save.medals[cur] = Math.max(save.medals[cur] || 0, m); store.set(save); }
     const lastLevel = cur === LAST;
     $('endTitle').textContent = !won ? 'Alle Kisten zerlegt' : lastLevel ? 'Das letzte Tor ist zu' : 'Sauber gelandet';
     $('endText').textContent = !won ? 'Der Mechaniker nagelt schon die nächste zusammen. Versuch es noch einmal.' : lastLevel ? 'Der Chronosaurier rostet friedlich vor sich hin, und die Zeit läuft wieder geradeaus.' : 'Alle Ziele zerstört und heil zu Hause.';
@@ -58,8 +59,15 @@
     $('next').textContent = !won ? 'Noch einmal' : lastLevel ? 'Zum Hauptmenü' : 'Nächster Einsatz';
     $('next').onclick = () => !won ? start(cur) : lastLevel ? title() : start(cur + 1);
     // Das Ergebnis steht sofort in der Liste, der Name lässt sich danach noch ändern
-    entry = won ? { n: save.name, p: total, e: w.easy ? 1 : 0 } : null;
-    const place = won ? addScore(scoresOf(cur), entry) : 0; if (won) store.set(save);
+    entry = won ? { n: save.name, p: total, e: w.easy ? 1 : 0, id: `${Date.now()}-${Math.random()}` } : null;
+    let place = 0;
+    if (won) {
+      sel = Math.min(cur + 1, LAST);
+      change(() => {
+        save.open = Math.min(LEVELS.length, Math.max(save.open, cur + 2)); save.best[cur] = Math.max(save.best[cur] || 0, total); save.medals[cur] = Math.max(save.medals[cur] || 0, m);
+        place = addScore(scoresOf(cur), entry);
+      });
+    }
     $('endCard').classList.toggle('wide', won); $('endBoard').hidden = !won; $('nameForm').hidden = !place;
     if (won) { $('endFrom').textContent = `Ort: ${LEVELS[cur].name}`; board('endList', cur, entry); }
     if (place) { $('place').textContent = `Platz ${place} in der Bestenliste! Wie heißt du?`; $('name').value = save.name; }
@@ -70,7 +78,7 @@
   const steer = () => save.invert ? { ...keys, up: keys.down, down: keys.up } : keys;
   const tip = s => save.invert ? s.replaceAll('↑', '↓') : s;
   function invert(on) {
-    save.invert = on; store.set(save); clearKeys();
+    change(() => { save.invert = on; }); clearKeys();
     for (const c of document.querySelectorAll('[data-invert]')) c.checked = on;
     $('pitch').textContent = on ? '↓ ↑' : '↑ ↓';
     for (const [k, up] of [['up', !on], ['down', on]]) document.querySelector(`[data-key=${k}]`).setAttribute('aria-label', up ? 'Nase hoch' : 'Nase runter');
@@ -119,11 +127,11 @@
     const on = v => e => { e.preventDefault(); keys[b.dataset.key] = v; b.classList.toggle('on', v); if (v && b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } };
     b.addEventListener('pointerdown', on(true)); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, on(false)); b.addEventListener('contextmenu', e => e.preventDefault());
   }
-  function mute(m) { save.mute = m; store.set(save); audio.mute(m); $('sound').checked = !m; $('mute').textContent = m ? 'Ton an' : 'Ton aus'; }
-  $('easy').addEventListener('change', e => { save.easy = e.target.checked; store.set(save); });
+  function mute(m) { change(() => { save.mute = m; }); audio.mute(m); $('sound').checked = !m; $('mute').textContent = m ? 'Ton an' : 'Ton aus'; }
+  $('easy').addEventListener('change', e => { change(() => { save.easy = e.target.checked; }); });
   for (const c of document.querySelectorAll('[data-invert]')) c.addEventListener('change', () => invert(c.checked));
   $('name').maxLength = NAME_MAX;
-  $('name').addEventListener('input', () => { if (!entry) return; entry.n = save.name = cleanName($('name').value); store.set(save); board('endList', cur, entry); });
+  $('name').addEventListener('input', () => { if (!entry) return; change(() => { entry = scoresOf(cur).find(o => o.id === entry.id) || entry; entry.n = save.name = cleanName($('name').value); }); board('endList', cur, entry); });
   $('nameForm').addEventListener('submit', e => { e.preventDefault(); $('nameForm').hidden = true; $('next').focus(); });
   const close = () => { show('title'); if (opener) opener.focus({ preventScroll: true }); };
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => { opener = b; if (b.dataset.open === 'scores') boards(chart.sel); show(b.dataset.open); });
