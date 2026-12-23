@@ -9,6 +9,7 @@
   const H = 420;                       // Welthöhe
   const RUNWAY = { x0: 100, x1: 400 };
   const MAX = { hull: 100, fuel: 100, ammo: 240, bombs: 10 };
+  const LOW_FUEL = 25;                 // ab hier warnt eine Meldung
 
   const PHYS = {
     thrust: 90, drag: 90 / (130 * 130), gravity: 75, turn: 2.7,
@@ -248,7 +249,9 @@
       const push = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
       if (push) p.thr = clamp(p.thr + (push === face ? 1.1 : -1.3) * dt, 0, 1);
       if (p.fuel <= 0) p.thr = 0;
-      p.fuel = Math.max(0, p.fuel - (p.ground && p.thr === 0 ? 0 : 0.25 + p.thr * 0.85) * dt);
+      const before = p.fuel;
+    p.fuel = Math.max(0, p.fuel - (p.ground && p.thr === 0 ? 0 : 0.25 + p.thr * 0.85) * dt);
+    if (before >= LOW_FUEL && p.fuel < LOW_FUEL) this.emit('lowfuel', p.x, p.y);
       if (p.ground) this.rollPlayer(dt, inp, push, face); else this.flyPlayer(dt, inp);
       if (p.dead) return;
 
@@ -308,7 +311,8 @@
 
       const dx = Math.cos(p.a), dy = Math.sin(p.a);
       p.v += (p.thr * PHYS.thrust - PHYS.drag * p.v * p.v + PHYS.gravity * dy) * dt;
-      p.v = clamp(p.v, this.easy ? 58 : 8, 210);
+      // Flugschüler halten immer Mindesttempo, aber nur mit Treibstoff; sonst flöge die Maschine mit leerem Tank endlos
+    p.v = clamp(p.v, this.easy && p.fuel > 0 ? 58 : 8, 210);
       const sink = p.v < 60 ? (1 - (p.v / 60) * (p.v / 60)) * 60 : 0;
       p.vx = dx * p.v + this.wind; p.vy = dy * p.v + sink;
       p.x += p.vx * dt; p.y += p.vy * dt;

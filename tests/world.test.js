@@ -133,6 +133,22 @@ test('Flak trifft im Dunkeln schlecht, auch wenn alle Lampen zerstört sind', ()
   assert.deepEqual(spread([['search', 1100]], 0, true), [3]);    // letzte Lampe zerstört
 });
 
+test('Leerer Tank: auch Flugschüler gleiten nur noch, können aber auf der Bahn landen', () => {
+  for (const easy of [false, true]) {
+    const w = new World(PLAIN, { easy }); airborne(w, 1000, 200); Object.assign(w.p, { fuel: 0, thr: 0, a: -0.25 }); run(w, 15);
+    assert.equal(w.lives, 2, `easy ${easy}`);
+    airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1, fuel: 0, dead: false }); run(w, 8);
+    assert.deepEqual([w.lives, w.p.ground, w.p.fuel], [2, true, MAX.fuel], `easy ${easy}`);
+  }
+  const w = new World(PLAIN, { easy: true }); airborne(w, 1000, 200); Object.assign(w.p, { v: 30, thr: 0 }); w.step(DT, {}); assert.equal(w.p.v, 58);
+});
+
+test('Knapper Treibstoff wird je Tankfüllung einmal gemeldet', () => {
+  const w = bare(); airborne(w, 600, 200); w.p.fuel = 25.5; let n = 0;
+  for (let i = 0; i < 180; i++) { w.step(DT, {}); n += w.events.filter(e => e.t === 'lowfuel').length; w.events.length = 0; }
+  assert.equal(n, 1);
+});
+
 for (const [i, l] of LEVELS.entries()) test(`Level ${i + 1} „${l.name}“ ist durchspielbar (Autopilot, Flugschüler)`, () => {
   const w = new World(l, { easy: true }), st = {}; w.lives = 99;
   let sec = 0; while (w.phase !== 'won' && sec < 1500) { run(w, 1, x => botInput(x, st)); sec++; }
