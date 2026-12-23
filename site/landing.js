@@ -145,10 +145,10 @@
   }).observe(hero);
   for (const n of [hero, map, $('herd'), document.querySelector('.home'), ...demos.keys()]) seen.observe(n);
   for (const cv of demos.keys()) near.observe(cv);
-  // Kleiner Spielen-Knopf in der Ecke: nur, wenn gerade kein Banner zu sehen ist und er auf kleinen Schirmen keine Station der Karte verdeckt
-  const shows = n => { const r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+  // Kleiner Spielen-Knopf in der Ecke: nur, wenn gerade kein Banner lesbar im Bild ist und er auf kleinen Schirmen keine Station der Karte verdeckt
+  const shows = (n, part = 0) => { const r = n.getBoundingClientRect(), k = r.height * part; return r.bottom - k > 0 && r.top + k < innerHeight; };      // part: Anteil der Höhe, der im Fenster liegen muss
   const corner = () => {
-    quick.hidden = banners.some(shows) || (innerWidth < 1000 && shows(map));
+    quick.hidden = banners.some(b => shows(b, 0.85)) || (innerWidth < 1000 && shows(map));
     const r = pick.getBoundingClientRect(), under = map.classList.contains('tall') && r.top < innerHeight && r.bottom > innerHeight - 58; pause.style.translate = under ? `0 ${r.top - innerHeight}px` : '';   // über die klebende Leiste der Karte heben
   };
   addEventListener('scroll', corner, { passive: true }); new ResizeObserver(corner).observe(pick);
