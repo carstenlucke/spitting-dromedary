@@ -26,6 +26,23 @@ Die Schriften liegen in `fonts/` (SIL Open Font License), es wird nichts nachgel
 
 Auf Touch-Geräten erscheinen Schaltflächen.
 
+### Controller
+
+Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spiel weckt ihn der erste Tastendruck.
+
+| PlayStation | Nintendo Switch | Wirkung |
+|---|---|---|
+| Linker Stick, Steuerkreuz | Linker Stick, Steuerkreuz | Nase hoch / runter, Gas / Bremse |
+| ✕ oder R2 | B oder ZR | Maschinengewehr |
+| ○ oder R1 | A oder R | Bombe |
+| Options | + | Pause |
+| ✕ / ○ | B / A | In Menüs auswählen / zurück |
+
+- Auf der Karte wählen links und rechts das Level, hoch führt ins Menü.
+- Browser geben den Ton erst nach einem Klick oder Tastendruck auf der Tastatur frei, der Controller genügt dafür nicht.
+- Der Switch Pro Controller funktioniert über Bluetooth in Firefox [derzeit nicht richtig](https://bugzilla.mozilla.org/show_bug.cgi?id=2082306), auf dem Mac gar nicht.
+- Controller, die der Browser nicht in der Standardbelegung meldet, werden ignoriert.
+
 ## Regeln
 
 - Alle Hauptziele zerstören (rote Punkte auf der Karte), dann auf der eigenen Bahn landen.
@@ -65,6 +82,7 @@ Auf Touch-Geräten erscheinen Schaltflächen.
 | `js/audio.js` | Erzeugte Töne (Web Audio) |
 | `js/chart.js` | Levelauswahl als Flugkarte: Kartenbild, Route, Stationen im Quer- und Hochformat, Losfliegen-Banner und Telegrammstempel |
 | `js/scores.js` | Bestenliste je Level: Einsortieren, Namen bereinigen |
+| `js/gamepad.js` | Controller: übersetzt Sticks und Tasten in Flug- und Menüaktionen, ohne DOM |
 | `js/main.js` | Eingabe, Menüs, Bildschleife |
 | `site/` | Landingpage für GitHub Pages |
 
@@ -89,4 +107,4 @@ Kommt ein Level dazu, braucht es in `site/build.js` einen Eintrag in `ERAS`, son
 
 ## Tests
 
-`node --test tests/` prüft Flugverhalten, Regeln, Bestenliste und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.
+`node --test tests/` prüft Flugverhalten, Regeln, Controller-Belegung, Bestenliste und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.

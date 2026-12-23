@@ -21,6 +21,7 @@ h1,h2,.lg,#nums dd,.act,#levels b,#pad button{font-family:"League Gothic",Impact
 body:not(.playing) #head{display:none}
 #toast{position:absolute;left:50%;top:14px;translate:-50% 0;width:max-content;max-width:min(520px,calc(100% - 32px));margin:0;padding:10px 18px;background:var(--d);color:var(--p);text-align:center}
 #stage:has(.sheet:not([hidden])) #toast{visibility:hidden}
+#padHint{position:absolute;z-index:3;right:14px;top:14px;max-width:min(330px,calc(100% - 28px));margin:0;padding:8px 14px;font-size:15px;line-height:1.3;background:var(--d);color:var(--p);text-align:center;pointer-events:none}
 .sheet{position:absolute;inset:0;overflow:auto;padding:16px;display:grid;align-content:safe center;justify-items:center}
 .sheet:not(#title){z-index:2;overflow:hidden auto}
 #title{display:block;place-content:normal;place-items:normal;padding:0;background:var(--p);color:var(--d);overflow:hidden auto;scrollbar-width:none}
@@ -45,8 +46,8 @@ body:not(.playing) #head{display:none}
 .tall #pick{position:sticky;inset:auto 0 0;width:auto;padding:12px 16px 16px;background:var(--p);border-top:3px solid var(--d);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
 .tall #pick h2{font-size:28px;white-space:normal}.tall #pick h2 span{white-space:nowrap}.tall #pick p{grid-column:1/-1;margin:0;font-size:15px}.tall #go{grid-area:1/2;margin:0}
 .act:hover{filter:brightness(1.06)}
-:focus-visible{outline:3px solid var(--ac);outline-offset:3px}#endTitle:focus{outline:none}
-button:focus-visible,#go:focus-visible span{outline:none;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}nav button.lg:focus-visible,nav.lg button:focus-visible,footer button:focus-visible{color:var(--ac)}
+:is(:focus-visible,.gamepad :focus){outline:3px solid var(--ac);outline-offset:3px}#endTitle:focus{outline:none}
+button:is(:focus-visible,.gamepad :focus),#go:focus-visible span{outline:none;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}nav button.lg:is(:focus-visible,.gamepad :focus),nav.lg button:is(:focus-visible,.gamepad :focus),footer button:is(:focus-visible,.gamepad :focus){color:var(--ac)}
 /* Fenster als Papierstapel: .sheaf ist der Stapel, .wire das oberste Blatt, .form der gedruckte Rahmen */
 .sheaf{position:relative;isolation:isolate;width:min(100%,var(--w,480px));color:var(--d);rotate:-.8deg}
 .sheaf::before,.sheaf::after{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--p),var(--l) 55%);box-shadow:8px 10px 0 rgba(43,42,34,.22);transform:translate(1.6%,1%) rotate(var(--a,2.2deg))}.sheaf::after{background:color-mix(in srgb,var(--p),var(--l) 35%);transform:translate(-1.6%,.8%) rotate(calc(var(--a,2.2deg)*-.55))}
@@ -111,6 +112,7 @@ body:not(.playing) #dash{display:none}
   <div id="grain" aria-hidden="true"></div>
   <div id="head"><div><b class="lg" id="lvName"></b><span class="lg" id="lvYear"></span></div><div><b class="lg" id="score">0</b><span class="lg">Punkte</span></div></div>
   <p id="toast" role="status" hidden></p>
+  <p id="padHint" role="status" hidden>Controller bereit. Für den Ton einmal klicken oder eine Taste auf der Tastatur drücken.</p>
   <section id="title" class="sheet">
     <div id="chart">
       <canvas id="art" aria-hidden="true"></canvas>
@@ -127,13 +129,14 @@ body:not(.playing) #dash{display:none}
     <div><dt>B oder X</dt><dd>Bombe</dd></div>
     <div><dt>P, M</dt><dd>Pause, Ton</dd></div>
     <div><dt>Auf der Karte</dt><dd>← → wählt das Level, Enter fliegt los</dd></div>
+    <div><dt>Controller</dt><dd id="padKeys">Stick oder Steuerkreuz: fliegen, Gas. ✕ oder R2: MG. ○ oder R1: Bombe. Options: Pause</dd></div>
   </dl><footer><button class="lg" data-close data-first>Zurück zur Karte</button></footer></div></div></div></section>
   <section id="settings" class="sheet" aria-label="Einstellungen" hidden><div class="sheaf" style="--w:520px"><div class="wire"><div class="form"><h2>Einstellungen</h2><div class="body opts">
     <label class="opt"><input type="checkbox" id="easy"> <span><b>Flugschüler</b> Kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
     <label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <label class="opt"><input type="checkbox" id="sound"> <span><b>Ton</b> Motor, MG und Einschläge</span></label>
     </div><footer><button class="lg" data-close data-first>Zurück zur Karte</button><span id="version"></span></footer></div></div></div></section>
-  <section id="pause" class="sheet" aria-label="Pause" hidden><div class="sheaf" style="--w:460px"><div class="wire"><div class="form"><h2>Pause</h2><div class="body"><p>Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
+  <section id="pause" class="sheet" aria-label="Pause" hidden><div class="sheaf" style="--w:460px"><div class="wire"><div class="form"><h2>Pause</h2><div class="body"><p id="pauseText">Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></div></div></div></section>
   <section id="end" class="sheet" aria-labelledby="endTitle" hidden><div class="sheaf" id="endCard"><div class="wire"><div class="form"><h2 id="endTitle" tabindex="-1" data-first></h2><div class="body"><div><p id="endText"></p><div id="endMedals" role="img"></div><table><tbody id="endRows"></tbody></table>
     <form id="nameForm" autocomplete="off"><p><label for="name" id="place"></label></p><div id="nameRow"><input id="name" type="text" placeholder="Dein Name" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="act main">Eintragen</button></div></form>
@@ -167,6 +170,7 @@ body:not(.playing) #dash{display:none}
 <script src="js/chart.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/scores.js"></script>
+<script src="js/gamepad.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

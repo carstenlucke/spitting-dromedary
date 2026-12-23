@@ -1,0 +1,65 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+require('../js/gamepad.js');
+const { Gamepads, padNames } = globalThis.KK;
+const DT = 1 / 60;
+const pad = (pressed = {}, axes = [0, 0, 0, 0], extra = {}) => ({ id: 'DUALSHOCK 4 Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)', connected: true, mapping: 'standard', axes, buttons: Array.from({ length: 18 }, (_, i) => ({ value: +(pressed[i] || 0), pressed: !!pressed[i] })), ...extra });
+const ready = () => { const g = new Gamepads(); g.poll([pad()], DT); return g; };
+const on = g => Object.keys(g.held).filter(a => g.held[a]).sort();
+
+test('Controller: Tasten lösen die vorgesehenen Aktionen aus', () => {
+  for (const [i, a] of [[0, 'fire'], [7, 'fire'], [1, 'bomb'], [5, 'bomb'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right']]) {
+    const g = ready(); g.poll([pad({ [i]: 1 })], DT); assert.deepEqual(on(g), [a], `Taste ${i}`);
+  }
+  for (const [i, e] of [[0, 'ok'], [1, 'back'], [9, 'pause']]) assert.deepEqual(ready().poll([pad({ [i]: 1 })], DT).events, [e]);
+});
+
+test('Controller: linker Stick lenkt, auch schräg, und ruht in der Mitte', () => {
+  const g = ready();
+  for (const [x, y, want] of [[0, -1, ['up']], [0, 1, ['down']], [-1, 0, ['left']], [1, 0, ['right']], [0.7, -0.7, ['right', 'up']], [0.2, -0.2, []]]) { g.poll([pad({}, [x, y, 0, 0])], DT); assert.deepEqual(on(g), want); }
+});
+
+test('Controller: Stick flattert an der Schwelle nicht', () => {
+  const g = ready(), at = y => { g.poll([pad({}, [0, y, 0, 0])], DT); return g.held.up; };
+  assert.equal(at(-0.4), false); assert.equal(at(-0.5), true); assert.equal(at(-0.4), true); assert.equal(at(-0.3), false);
+});
+
+test('Controller: leicht berührtes R2 feuert nicht', () => {
+  const g = ready(); g.poll([pad({ 7: 0.2 })], DT); assert.equal(g.held.fire, false);
+  g.poll([pad({ 7: 0.8 })], DT); assert.equal(g.held.fire, true);
+});
+
+test('Controller: der erste Tastendruck weckt ihn nur', () => {
+  const g = new Gamepads(), r = g.poll([pad({ 0: 1 })], DT);
+  assert.equal(r.used, true); assert.deepEqual(r.events, []);
+  g.poll([pad()], DT); assert.deepEqual(g.poll([pad({ 0: 1 })], DT).events, ['ok']);
+});
+
+test('Controller: gehaltene Taste feuert nach einem Bildwechsel erst wieder nach dem Loslassen', () => {
+  const g = ready(); g.poll([pad({ 0: 1 })], DT); g.release(); assert.equal(g.held.fire, false);
+  g.poll([pad({ 0: 1 })], DT); assert.equal(g.held.fire, false);
+  g.poll([pad()], DT); g.poll([pad({ 0: 1 })], DT); assert.equal(g.held.fire, true);
+});
+
+test('Controller: gehaltene Richtung wiederholt sich im Menü, nach einem Bildwechsel nicht mehr', () => {
+  const g = ready(), count = n => { let c = 0; for (let i = 0; i < n; i++) c += g.poll([pad({ 15: 1 })], DT).events.length; return c; };
+  assert.equal(count(1), 1); assert.equal(count(20), 0); assert.ok(count(40) >= 3);
+  g.release(); assert.equal(count(60), 0); assert.equal(g.held.right, true);
+});
+
+test('Controller: Trennung wird einmal gemeldet und lässt nichts gedrückt', () => {
+  const g = ready(); g.poll([pad({ 0: 1, 12: 1 })], DT);
+  assert.equal(g.poll([null, null], DT).lost, true); assert.deepEqual(on(g), []); assert.equal(g.poll([], DT).lost, false);
+});
+
+test('Controller: leere Plätze und fremde Belegungen stören nicht', () => {
+  const g = new Gamepads(); g.poll([null, pad({ 0: 1 }, [1, 1], { mapping: '' })], DT); assert.equal(g.on, false); assert.deepEqual(on(g), []);
+  g.poll(undefined, DT); assert.equal(g.on, false);
+});
+
+test('Controller: Aufschriften passen zum Hersteller', () => {
+  assert.equal(padNames('054c-09cc-DUALSHOCK 4 Wireless Controller').fire, '✕');
+  assert.equal(padNames('Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)').fire, 'B');
+  assert.equal(padNames('Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)').fire, 'A');
+});
