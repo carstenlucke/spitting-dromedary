@@ -3,7 +3,7 @@
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:0}
 body{margin:0;background:var(--p);color:var(--d);font:400 18px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.banner,.head,.quick,#go,.stations b{font-family:"League Gothic",Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.01em}
+h1,h2,h3,.banner,.star,.head,.quick,#go,.stations b{font-family:"League Gothic",Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.01em}
 h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}canvas{display:block}a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
 h2{font-size:clamp(46px,6.4vw,92px);line-height:1;text-wrap:balance}
 :focus-visible{outline:3px solid var(--ac);outline-offset:4px}
@@ -26,6 +26,11 @@ h2{font-size:clamp(46px,6.4vw,92px);line-height:1;text-wrap:balance}
 .pause i{width:14px;height:16px;background:currentColor;clip-path:polygon(0 0,36% 0,36% 100%,64% 100%,64% 0,100% 0,100% 100%,0 100%)}.pause.paused i{translate:1px 0;clip-path:polygon(0 0,100% 50%,0 100%)}
 .pause:hover{background:var(--ac)}
 .quick:hover{filter:brightness(1.12)}.quick:focus-visible{outline:none;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+
+/* Stern auf GitHub: im Plakat eine Lasche, die aus dem Druckrand wächst */
+.star{display:inline-flex;align-items:center;gap:.4em;padding:9px 18px 11px 14px;background:var(--cream);color:var(--d);font-size:25px;line-height:1.1;text-decoration:none;white-space:nowrap}
+.star svg{width:.9em;height:.9em;fill:var(--ac);transition:rotate .3s}.star:hover svg{rotate:72deg}.star:hover{color:#a63d22}
+.hero .star{position:absolute;z-index:1;right:0;top:0;padding:4px 10px 10px 16px;font-size:clamp(20px,1.8vw,25px)}.hero .star:focus-visible{outline-offset:-5px}
 
 /* Flugkarte: gleiche Maße wie im Spiel, gezeichnet von js/chart.js */
 .map{position:relative;aspect-ratio:1440/900;max-height:max(110vh,600px);width:100%;overflow:hidden}
@@ -108,4 +113,4 @@ td[data-own]:empty::before{content:"offen";color:var(--m)}td.beat{color:#a63d22}
   .plate ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}.plate li canvas{height:88px}
   .school ol{grid-template-columns:minmax(0,1fr)}.school canvas{height:230px;margin-top:-1px}.school li>div,.school li+li>div{padding:12px var(--gut) 24px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.star svg{transition:none}}
