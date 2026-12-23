@@ -2,16 +2,16 @@
 (function (root) {
   'use strict';
   const KK = root.KK = root.KK || {};
-  // Tastennummern der Standardbelegung. Sie zählen nach Lage, nicht nach Aufschrift: 0 liegt unten (✕, bei Nintendo B), 1 rechts (○, bei Nintendo A).
-  const BUTTONS = { up: [12], down: [13], left: [14], right: [15], fire: [0, 7], bomb: [1, 5], ok: [0], back: [1], pause: [9] };
+  // Tastennummern der Standardbelegung. Sie zählen nach Lage, nicht nach Aufschrift: 0 liegt unten (✕, bei Nintendo B), 1 rechts (○, bei Nintendo A), 3 oben (△, bei Nintendo X).
+  const BUTTONS = { up: [12], down: [13], left: [14], right: [15], fire: [0, 7], bomb: [1, 5], roll: [3, 4], ok: [0], back: [1], pause: [9] };
   const STICK = { up: [1, -1], down: [1, 1], left: [0, -1], right: [0, 1] };   // Achse und Richtung des linken Sticks
   const ON = 0.45, OFF = 0.35;                                     // Ausschlag zum Auslösen und zum Halten, damit nichts flattert
   const TRIGGER = 0.4;                                             // so weit müssen R2 und ZR gedrückt sein
   const WAIT = 0.4, EVERY = 0.15;                                  // gehaltene Richtungen wiederholen sich in Menüs
-  const DIRS = Object.keys(STICK), HELD = ['up', 'down', 'left', 'right', 'fire', 'bomb'], WEAPONS = ['fire', 'bomb'], MENU = ['ok', 'back', 'pause'];
-  const PS = { fire: '✕', fire2: 'R2', bomb: '○', bomb2: 'R1', pause: 'Options' };
-  const NINTENDO = { fire: 'B', fire2: 'ZR', bomb: 'A', bomb2: 'R', pause: '+' };
-  const OTHER = { fire: 'A', fire2: 'RT', bomb: 'B', bomb2: 'RB', pause: 'Menü' };
+  const DIRS = Object.keys(STICK), HELD = ['up', 'down', 'left', 'right', 'fire', 'bomb', 'roll'], TRIGGERS = ['fire', 'bomb', 'roll'], MENU = ['ok', 'back', 'pause'];
+  const PS = { fire: '✕', fire2: 'R2', bomb: '○', bomb2: 'R1', roll: '△', roll2: 'L1', pause: 'Options' };
+  const NINTENDO = { fire: 'B', fire2: 'ZR', bomb: 'A', bomb2: 'R', roll: 'X', roll2: 'L', pause: '+' };
+  const OTHER = { fire: 'A', fire2: 'RT', bomb: 'B', bomb2: 'RB', roll: 'Y', roll2: 'LB', pause: 'Menü' };
   // Aufschrift der Tasten; die Kennung enthält je nach Browser den Namen oder nur die Herstellernummer
   const padNames = id => /057e|nintendo|switch|joy-con|^pro controller/i.test(id) ? NINTENDO : /054c|sony|playstation|dualshock|dualsense|^wireless controller/i.test(id) ? PS : OTHER;
 
@@ -27,9 +27,9 @@
       // down: was jeder Controller für sich gerade drückt. Daraus folgt alles Weitere, auch wer beim Trennen gesteuert hat
       const before = this.down, down = this.down = {}, raw = this.raw = {}; this.on = pads.length > 0;
       for (const p of pads) { const d = down[p.index] = {}, b = before[p.index] || {}; for (const a in BUTTONS) d[a] = push(p, a) > (b[a] ? OFF : ON); }
-      // blocked: Waffen, die je Controller erst nach dem Loslassen wirken, weil der Druck ihn geweckt hat oder von vor dem Bildwechsel stammt
+      // blocked: Waffen und Rolle, die je Controller erst nach dem Loslassen wirken, weil der Druck ihn geweckt hat oder von vor dem Bildwechsel stammt
       const stuck = this.blocked, blocked = this.blocked = {};
-      for (const { index: i } of pads) { blocked[i] = {}; for (const a of WEAPONS) blocked[i][a] = down[i][a] && (!before[i] || this.fresh || stuck[i][a]); }
+      for (const { index: i } of pads) { blocked[i] = {}; for (const a of TRIGGERS) blocked[i][a] = down[i][a] && (!before[i] || this.fresh || stuck[i][a]); }
       this.fresh = false;
       const dropped = Object.keys(before).some(i => !down[i] && HELD.some(a => before[i][a] && !stuck[i][a] && this.held[a])), lost = dropped || (this.index !== null && !down[this.index]);
       const old = pads.filter(p => before[p.index]), added = pads.filter(p => !before[p.index]), force = a => Math.max(0, ...pads.map(p => push(p, a)));
@@ -51,9 +51,9 @@
       } else if ((this.repeat.t -= dt) <= 0) { this.repeat.t = EVERY; events.push(this.repeat.a); }
       return { used, lost, dropped, events };
     }
-    // Beim Wechsel zwischen Menü und Flug: MG, Bombe und Menürichtungen wirken erst nach dem Loslassen wieder.
+    // Beim Wechsel zwischen Menü und Flug: MG, Bombe, Rolle und Menürichtungen wirken erst nach dem Loslassen wieder.
     // Was gedrückt ist, entscheidet erst das nächste poll(), denn seit dem letzten kann etwas dazugekommen sein
-    release() { this.nav = this.repeat = null; this.locked = this.fresh = true; for (const a of WEAPONS) this.held[a] = false; }
+    release() { this.nav = this.repeat = null; this.locked = this.fresh = true; for (const a of TRIGGERS) this.held[a] = false; }
   }
   Object.assign(KK, { Gamepads, padNames });
 })(typeof window === 'undefined' ? globalThis : window);

@@ -9,7 +9,7 @@ const ready = () => { const g = new Gamepads(); g.poll([pad()], DT); return g; }
 const on = g => Object.keys(g.held).filter(a => g.held[a]).sort();
 
 test('Controller: Tasten lösen die vorgesehenen Aktionen aus', () => {
-  for (const [i, a] of [[0, 'fire'], [7, 'fire'], [1, 'bomb'], [5, 'bomb'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right']]) {
+  for (const [i, a] of [[0, 'fire'], [7, 'fire'], [1, 'bomb'], [5, 'bomb'], [3, 'roll'], [4, 'roll'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right']]) {
     const g = ready(); g.poll([pad({ [i]: 1 })], DT); assert.deepEqual(on(g), [a], `Taste ${i}`);
   }
   for (const [i, e] of [[0, 'ok'], [1, 'back'], [9, 'pause']]) assert.deepEqual(ready().poll([pad({ [i]: 1 })], DT).events, [e]);
@@ -43,7 +43,7 @@ test('Controller: gehaltene Taste feuert nach einem Bildwechsel erst wieder nach
 });
 
 test('Controller: der weckende Tastendruck feuert auch im Flug erst nach dem Loslassen', () => {
-  for (const [i, a] of [[0, 'fire'], [1, 'bomb']]) {
+  for (const [i, a] of [[0, 'fire'], [1, 'bomb'], [3, 'roll']]) {
     const g = new Gamepads(), press = b => { g.poll([pad(b)], DT); return g.held[a]; };
     assert.equal(press({ [i]: 1 }), false); assert.equal(press({ [i]: 1 }), false); assert.equal(press({}), false); assert.equal(press({ [i]: 1 }), true);
   }

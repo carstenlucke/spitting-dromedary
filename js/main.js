@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const R = new Renderer($('view')), keys = {}, gamepad = new Gamepads(), HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher geht es auch */ } } };
-  const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false, name: '', scores: {} }, store.get());
+  const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, invert: false, roll: 'auto', name: '', scores: {} }, store.get());
   adoptProgress(save, store.get());                                // bringt falsch sortierte Listen früherer Versionen schon für die erste Anzeige in Ordnung
   // Vor jeder Änderung neu lesen, damit zwei offene Tabs sich nicht den Fortschritt überschreiben
   const renamed = new Set();                                       // geänderte Namen, die noch nicht gespeichert sind
@@ -15,7 +15,7 @@
   };
   let world, mode = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, shownBoard = 0, byPad = false, padWait = 0, padLabels = null;
 
-  const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb' };
+  const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', KeyC: 'roll', KeyR: 'roll', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb', c: 'roll', r: 'roll' };
   const keyOf = e => KEYS[e.code] || KEYS[e.key] || KEYS[(e.key || '').toLowerCase()];
   const isKey = (e, c) => e.code === 'Key' + c || (!e.code && (e.key || '').toUpperCase() === c);
   // Fenster umschalten; die Karte bleibt hinter ihren eigenen Fenstern sichtbar, ist dann aber gesperrt
@@ -46,7 +46,7 @@
     show('title'); chart.show(save, sel);
   }
   function start(i) {
-    cur = sel = i; world = new World(LEVELS[i], { easy: save.easy, seed: Date.now() % 1e6 }); R.load(world); inks(LEVELS[i].scenery); mode = 'play'; show(null); clearKeys();
+    cur = sel = i; world = new World(LEVELS[i], { easy: save.easy, roll: save.roll, seed: Date.now() % 1e6 }); R.load(world); inks(LEVELS[i].scenery); mode = 'play'; show(null); clearKeys();
     $('lvName').textContent = LEVELS[i].name; $('lvYear').textContent = `Level ${i + 1}, ${LEVELS[i].year}`;
     document.body.classList.add('playing'); toast(LEVELS[i].brief, 7);
     tips = i === 0 ? [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Lass ↑ gedrückt, dann fliegst du einen Looping. Bomben wirfst du mit {bomb}, das MG feuert mit {fire}.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort wird alles aufgefüllt.', w => w.p.bombs < 4 || w.p.fuel < 45]] : [];
@@ -100,6 +100,13 @@
     for (const c of document.querySelectorAll('[data-invert]')) c.checked = on;
     $('pitch').textContent = on ? '↓ ↑' : '↑ ↓';
     for (const [k, up] of [['up', !on], ['down', on]]) document.querySelector(`[data-key=${k}]`).setAttribute('aria-label', up ? 'Nase hoch' : 'Nase runter');
+  }
+
+  // Rolle nach dem Looping: auto, key (nur Rolltaste) oder net (Rolltaste, sonst spät von selbst). Gilt ab dem nächsten Start.
+  function rolling(v) {
+    const inputs = [...document.querySelectorAll('[name=roll]')]; save.roll = inputs.some(r => r.value === v) ? v : 'auto';
+    for (const r of inputs) r.checked = r.value === save.roll;
+    document.body.classList.toggle('rollkey', save.roll !== 'auto');
   }
 
   // Liste eines Levels als Telegrammstreifen; mark hebt den eigenen Eintrag hervor. Namen nur als Text einsetzen, nie als HTML.
@@ -165,7 +172,7 @@
     if (padWait > 0) { padWait -= dt; return; }
     if (!paused && document.hasFocus()) for (const e of events) padEvent(e);   // die eben geöffnete Pause soll niemand im selben Bild wegklicken
   }
-  function padKeys() { const n = gamepad.names; $('padKeys').textContent = `Stick oder Steuerkreuz: fliegen, Gas. ${n.fire} oder ${n.fire2}: MG. ${n.bomb} oder ${n.bomb2}: Bombe. ${n.pause}: Pause`; }
+  function padKeys() { const n = gamepad.names; $('padKeys').textContent = `Stick oder Steuerkreuz: fliegen, Gas. ${n.fire} oder ${n.fire2}: MG. ${n.bomb} oder ${n.bomb2}: Bombe. ${n.roll} oder ${n.roll2}: Rolle mit Rolltaste. ${n.pause}: Pause`; }
   function padEvent(e) {
     if (e === 'pause') { pause(mode === 'play'); return; }
     if (mode === 'play') return;
@@ -193,6 +200,7 @@
   function mute(m) { save.mute = m; audio.mute(m); $('sound').checked = !m; $('mute').textContent = m ? 'Ton an' : 'Ton aus'; }
   $('easy').addEventListener('change', e => { change(() => { save.easy = e.target.checked; }); });
   for (const c of document.querySelectorAll('[data-invert]')) c.addEventListener('change', () => change(() => invert(c.checked)));
+  for (const r of document.querySelectorAll('[name=roll]')) r.addEventListener('change', () => change(() => rolling(r.value)));
   $('name').maxLength = NAME_MAX;
   $('name').addEventListener('input', () => {
     if (!entry) return;
@@ -247,6 +255,6 @@
     R.draw(); hud();
   }
   new ResizeObserver(() => { R.resize(); if (mode === 'title') chart.resize(); }).observe($('stage'));
-  paper(); mute(save.mute); invert(save.invert); title(); requestAnimationFrame(frame);
+  paper(); mute(save.mute); invert(save.invert); rolling(save.roll); title(); requestAnimationFrame(frame);
   KK.debug = { get world() { return world; }, get mode() { return mode; }, start, title, R, chart };
 })();

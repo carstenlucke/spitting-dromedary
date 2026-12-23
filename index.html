@@ -59,9 +59,10 @@ button:is(:focus-visible,.gamepad :focus),#go:focus-visible span{outline:none;te
 .body{padding:14px 22px 22px;border-top:1.5px solid var(--d)}.body>p{margin:0 0 10px}
 .keys{margin:0;padding:4px 22px 14px;border-top:1.5px solid var(--d)}.keys div,.opt{border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet))}.keys div{display:flex;gap:14px;align-items:baseline;padding:9px 0 7px}.keys div:last-child,.opts .opt:last-child{border:0}
 dd{margin:0}.keys dt{flex:0 0 138px;font:700 16px/1.3 "Courier Prime","Courier New",monospace;text-transform:uppercase}
-.keys dt.ar{font:600 24px/1 Barlow,system-ui,sans-serif}.opts{padding-block:4px}#endText{margin:0 0 10px}
+.keys dt.ar{font:600 24px/1 Barlow,system-ui,sans-serif}.opts{padding-block:4px}.opts fieldset{margin:0;padding:0;border:0;border-top:1.5px solid var(--d)}.opts legend{float:left;width:100%;padding:12px 0 2px;font-weight:600}.opts legend+.opt{clear:both}.opts .opt:has(+fieldset){border:0}#endText{margin:0 0 10px}
 .opt{display:flex;align-items:center;gap:16px;min-height:44px;padding:10px 0;line-height:1.3;cursor:pointer}.opt b{display:block;font:400 26px/1.1 "League Gothic",Impact,sans-serif;letter-spacing:.01em}
 .opt input{appearance:none;flex:none;width:28px;height:28px;margin:0;border:2.5px solid var(--d);cursor:pointer;display:grid;place-items:center}.opt input:checked::before{content:"";width:24px;height:24px;background:var(--ac);rotate:4deg;clip-path:polygon(12% 0,50% 36%,90% 2%,100% 14%,64% 50%,98% 88%,86% 100%,50% 64%,14% 98%,0 86%,36% 50%,2% 12%)}
+.opt [type=radio]{border-radius:50%}.opt [type=radio]:checked::before{width:14px;height:14px;border-radius:50%;clip-path:none}
 .act{display:block;width:100%;min-height:50px;margin-top:12px;padding:0 14px;background:color-mix(in srgb,var(--p) 88%,#fff);color:var(--d);border:0;box-shadow:3px 3px 0 rgba(43,42,34,.22);font-size:28px;transform:rotate(-.3deg)}.act.main{background:var(--ac);color:#fff6e0;transform:rotate(.35deg)}
 #endCard.wide{--w:880px;--a:1.4deg}#endCard .body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px 30px}
 #endCard table{width:100%;border-collapse:collapse;margin:0 0 8px;font:700 16px/1.3 "Courier Prime","Courier New",monospace}#endCard td{padding:7px 0 4px;border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet))}#endCard td+td{text-align:right}#endCard tr:last-child td{border-bottom:0}#endCard tr:nth-last-child(2):not(:first-child) td{border-bottom:1.5px solid var(--d)}
@@ -98,6 +99,7 @@ dd{margin:0}.keys dt{flex:0 0 138px;font:700 16px/1.3 "Courier Prime","Courier N
 #pad{display:none;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:8px 12px 16px;background:var(--d)}
 #pad button{height:62px;padding:0;background:var(--m);border:0;font-size:24px;touch-action:none;user-select:none;-webkit-user-select:none}#pad button.on{filter:brightness(1.4)}
 #pad .f,#pad .b{background:var(--ac);color:#fff6e0}
+body:not(.rollkey) #pad .r{display:none}.rollkey #pad{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.rollkey #pad button{font-size:21px}
 @media(pointer:coarse){.playing #pad{display:grid}#mid button{min-height:44px}}
 body:not(.playing) #dash{display:none}
 @media(max-width:860px){#dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}#mid{grid-column:1/-1;grid-row:1;justify-content:space-between}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(2,minmax(0,1fr))}#toast{top:74px}}
@@ -127,14 +129,19 @@ body:not(.playing) #dash{display:none}
     <div><dt class="ar">← →</dt><dd>Gas in Flugrichtung, sonst bremsen</dd></div>
     <div><dt>Leertaste</dt><dd>Maschinengewehr</dd></div>
     <div><dt>B oder X</dt><dd>Bombe</dd></div>
+    <div><dt>C oder R</dt><dd>Rolle, wenn in den Einstellungen eine Rolltaste gewählt ist</dd></div>
     <div><dt>P, M</dt><dd>Pause, Ton</dd></div>
     <div><dt>Auf der Karte</dt><dd>← → wählt das Level, Enter fliegt los</dd></div>
-    <div><dt>Controller</dt><dd id="padKeys">Stick oder Steuerkreuz: fliegen, Gas. ✕ oder R2: MG. ○ oder R1: Bombe. Options: Pause</dd></div>
+    <div><dt>Controller</dt><dd id="padKeys">Stick oder Steuerkreuz: fliegen, Gas. ✕ oder R2: MG. ○ oder R1: Bombe. △ oder L1: Rolle mit Rolltaste. Options: Pause</dd></div>
   </dl><footer><button class="lg" data-close data-first>Zurück zur Karte</button></footer></div></div></div></section>
   <section id="settings" class="sheet" aria-label="Einstellungen" hidden><div class="sheaf" style="--w:520px"><div class="wire"><div class="form"><h2>Einstellungen</h2><div class="body opts">
     <label class="opt"><input type="checkbox" id="easy"> <span><b>Flugschüler</b> Kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
     <label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <label class="opt"><input type="checkbox" id="sound"> <span><b>Ton</b> Motor, MG und Einschläge</span></label>
+    <fieldset><legend>Rolle nach dem Looping</legend>
+    <label class="opt"><input type="radio" name="roll" value="auto"> <span><b>Wie bisher</b> Rollt kurz nach dem Loslassen von selbst</span></label>
+    <label class="opt"><input type="radio" name="roll" value="key"> <span><b>Rolltaste</b> Nur du rollst, mit C oder R</span></label>
+    <label class="opt"><input type="radio" name="roll" value="net"> <span><b>Rolltaste mit Netz</b> C oder R rollt, sonst nach 1,2 Sekunden von selbst</span></label></fieldset>
     </div><footer><button class="lg" data-close data-first>Zurück zur Karte</button><span id="version"></span></footer></div></div></div></section>
   <section id="pause" class="sheet" aria-label="Pause" hidden><div class="sheaf" style="--w:460px"><div class="wire"><div class="form"><h2>Pause</h2><div class="body"><p id="pauseText">Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></div></div></div></section>
@@ -161,7 +168,7 @@ body:not(.playing) #dash{display:none}
     <p><button id="stop">Pause</button><button id="mute">Ton aus</button></p>
   </div>
 </section>
-<nav id="pad" aria-label="Touch-Steuerung"><button data-key="left" aria-label="Links">←</button><button data-key="right" aria-label="Rechts">→</button><button data-key="fire" class="f">MG</button><button data-key="bomb" class="b">Bombe</button><button data-key="down" aria-label="Nase runter">↓</button><button data-key="up" aria-label="Nase hoch">↑</button></nav>
+<nav id="pad" aria-label="Touch-Steuerung"><button data-key="left" aria-label="Links">←</button><button data-key="right" aria-label="Rechts">→</button><button data-key="fire" class="f">MG</button><button data-key="bomb" class="b">Bombe</button><button data-key="roll" class="r">Rolle</button><button data-key="down" aria-label="Nase runter">↓</button><button data-key="up" aria-label="Nase hoch">↑</button></nav>
 <script src="js/version.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/world.js"></script>
