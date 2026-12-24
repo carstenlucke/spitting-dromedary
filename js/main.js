@@ -64,7 +64,11 @@
   }
   function pause(on, text = 'Der Motor läuft im Leerlauf.') { if (on && mode === 'play') { mode = 'pause'; $('pauseText').textContent = text; audio.motor(false); show('pause'); } else if (!on && mode === 'pause') { mode = 'play'; clearKeys(); show(null); } }
   // Abspann: nach dem Sieg im letzten Level und auf Wunsch aus dem Menü; then läuft, wenn er zu Ende ist oder übersprungen wird
-  function roll(then) { after = then; mode = 'credits'; document.body.classList.remove('playing'); show('credits'); film.start(); }
+  // Die Blende öffnet sich über dem Sieg im letzten Level. Steht noch ein anderes Spiel da, beginnt sie auf schwarzem Grund
+  function roll(then) {
+    if (world && !(cur === LAST && world.phase === 'won')) { world = null; R.cv.width = R.cv.width; }
+    after = then; mode = 'credits'; document.body.classList.remove('playing'); show('credits'); film.start();
+  }
   function cut() { const then = after; after = null; film.stop(); then(); }
   // Mit der letzten Landung steht der Sieg fest und wird gleich gespeichert, damit er auch zählt, wenn jemand während des Jubels geht.
   // Das Ergebnis steht sofort in der Liste, der Name lässt sich am Ende noch ändern.
