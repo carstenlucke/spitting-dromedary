@@ -58,7 +58,8 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 ## Regeln
 
 - Alle Hauptziele zerstören (rote Punkte auf der Karte), dann auf der eigenen Bahn landen.
-- Auf der Bahn stehen füllt Treibstoff, Munition, Bomben und Rumpf auf.
+- Wenn das Flugzeug auf der Bahn steht, läuft die Bodencrew aus dem Häuschen, tankt, lädt und flickt den Rumpf. Wer früher Gas gibt, fliegt mit dem los, was schon an Bord ist.
+- Nach der letzten Landung jubelt die Crew, dann ist das Level gewonnen.
 - Zum Landen: wenig Gas, flacher Winkel.
 - Mit leerem Tank bleibt nur ein kurzer Gleitflug, auch für Flugschüler. Vorher erscheint eine Warnung.
 - Feindliche Flieger hängen an einem Gebäude des Levels, etwa der Burg oder der Flugzeughalle. Ist es zerstört, kommen keine mehr.

@@ -50,6 +50,8 @@
         case 'boil': for (let i = 0; i < 8; i++) A.tone(600 + i * 90, 700 + i * 90, 0.12, 0.05 * k, 'square', i * 0.28); break;
         case 'stall': for (let i = 0; i < 4; i++) A.tone(760, 740, 0.08, 0.09, 'square', i * 0.14); break;
         case 'land': A.noise(0.12, 0.2, 700); A.tone(300, 420, 0.12, 0.07); break;
+        case 'load': A.tone(210, 120, 0.07, 0.07, 'triangle'); A.noise(0.05, 0.08, 1500); break;
+        case 'cheer': for (let i = 0; i < 5; i++) A.tone(380 + i * 45, 620 + i * 60, 0.24, 0.045, 'triangle', 0.7 + i * 0.13); break;
         case 'down': A.tone(700, 60, 1.6, 0.1, 'sawtooth'); break;
         case 'crow': A.tone(430, 260, 0.16, 0.08, 'sawtooth'); A.tone(400, 230, 0.2, 0.08, 'sawtooth', 0.2); break;
         case 'allclear': A.tune([392, 0, 494, 587, 0, 740]); break;

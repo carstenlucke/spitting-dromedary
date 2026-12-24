@@ -56,7 +56,7 @@
     cur = sel = i; world = new World(LEVELS[i], { easy: save.easy, roll: save.roll, seed: Date.now() % 1e6 }); gamepad.rollKey = world.rolls.key; R.load(world); inks(LEVELS[i].scenery); mode = 'play'; show(null); clearKeys();
     $('lvName').textContent = LEVELS[i].name; $('lvYear').textContent = `Level ${i + 1}, ${LEVELS[i].year}`;
     document.body.classList.add('playing'); toast(LEVELS[i].brief, 7);
-    tips = i === 0 ? [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Lass ↑ gedrückt, dann fliegst du einen Looping. Bomben wirfst du mit {bomb}, das MG feuert mit {fire}.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort wird alles aufgefüllt.', w => w.p.bombs < 4 || w.p.fuel < 45]] : [];
+    tips = i === 0 ? [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Lass ↑ gedrückt, dann fliegst du einen Looping. Bomben wirfst du mit {bomb}, das MG feuert mit {fire}.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort lädt und tankt die Crew.', w => w.p.bombs < 4 || w.p.fuel < 45], ['Die Crew macht alles voll. Mit Gas kannst du jederzeit früher starten.', w => w.crew.busy && w.phase === 'fight']] : [];
     if (document.activeElement) document.activeElement.blur();
   }
   function pause(on, text = 'Der Motor läuft im Leerlauf.') { if (on && mode === 'play') { mode = 'pause'; $('pauseText').textContent = text; audio.motor(false); show('pause'); } else if (!on && mode === 'pause') { mode = 'play'; clearKeys(); show(null); } }
@@ -256,11 +256,12 @@
         if (toastT > 0 && (toastT -= 1 / 60) <= 0) $('toast').hidden = true;
         if (!world.p.fuelWarned || world.p.falling || world.p.dead) fuelT = 0;
         if (fuelT > 0) { if (toastT <= 0) toast(...SAY.lowfuel); if ($('toast').textContent === SAY.lowfuel[0]) fuelT -= 1 / 60; }
-        if (toastT <= 0 && tips.length && tips[0][1](world)) toast(tip(tips.shift()[0]), HINT); else if (tips.length > 2 && !world.p.ground) tips.shift();
+        if (toastT <= 0 && tips.length && tips[0][1](world)) toast(tip(tips.shift()[0]), HINT); else if (tips.length > 3 && !world.p.ground) tips.shift();
         if (world.phase === 'won' || world.phase === 'lost') { finish(world.phase === 'won'); break; }
       }
       if (mode === 'play') audio.motor(!world.p.dead, world.p.thr, world.p.v);
     }
+    else if (mode === 'end' && world.phase === 'won') { world.t += dt; R.tick(dt); }   // hinter der Abrechnung jubelt die Crew weiter
     R.draw(); hud();
   }
   new ResizeObserver(() => { R.resize(); if (mode === 'title') chart.resize(); }).observe($('stage'));

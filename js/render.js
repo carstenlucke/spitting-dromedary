@@ -6,6 +6,7 @@
   const { TYPES, FLYERS, clamp, rng } = KK;
   const Z = 0.7;                        // Maßstab der Formen in Welteinheiten
   const VIEW = 560;                     // sichtbare Breite in Welteinheiten
+  const CLOSE = 235;                    // dasselbe, wenn die Kamera an die Bodencrew heranfährt
 
   // inks: dunkel, mittel, hell, Papier, Akzent. sun: x, y (Bildanteil), Radius
   const THEMES = {
@@ -56,7 +57,7 @@
   }
 
   class Renderer {
-    constructor(cv) { this.cv = cv; this.x = cv.getContext('2d', { alpha: false }); this.fx = []; this.shake = 0; this.cam = { x: 0, y: 0 }; this.calm = matchMedia('(prefers-reduced-motion: reduce)'); this.W = VIEW; this.H = 280; this.k = 1; this.bmp = new Map(); }
+    constructor(cv) { this.cv = cv; this.x = cv.getContext('2d', { alpha: false }); this.fx = []; this.shake = 0; this.cam = { x: 0, y: 0 }; this.calm = matchMedia('(prefers-reduced-motion: reduce)'); this.W = VIEW; this.H = 280; this.k = 1; this.full = { W: VIEW, H: 280, k: 1 }; this.wide = { x: 0, y: 0 }; this.near = 0; this.bmp = new Map(); }
 
     resize() {
       const r = this.cv.parentElement.getBoundingClientRect(), a = Math.max(0.3, r.width / Math.max(1, r.height));
@@ -65,13 +66,13 @@
       if (h < 232) { h = 232; w = Math.min(820, h * a); h = w / a; }
       const px = Math.min(2560, Math.round(r.width * Math.min(2, root.devicePixelRatio || 1))), k = px / w;
       const W = px, Hh = Math.round(h * k);
-      if (this.cv.width === W && this.cv.height === Hh && this.k === k) return;
-      this.cv.width = W; this.cv.height = Hh; this.W = w; this.H = h; this.k = k;
+      if (this.cv.width === W && this.cv.height === Hh && this.full.k === k) return;
+      this.cv.width = W; this.cv.height = Hh; this.W = w; this.H = h; this.k = k; this.full = { W: w, H: h, k };
       this.bmp.clear(); if (this.w) { this.paintSky(); this.warm(); this.follow(1); }
     }
 
     load(world) {
-      this.w = world; this.fx = []; this.shake = 0; this.theme = THEMES[world.level.scenery]; this.P = palette(this.theme); this.bmp.clear();
+      this.w = world; this.fx = []; this.shake = 0; this.near = 0; Object.assign(this, this.full); this.theme = THEMES[world.level.scenery]; this.P = palette(this.theme); this.bmp.clear();
       const r = rng(world.level.seed + 99), n = world.width;
       this.deco = [];
       for (let x = 500; x < n - 20; x += 60 + r() * 130) {
@@ -85,13 +86,14 @@
 
     /* ---------- Vorgezeichnete Bilder ---------- */
     sprite(name, w = 0, mode = 0, s = Z) {                         // mode 0: Farbe, 1: Treffer, 2: fern
-      const key = `${name}|${w}|${mode}|${s}`; let b = this.bmp.get(key); if (b) return b;
+      const K = this.near > 0 ? this.full.k * this.zoom : this.full.k;   // herangefahren schärfer zeichnen
+      const key = `${name}|${w}|${mode}|${s}|${K}`; let b = this.bmp.get(key); if (b) return b;
       const shape = KK.shape(name, w), P = this.P; let box = [1e9, 1e9, -1e9, -1e9];
       for (const z of shape) { const q = bounds(z.pts, (z.w || 0) / 2 + 0.8); box = [Math.min(box[0], q[0]), Math.min(box[1], q[1]), Math.max(box[2], q[2]), Math.max(box[3], q[3])]; }
-      const k = this.k * s, c = canvas((box[2] - box[0]) * k, (box[3] - box[1]) * k), g = c.getContext('2d');
+      const k = K * s, c = canvas((box[2] - box[0]) * k, (box[3] - box[1]) * k), g = c.getContext('2d');
       g.setTransform(k, 0, 0, k, -box[0] * k, -box[1] * k);
       paint(g, shape, P, mode === 1 ? [P.p, P.p, P.p] : mode === 2 ? [P.far, P.farLight, P.ac] : null);
-      b = { c, x: box[0] * s, y: box[1] * s, w: c.width / this.k, h: c.height / this.k }; this.bmp.set(key, b); return b;
+      b = { c, x: box[0] * s, y: box[1] * s, w: c.width / K, h: c.height / K }; this.bmp.set(key, b); return b;
     }
     warm() {                                                       // alles vorab zeichnen, damit im Flug nichts ruckelt
       for (const t of new Set(this.w.level.items.map(i => i[0]))) { this.sprite(t); if (!TYPES[t].flat && TYPES[t].kind !== 'balloon') { this.sprite(t, 1); this.sprite(t, -1); } }
@@ -108,7 +110,7 @@
     }
 
     paintSky() {
-      const { W, H, k, P } = this, T = this.theme, c = this.sky = canvas(this.cv.width, this.cv.height), g = c.getContext('2d'), u = Math.max(W, H * 1.6) / 400;
+      const { W, H, k } = this.full, { P } = this, T = this.theme, c = this.sky = canvas(this.cv.width, this.cv.height), g = c.getContext('2d'), u = Math.max(W, H * 1.6) / 400;
       g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = P.sky[0]; g.fillRect(0, 0, W, H);
       const sx = T.sun[0] * W, sy = T.sun[1] * H, disc = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
       [250, 185, 125, 72].forEach((r, i) => disc(sx, sy, r * u, P.sky[i + 1]));
@@ -118,13 +120,26 @@
       if (T.moon) disc(T.moon[0] * W, T.moon[1] * H, T.moon[2], P.l);
     }
 
+    get zoom() { return clamp(this.full.W / CLOSE, 2, 2.4); }
+
     follow(k) {
-      const p = this.w.p, { W, H } = this, face = Math.cos(p.a) >= 0 ? 1 : -1;
+      const p = this.w.p, { W, H } = this.full, face = Math.cos(p.a) >= 0 ? 1 : -1, c = this.wide;
       const ahead = face * W * (p.ground ? 0.12 : 0.2);
       const tx = clamp(p.x + ahead - W / 2, 0, this.w.width - W);
       // so tief wie möglich blicken, damit der Boden mit den Zielen im Bild bleibt
       const ty = clamp(clamp(this.w.ground(p.x) + 34 - H, p.y - H * 0.88, p.y - H * 0.17), Math.min(-10, KK.WORLD_H + 10 - H), Math.max(-10, KK.WORLD_H + 10 - H));
-      this.cam.x += (tx - this.cam.x) * k; this.cam.y += (ty - this.cam.y) * Math.min(1, k * 2.5);
+      c.x += (tx - c.x) * k; c.y += (ty - c.y) * Math.min(1, k * 2.5);
+      this.frame();
+    }
+    // Ausschnitt zwischen Flugbild (near 0) und Nahaufnahme der Bodencrew (near 1)
+    frame() {
+      const { W, H, k } = this.full, p = this.w.p, n = this.near * this.near * (3 - 2 * this.near), z = Math.pow(this.zoom, n);
+      this.W = W / z; this.H = H / z; this.k = k * z; this.cam.x = this.wide.x; this.cam.y = this.wide.y;
+      if (!n) return;
+      const w1 = W / this.zoom, h1 = H / this.zoom, q = (W - this.W) / (W - w1);
+      const hut = KK.DOOR - 28, fit = clamp((hut + w1 + 6 - p.x) / 40, 0, 1), mid = p.x - w1 * 0.62;      // passt das Häuschen mit aufs Bild, kommt es mit aufs Bild
+      const x1 = clamp(mid + (Math.min(hut, mid) - mid) * fit, 0, this.w.width - w1), y1 = this.w.ground(p.x) + Math.min(30, h1 * 0.22) - h1;
+      this.cam.x += (x1 - this.wide.x) * q; this.cam.y += (y1 - this.wide.y) * q;
     }
 
     /* ---------- Effekte ---------- */
@@ -146,7 +161,8 @@
     }
 
     tick(dt) {
-      const w = this.w, p = w.p;
+      const w = this.w, p = w.p, close = w.crew.busy || w.phase === 'won';
+      this.near = this.calm.matches ? +close : clamp(this.near + (close ? dt / 1.1 : -dt / 0.8), 0, 1);   // wer wenig Bewegung wünscht, bekommt einen Schnitt statt der Fahrt
       this.follow(1 - Math.pow(0.02, dt));
       this.shake = Math.max(0, this.shake - dt * 9);
       for (const f of this.fx) { f.t += dt; f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.k === 'dot' && f.y > w.ground(f.x)) { f.y = w.ground(f.x); f.vy *= -0.3; f.vx *= 0.5; } }
@@ -207,12 +223,13 @@
         const r = Math.abs(p.roll) < 0.25 ? 0.25 : Math.abs(p.roll), sy = p.roll < 0 ? -r : r;
         this.put('plane', p.x, p.y, { a: p.a, sy }); this.prop(p.x, p.y, p.a, 10.5, p.ground && p.thr < 0.02 ? 0 : t);
       }
+      KK.drawCrew(g, P, w);
       for (const s of w.shots) this.shot(s);
       this.effects();
 
       // Pfeil zum nächsten Ziel oder nach Hause
       if (!p.dead && !p.ground) {
-        const list = w.phase === 'return' ? [{ x: 250 }] : w.ents.filter(e => e.T.obj);
+        const list = w.phase !== 'fight' ? [{ x: 250 }] : w.ents.filter(e => e.T.obj);
         if (list.length && !list.some(e => e.x > cx && e.x < cx + W)) {
           const n = list.reduce((a, b) => Math.abs(b.x - p.x) < Math.abs(a.x - p.x) ? b : a), d = n.x > p.x ? 1 : -1;
           g.setTransform(k, 0, 0, k, 0, 0); const x = (d > 0 ? W - 14 : 14) + d * Math.sin(t * 6) * 2, y = H / 2;
@@ -234,7 +251,7 @@
       g.fillStyle = P.d; g.fillRect(400, y - 27, 1.2, 28);
       const len = 14 + Math.abs(w.wind) * 0.2, d = w.wind < 0 ? -1 : 1, sag = w.level.wind ? Math.sin(t * 5) : 6;       // Windsack
       for (let i = 0; i < 4; i++) { const a = i / 4, b = (i + 1) / 4; g.fillStyle = i % 2 ? (P.N ? P.p : P.d) : P.ac; g.beginPath(); g.moveTo(400.6 + d * len * a, y - 27 + sag * a); g.lineTo(400.6 + d * len * b, y - 27 + sag * b); g.lineTo(400.6 + d * len * b, y - 20.5 + sag * b - b * 2); g.lineTo(400.6 + d * len * a, y - 20.5 + sag * a - a * 2); g.fill(); }
-      if (w.phase === 'return' || P.N) for (let i = 0; i < 11; i++) this.disc(100 + i * 30, y - 1.4, 1.5, Math.floor(t * 6) % 11 === i ? P.glow : P.ac);
+      if (w.phase === 'return' || w.phase === 'cheer' || w.phase === 'won' || P.N) for (let i = 0; i < 11; i++) this.disc(100 + i * 30, y - 1.4, 1.5, Math.floor(t * 6) % 11 === i ? P.glow : P.ac);
     }
 
     ruin(r) {
