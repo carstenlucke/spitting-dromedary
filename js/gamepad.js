@@ -19,7 +19,8 @@
   const push = (p, a) => Math.max(BUTTONS[a].some(i => p.buttons[i] && p.buttons[i].value > TRIGGER) ? 1 : 0, STICK[a] ? (p.axes[STICK[a][0]] || 0) * STICK[a][1] : 0);
 
   class Gamepads {
-    constructor() { this.on = false; this.down = {}; this.index = null; this.names = PS; this.raw = {}; this.held = {}; this.blocked = {}; this.fresh = false; this.nav = null; this.locked = false; this.repeat = null; }
+    // rollKey: ob die Rolltaste im laufenden Flug wirkt. Sonst zählt sie auch beim Trennen nicht als Steuern
+    constructor() { this.rollKey = true; this.on = false; this.down = {}; this.index = null; this.names = PS; this.raw = {}; this.held = {}; this.blocked = {}; this.fresh = false; this.nav = null; this.locked = false; this.repeat = null; }
     // Einmal je Bild mit navigator.getGamepads() aufrufen. used: gerade betätigt, events: neu gedrückte Menüaktionen.
     // lost: der zuletzt benutzte oder ein gerade steuernder Controller ist weg, dropped: er hat dabei noch gesteuert
     poll(list, dt) {
@@ -34,7 +35,7 @@
       const dropped = Object.keys(before).some(i => !down[i] && HELD.some(a => before[i][a] && !stuck[i][a] && this.held[a])), lost = dropped || (this.index !== null && !down[this.index]);
       const old = pads.filter(p => before[p.index]), added = pads.filter(p => !before[p.index]), force = a => Math.max(0, ...pads.map(p => push(p, a)));
       for (const a in BUTTONS) raw[a] = pads.some(p => down[p.index][a]);
-      for (const a of HELD) this.held[a] = pads.some(p => down[p.index][a] && !blocked[p.index][a]);
+      for (const a of HELD) this.held[a] = (a !== 'roll' || this.rollKey) && pads.some(p => down[p.index][a] && !blocked[p.index][a]);
       // Der bisherige Controller bleibt der benutzte, solange er selbst etwas drückt
       if (lost && !down[this.index]) this.index = null;
       const uses = p => Object.values(down[p.index]).some(Boolean), active = pads.find(p => p.index === this.index && uses(p)) || pads.find(uses);

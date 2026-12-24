@@ -46,7 +46,7 @@
     show('title'); chart.show(save, sel);
   }
   function start(i) {
-    cur = sel = i; world = new World(LEVELS[i], { easy: save.easy, roll: save.roll, seed: Date.now() % 1e6 }); R.load(world); inks(LEVELS[i].scenery); mode = 'play'; show(null); clearKeys();
+    cur = sel = i; world = new World(LEVELS[i], { easy: save.easy, roll: save.roll, seed: Date.now() % 1e6 }); gamepad.rollKey = world.rolls.key; R.load(world); inks(LEVELS[i].scenery); mode = 'play'; show(null); clearKeys();
     $('lvName').textContent = LEVELS[i].name; $('lvYear').textContent = `Level ${i + 1}, ${LEVELS[i].year}`;
     document.body.classList.add('playing'); toast(LEVELS[i].brief, 7);
     tips = i === 0 ? [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Lass ↑ gedrückt, dann fliegst du einen Looping. Bomben wirfst du mit {bomb}, das MG feuert mit {fire}.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort wird alles aufgefüllt.', w => w.p.bombs < 4 || w.p.fuel < 45]] : [];
@@ -145,7 +145,7 @@
     }
     if (isKey(e, 'M') && !e.repeat) { change(() => mute(!save.mute)); return; }
     if ((isKey(e, 'P') || e.key === 'Escape') && !e.repeat) { pause(mode === 'play'); return; }
-    if (mode === 'play' && keyOf(e)) { keys[keyOf(e)] = true; e.preventDefault(); }
+    if (mode === 'play' && keyOf(e)) { if (!e.repeat || keyOf(e) !== 'roll') keys[keyOf(e)] = true; e.preventDefault(); }   // eine über die Pause gehaltene Rolltaste rollt nicht noch einmal
   });
   addEventListener('keyup', e => { if (keyOf(e)) keys[keyOf(e)] = false; });
   addEventListener('blur', () => { clearKeys(); pause(true); });

@@ -120,6 +120,14 @@ test('Controller: nur wirksame Flugaktionen zählen beim Ausfall als Steuern', (
   g = ready(); g.poll([pad(), b([0, 0])], DT); g.poll([pad({ 15: 1 }), b([0.4, 0])], DT); assert.equal(gone(g, pad({ 15: 1 })), false);   // nur der andere steuert
 });
 
+test('Controller: ohne Rolltaste im Flug bleibt sie wirkungslos und zählt beim Ausfall nicht als Steuern', () => {
+  for (const [key, i] of [[false, 3], [false, 4], [true, 3], [true, 4]]) {
+    const g = ready(); g.rollKey = key; g.poll([pad({ [i]: 1 })], DT);
+    assert.equal(g.held.roll, key); assert.equal(g.poll([], DT).dropped, key);
+  }
+  const g = ready(); g.rollKey = false; g.poll([pad({ 3: 1, 15: 1 })], DT); assert.equal(g.poll([], DT).dropped, true);   // die Lenkung zählt weiter
+});
+
 test('Controller: Lenkung und Ausfall folgen bei zwei Controllern derselben Halteschwelle', () => {
   const b = (x, y = 0) => pad({}, [x, y, 0, 0], { index: 1 }), two = () => { const g = new Gamepads(); g.poll([pad(), b(0)], DT); return g; }, right = pad({}, [0.8, 0, 0, 0]);
   let g = two(); g.poll([right, b(0.4)], DT); g.poll([pad(), b(0.4)], DT);   // B hat die Schwelle nie erreicht und übernimmt deshalb nicht
