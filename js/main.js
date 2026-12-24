@@ -240,7 +240,7 @@
   $('prevBoard').onclick = () => turn(-1); $('nextBoard').onclick = () => turn(1); KK.stamp($('stamp'));
   $('mute').addEventListener('click', e => { change(() => mute(!save.mute)); e.currentTarget.blur(); });
   $('stop').addEventListener('click', e => { e.currentTarget.blur(); pause(mode === 'play'); });
-  $('skip').onclick = cut; $('replay').onclick = () => roll(() => { title(); $('replay').focus({ preventScroll: true }); });
+  $('skip').onclick = cut; $('replay').onclick = () => { sel = chart.sel; roll(() => { title(); $('replay').focus({ preventScroll: true }); }); };   // die gewählte Station bleibt gewählt
   $('resume').onclick = () => pause(false); $('again').onclick = () => start(cur);
   for (const b of document.querySelectorAll('[data-title]')) b.addEventListener('click', title);
 
