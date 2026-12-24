@@ -183,15 +183,19 @@
     line(x, y, a, len, c, w) { const g = this.x; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke(); }
     cloudlet(x, y, r, c) { const g = this.x; if (r <= 0) return; g.fillStyle = c; g.beginPath(); for (const [a, b, q] of [[0, 0, 1], [0.9, -0.4, 0.7], [-0.8, -0.3, 0.65], [0.2, -0.9, 0.6]]) { g.moveTo(x + a * r + q * r, y + b * r); g.arc(x + a * r, y + b * r, q * r, 0, 7); } g.fill(); }
 
+    // Wolken gehören zum Himmel: Sie bleiben im Maßstab des Flugbilds, auch wenn die Kamera heranfährt. dy: Wackeln
+    clouds(dy) {
+      const g = this.x, { w, P, wide } = this, { W, k } = this.full, span = W + 200;
+      g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = P.cloud;
+      for (let i = 0; i < 6; i++) { const n = 60 + (i * 23) % 60, x = (((i * 173 - wide.x * 0.12 + w.t * (2 + w.wind * 0.08)) % span) + span) % span - 120, y = 26 + (i * 47) % 96 - (wide.y + dy) * 0.12; g.beginPath(); g.roundRect(x, y, n, 5, 2.5); g.roundRect(x + 12, y - 4.6, n * 0.55, 7, 3.5); g.fill(); }
+    }
+
     /* ---------- Bild ---------- */
     draw() {
       const g = this.x, { w, P, W, H, k } = this, T = this.theme, t = w.t;
       const sh = this.calm.matches ? 0 : this.shake, cx = this.cam.x + (Math.random() - 0.5) * sh, cy = this.cam.y + (Math.random() - 0.5) * sh;
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(this.sky, 0, 0);
-      g.setTransform(k, 0, 0, k, 0, 0);
-      // Wolken
-      g.fillStyle = P.cloud;
-      for (let i = 0; i < 6; i++) { const span = W + 200, n = 60 + (i * 23) % 60, x = (((i * 173 - this.cam.x * 0.12 + t * (2 + w.wind * 0.08)) % span) + span) % span - 120, y = 26 + (i * 47) % 96 - cy * 0.12; g.beginPath(); g.roundRect(x, y, n, 5, 2.5); g.roundRect(x + 12, y - 4.6, n * 0.55, 7, 3.5); g.fill(); }
+      this.clouds(cy - this.cam.y); g.setTransform(k, 0, 0, k, 0, 0);
       // Hügelketten: bewegen sich langsamer als der Boden, seitlich wie in der Höhe
       const low = 410 - H, base = H - 34;
       const hill = (fn, col, f, lift, vp) => { const o = this.cam.x * f, y0 = base - lift + (low - cy) * vp; g.fillStyle = col; g.beginPath(); g.moveTo(-4, H + 4); for (let x = -4; x <= W + 6; x += 5) g.lineTo(x, y0 - fn(x + o)); g.lineTo(W + 6, H + 4); g.fill(); return y0; };

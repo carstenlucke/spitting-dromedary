@@ -130,4 +130,4 @@ Kommt ein Level dazu, braucht es in `site/build.js` einen Eintrag in `ERAS`, son
 
 ## Tests
 
-`node --test tests/` prüft Flugverhalten, Regeln, Controller-Belegung, Bestenliste, Musikstücke und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.
+`node --test tests/` prüft Flugverhalten, Regeln, Controller-Belegung, Bestenliste, Wolken, Musikstücke und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.
