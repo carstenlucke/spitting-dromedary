@@ -2,9 +2,8 @@
    Als Menümusik lässt sie sich mit index.html?musik=zeitreise ausprobieren. */
 (function (root) {
   'use strict';
-  const KK = root.KK, { line, comp, beat, track, KEYER, IDLE, INSTRUMENTS: I, tools } = KK.Music;
+  const KK = root.KK, { line, comp, beat, track, rep, KEYER, IDLE, INSTRUMENTS: I, tools } = KK.Music;
   const { hz, wave, G, F, osc, hiss, hold, hit, vibrato, pluck, thud, puff } = tools;
-  const rep = (s, n) => Array(n).fill(s).join(' ');
 
   // ---------- Instrumente, die „Karawane“ nicht braucht ----------
   Object.assign(I, {

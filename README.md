@@ -108,7 +108,7 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 
 ## Musik
 
-In den Menüs läuft „Karawane“, im Flug schweigt die Musik. Zum Abspann spielt „Zeitreise“: Jedes Zeitalter dauert dort auf dem Hinweg genau zwei Takte, damit das Orchester mit dem Bild wechselt. Wer das Tempo in `js/zeitreise.js` ändert, muss `ERA` in `js/credits.js` anpassen.
+In den Menüs läuft „Karawane“, im Flug schweigt die Musik. Zum Abspann spielt „Zeitreise“: Jedes Zeitalter dauert dort auf dem Hinweg genau zwei Takte, damit das Orchester mit dem Bild wechselt. Die Dauer richtet sich nach dem Tempo in `js/zeitreise.js`. Wende und Landung haben in `js/credits.js` feste Zeiten; wer das Tempo senkt, muss sie nach hinten schieben.
 
 Zwei Stücke lassen sich als Menümusik ausprobieren:
 

@@ -193,6 +193,7 @@
   const track = (inst, role, vol, notes, more) => Object.assign({ inst, role, vol }, notes, more);
   const KEYER = track('morse', 'keyer', 0.5, morse('dromedar', 128), { extra: true, send: 0.05, pan: 0.35 });
   const IDLE = track('putt', 'idle', 0.5, beat(['x.o.x.o.x.o.x.o.']), { extra: true, send: 0.04 });
+  const rep = (s, n) => Array(n).fill(s).join(' ');
   KK.SONGS = {};
-  KK.Music = { line, comp, beat, track, KEYER, IDLE, INSTRUMENTS: I, BAR, tools: { hz, wave, G, F, osc, hiss, hold, hit, vibrato, pluck, thud, puff } };
+  KK.Music = { line, comp, beat, track, rep, KEYER, IDLE, INSTRUMENTS: I, BAR, tools: { hz, wave, G, F, osc, hiss, hold, hit, vibrato, pluck, thud, puff } };
 })(typeof window === 'undefined' ? globalThis : window);

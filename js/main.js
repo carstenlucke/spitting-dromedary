@@ -30,7 +30,7 @@
   // Ohne Fokus ist Ruhe, auch wenn das Spiel neben einem anderen Fenster sichtbar bleibt.
   const tune = () => save.mute || !save.music || document.hidden || !document.hasFocus() ? null : view === 'title' ? 'map' : view === 'end' ? world.phase : view;
   // Im Abspann bestimmt die Filmzeit Fassung, Zeitalter und Stelle der Musik
-  const score = () => { const c = tune() && film.cue; c ? music.update(c.scene, c.era, { song: 'zeitreise', at: c.at, eras: c.eras }) : music.update(null); };
+  const filmMusic = () => { const c = tune() && film.cue; c ? music.update(c.scene, c.era, { song: 'zeitreise', at: c.at, eras: c.eras }) : music.update(null); };
   const era = () => mode !== 'title' ? cur : view === 'scores' ? shownBoard : chart.sel;
   const trial = new URLSearchParams(location.search).get('musik');   // weitere Stücke zum Ausprobieren, siehe variants.js
   if (trial === 'zeitreise') music.song = trial;
@@ -264,7 +264,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
-    padInput(dt); if (mode === 'credits') score(); else music.update(tune(), era());
+    padInput(dt); if (mode === 'credits') filmMusic(); else music.update(tune(), era());
     if (mode === 'credits') {                                      // ohne Fokus hält der Film an wie die Musik
       if (film.t < 0 && world) { if (world.phase === 'won' && document.hasFocus()) { world.t += dt; R.tick(dt); } R.draw(); }   // das letzte Spielbild samt Jubel, solange sich die Blende öffnet
       if (document.hasFocus()) film.tick(dt); if (film.done) cut();

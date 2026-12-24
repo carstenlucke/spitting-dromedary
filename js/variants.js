@@ -3,9 +3,8 @@
    Einige Instrumente stammen aus zeitreise.js. */
 (function (root) {
   'use strict';
-  const KK = root.KK, { line, comp, beat, track, KEYER, IDLE, INSTRUMENTS: I, tools } = KK.Music;
+  const KK = root.KK, { line, comp, beat, track, rep, KEYER, IDLE, INSTRUMENTS: I, tools } = KK.Music;
   const { G, F, hiss, pluck } = tools;
-  const rep = (s, n) => Array(n).fill(s).join(' ');
 
   Object.assign(I, {
     harp: pluck(0.35, 2.6),

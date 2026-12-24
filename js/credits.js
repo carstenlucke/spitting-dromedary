@@ -3,16 +3,15 @@
    Der Ablauf hängt nur von der Zeit t in Sekunden ab. Vor t = 0 öffnet sich eine Blende über dem letzten Spielbild. */
 (function (root) {
   'use strict';
-  const KK = root.KK, { LEVELS } = KK;
-  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a)), ease = x => x * x * (3 - 2 * x), out = x => 1 - (1 - x) ** 3;
+  const KK = root.KK, { LEVELS, SONGS } = KK;
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a)), ease = x => x * x * (3 - 2 * x), out = x => 1 - (1 - x) ** 3, outQuad = x => 1 - (1 - x) ** 2;
   const rnd = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 
   // ---------- Zeitplan ----------
-  // Ein Zeitalter dauert genau zwei Takte bei 104 Schlägen je Minute, so wechselt das Orchester auf der Eins
-  const ERA = 60 / 104 * 8, BRAKE = 9.65 * ERA, TURN = 45.2, BACK = 47.4, DOWN = 57, HOME = 57.6, LEN = 66, INTRO = 1.4;
+  // Ein Zeitalter dauert genau zwei Takte, so wechselt das Orchester auf der Eins. Ab TURN stehen die Zeiten fest
+  const ERA = 60 / SONGS.zeitreise.parts.heimflug.bpm * 8, BRAKE = 9.65 * ERA, TURN = 45.2, BACK = 47.4, DOWN = 57, HOME = 57.6, LEN = 66, INTRO = 1.4;
   // Ort der Kamera in Zeitaltern: 9 bis 10 ist das letzte Tor, 4.5 die Mitte der Kamelwiese
-  const cam = t => t < BRAKE ? 10 - t / ERA : t < BRAKE + 2.4 ? 0.35 - 0.26 * out2(seg(t, BRAKE, BRAKE + 2.4)) : 0.09 + 4.41 * ease(seg(t, BACK, DOWN));
-  const out2 = x => 1 - (1 - x) ** 2;
+  const cam = t => t < BRAKE ? 10 - t / ERA : t < BRAKE + 2.4 ? 0.35 - 0.26 * outQuad(seg(t, BRAKE, BRAKE + 2.4)) : 0.09 + 4.41 * ease(seg(t, BACK, DOWN));
   const era = t => clamp(Math.floor(cam(t)), 0, 9);
   // Fassung der Musik, Zeitalter und Stelle im Teil; null vor dem ersten Takt.
   // Jeder Teil wird LEAD Sekunden vor seiner Eins verlangt, at ist dann noch negativ. Sonst käme der erste Schlag zu spät
