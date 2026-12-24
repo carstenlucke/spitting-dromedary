@@ -66,7 +66,7 @@
       if (h < 232) { h = 232; w = Math.min(820, h * a); h = w / a; }
       const px = Math.min(2560, Math.round(r.width * Math.min(2, root.devicePixelRatio || 1))), k = px / w;
       const W = px, Hh = Math.round(h * k);
-      if (this.cv.width === W && this.cv.height === Hh && this.full.k === k) return;
+      if (this.cv.width === W && this.cv.height === Hh && this.full.k === k && this.full.H === h) return;   // die Leinwand kann inzwischen eine andere Ansicht angepasst haben
       this.cv.width = W; this.cv.height = Hh; this.W = w; this.H = h; this.k = k; this.full = { W: w, H: h, k };
       this.bmp.clear(); if (this.w) { this.paintSky(); this.warm(); this.follow(1); }
     }
@@ -75,7 +75,7 @@
       this.w = world; this.fx = []; this.shake = 0; this.near = 0; Object.assign(this, this.full); this.theme = THEMES[world.level.scenery]; this.P = palette(this.theme); this.bmp.clear();
       const r = rng(world.level.seed + 99), n = world.width;
       this.deco = [];
-      for (let x = 500; x < n - 20; x += 60 + r() * 130) {
+      for (let x = world.runway ? 500 : 40; x < n - 20; x += 60 + r() * 130) {
         const t = this.theme.deco[Math.floor(r() * 3)];
         if (Math.abs(world.ground(x + 8) - world.ground(x - 8)) < 8 && !world.level.items.some(([k, ix]) => TYPES[k].flat && Math.abs(ix - x) < 26 + TYPES[k].w / 2)) this.deco.push({ t, x: Math.round(x), s: 0.8 + r() * 0.35 });
       }
@@ -209,7 +209,7 @@
       if (w.level.rails) for (const [a, b] of w.level.rails) if (b > cx && a < cx + W) { const y = w.ground((a + b) / 2); g.fillStyle = P.d; g.fillRect(a, y - 1.4, b - a, 1.4); }
       for (const d of this.deco) if (vis(d.x)) { const y = w.ground(d.x) + 1.5; this.put(d.t, d.x, y, { q: d.s }); if (d.t === 'turbine') this.put('rotor', d.x, y - 58 * Z * d.s, { a: t * 0.8 + d.x, q: d.s }); }
       for (const e of w.ents) if (e.kind === 'light') this.beam(e, vis);
-      if (vis(74)) this.put('home', 74, w.ground(74) + 1);
+      if (w.runway && vis(74)) this.put('home', 74, w.ground(74) + 1);
       for (const r of w.ruins) if (vis(r.x)) this.ruin(r);
       for (const e of w.ents) if (vis(e.x, 110)) this.ent(e, t);
       this.groundLayer(cx, cy);
@@ -222,17 +222,13 @@
       for (const b of w.bombs) this.put('bomb', b.x, b.y, { a: Math.atan2(b.vy, b.vx) - Math.PI / 2 });
       for (const r of w.rockets) { this.line(r.x - Math.cos(r.a) * 6, r.y - Math.sin(r.a) * 6, r.a, 12, P.N ? P.p : P.d, 2.8); this.line(r.x + Math.cos(r.a) * 4, r.y + Math.sin(r.a) * 4, r.a, 3, P.ac, 2.8); this.disc(r.x - Math.cos(r.a) * 7, r.y - Math.sin(r.a) * 7, 1.5 + Math.random(), P.glow); }
       const p = w.p;
-      if (!p.dead) {
-        if (p.spotted > 0) { g.globalAlpha = 0.4; this.disc(p.x, p.y, 20, P.glow); g.globalAlpha = 1; }
-        const r = Math.abs(p.roll) < 0.25 ? 0.25 : Math.abs(p.roll), sy = p.roll < 0 ? -r : r;
-        this.put('plane', p.x, p.y, { a: p.a, sy }); this.prop(p.x, p.y, p.a, 10.5, p.ground && p.thr < 0.02 ? 0 : t);
-      }
+      this.planes(t);
       KK.drawCrew(g, P, w);
       for (const s of w.shots) this.shot(s);
       this.effects();
 
       // Pfeil zum nächsten Ziel oder nach Hause
-      if (!p.dead && !p.ground) {
+      if (w.runway && !p.dead && !p.ground) {
         const list = w.phase !== 'fight' ? [{ x: 250 }] : w.ents.filter(e => e.T.obj);
         if (list.length && !list.some(e => e.x > cx && e.x < cx + W)) {
           const n = list.reduce((a, b) => Math.abs(b.x - p.x) < Math.abs(a.x - p.x) ? b : a), d = n.x > p.x ? 1 : -1;
@@ -242,6 +238,15 @@
       }
     }
 
+    planes(t) { this.plane(this.w.p, 'plane', t); }
+    plane(p, name, t) {
+      if (p.dead) return;
+      const g = this.x;
+      if (p.spotted > 0) { g.globalAlpha = 0.4; this.disc(p.x, p.y, 20, this.P.glow); g.globalAlpha = 1; }
+      const r = Math.abs(p.roll) < 0.25 ? 0.25 : Math.abs(p.roll), sy = p.roll < 0 ? -r : r;
+      this.put(name, p.x, p.y, { a: p.a, sy }); this.prop(p.x, p.y, p.a, 10.5, p.ground && p.thr < 0.02 ? 0 : t);
+    }
+
     groundLayer(cx, cy) {
       const g = this.x, { w, P, W, H } = this, x0 = Math.floor(cx / 4) * 4 - 4, x1 = cx + W + 8, bottom = cy + H + 8;
       const top = (off, wave) => { for (let x = x0; x <= x1; x += 4) g.lineTo(x, w.ground(x) + off + (wave ? Math.sin(x / wave[0]) * wave[1] : 0)); };
@@ -249,7 +254,7 @@
     }
 
     runway(t, vis) {
-      if (!vis(250, 260)) return;
+      if (!this.w.runway || !vis(250, 260)) return;
       const g = this.x, { w, P } = this, y = w.ground(250);
       g.fillStyle = P.l; g.fillRect(100, y, 300, 3.4); g.fillStyle = P.d; for (let i = 0; i < 10; i++) g.fillRect(110 + i * 30, y + 1.2, 13, 1);
       g.fillStyle = P.d; g.fillRect(400, y - 27, 1.2, 28);
@@ -348,7 +353,7 @@
       const g = cv.getContext('2d'), w = this.w, P = this.P, W = cv.width, h = cv.height, k = W / w.width, u = q, yy = y => y / KK.WORLD_H * (h - 3 * u);
       g.fillStyle = mix(P.d, P.m, 0.35); g.fillRect(0, 0, W, h); g.fillStyle = P.m;
       g.beginPath(); g.moveTo(0, h); for (let i = 0; i <= W; i += 3 * u) g.lineTo(i, yy(w.ground(i / k))); g.lineTo(W, h); g.fill();
-      g.fillStyle = P.p; g.fillRect(100 * k, yy(w.ground(250)) - u, Math.max(5 * u, 300 * k), 2.4 * u);
+      if (w.runway) g.fillStyle = P.p, g.fillRect(100 * k, yy(w.ground(250)) - u, Math.max(5 * u, 300 * k), 2.4 * u);
       g.fillStyle = mix(P.ac, '#ffffff', 0.12); for (const e of w.ents) if (e.T.obj) { const s = (e.kind === 'boss' ? 8 : 4.6) * u; g.fillRect(e.x * k - s / 2, yy(e.y) - s, s, s); }
       g.fillStyle = P.l; for (const c of w.crows) g.fillRect(c.x * k - 1.5 * u, yy(c.y) - u, 3 * u, 2 * u);
       g.strokeStyle = P.l; g.lineWidth = u; g.strokeRect(this.cam.x * k + 0.5, u / 2, this.W * k, h - u);

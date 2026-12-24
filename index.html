@@ -108,24 +108,49 @@ body:not(.playing) #dash{display:none}
 @media(max-width:480px){.sheaf{--a:1.2deg}.sheaf>.wire{padding:9px}.sheaf h2{padding-inline:16px;font-size:46px}.body,.keys,.sheaf footer{padding-inline:16px}.keys dt{flex-basis:108px;font-size:15px}#endCard.wide{--a:.7deg;rotate:-.4deg}#endList{font-size:14px}#endList li{padding-inline:7px;gap:5px}}
 @media(max-width:620px){#wire footer{flex-direction:column-reverse;align-items:stretch}#wire [data-close]{align-self:center}#wire .from p{padding-inline:12px;font-size:13px}}
 @media(max-height:480px){#dash{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 16px;padding-block:4px}#mid{grid-column:auto;grid-row:auto;gap:12px}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}.g{font-size:13px;line-height:1.1}.g>div{height:4px;margin-top:2px}#map{height:34px}#nums{gap:0 10px;font-size:13px}#nums dd{font-size:22px}#mid button{min-height:36px;padding:0 9px}#head{padding-top:6px}#head b{font-size:24px}#head span{font-size:15px}#toast{top:8px;max-width:min(440px,calc(100% - 300px));padding:6px 12px;font-size:15px;line-height:1.25}#pad{padding-block:4px 6px}#pad button{height:44px}.sheet{align-content:start}#scores{align-content:safe center;padding:10px 16px}#wire{--w:640px;--a:2deg}.sheaf h2{font-size:38px;padding-block:4px 0}#endList{font-size:14px}#endList li{min-height:26px;padding-inline:7px;gap:5px}.body{padding-block:8px 14px}.keys div{padding:4px 0 2px}.opt{padding:4px 0}#wire h2{font-size:36px;padding-block:4px 0}#wire .from p{padding-block:5px 2px}#wire .hs{grid-auto-flow:column;grid-template-rows:repeat(5,auto);grid-auto-columns:minmax(0,1fr);gap:4px 14px;padding-block:8px}#wire .hs li{min-height:27px}#wire footer{padding-block:0}#stamp{width:44px;height:44px;top:4px}#pick .brief,#pick .best,#levels .label>.pts{display:none}}
+.ace{display:none}.duel #bars,.duel #nums,.duel #pad .b{display:none}
+.duel .ace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 18px;align-items:center;--c:var(--ac)}.duel .ace.two{--c:var(--blue);order:3}.ace b{font-size:26px;font-weight:400;line-height:1.1;white-space:nowrap}
+.pips{display:flex;gap:6px;justify-content:flex-end}.pips i{width:17px;height:17px;background:var(--m)}.pips .on{background:color-mix(in srgb,var(--c),var(--p) 18%)}
+.duel #dash{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto minmax(0,1fr)}.duel #mid{order:2}
+.duel #pad{grid-template-columns:repeat(5,minmax(0,1fr))}.duel.rollkey #pad{grid-template-columns:repeat(6,minmax(0,1fr))}
+#duel [data-close]{text-decoration:none}#duel [data-close]:is(:focus-visible,.gamepad :focus){text-decoration:underline;text-decoration-thickness:3px}
+.tall #chart nav:has(#replay:not([hidden])){flex-wrap:wrap}.tall #replay{margin-left:calc(var(--u)*185px)}/* zweite Zeile: zwischen Farnsumpf und Kompassrose */
+#rivals{display:block;width:100%;height:clamp(96px,17vh,160px);border-block:1.5px solid var(--d)}#duel h2{padding-bottom:3px}#duel .body{border-top:0;padding-top:12px}
+.pickrow{margin:0;padding:7px 0;border:0;border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet));display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center}.pickrow legend{float:left;padding:0;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg label{position:relative;display:grid;place-items:center;min-width:44px;min-height:38px;padding:3px 13px;cursor:pointer;background:color-mix(in srgb,var(--p) 88%,#fff);box-shadow:2px 2px 0 rgba(43,42,34,.2)}
+.seg input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}.seg label:has(:checked){background:var(--d);color:#fff6e0}.seg label:has(:focus-visible),.gamepad .seg label:has(:focus){outline:3px solid var(--ac);outline-offset:2px}
+.turn{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;line-height:1.2}.turn button{height:40px;padding:0;border:0;background:color-mix(in srgb,var(--p) 88%,#fff);box-shadow:2px 2px 0 rgba(43,42,34,.2);font-size:21px}
+.turn button:is(:focus-visible,.gamepad :focus){outline:3px solid var(--ac);outline-offset:2px;text-decoration:none}.body .hands{margin:12px 0 0;font-size:16px}
+@media(pointer:coarse){.seg label,.turn button{min-height:44px}}
+@media(max-width:860px){.duel #dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.duel #map{display:none}.duel #mid{grid-row:auto;order:4;justify-content:center}.duel #mid p{grid-auto-flow:column}.duel .ace.two{order:1}}
+@media(max-width:480px){.pickrow{grid-template-columns:86px minmax(0,1fr)}.seg label{padding-inline:10px}.pips i{width:13px;height:13px}.duel .ace{gap:4px 10px}.ace b{font-size:22px}}
 </style>
 </head>
 <body>
 <main id="stage">
   <canvas id="view" width="560" height="280" aria-label="Spielfeld"></canvas>
   <div id="grain" aria-hidden="true"></div>
-  <div id="head"><div><b class="lg" id="lvName"></b><span class="lg" id="lvYear"></span></div><div><b class="lg" id="score">0</b><span class="lg">Punkte</span></div></div>
+  <div id="head"><div><b class="lg" id="lvName"></b><span class="lg" id="lvYear"></span></div><div><b class="lg" id="score">0</b><span class="lg" id="scoreLabel">Punkte</span></div></div>
   <p id="toast" role="status" hidden></p>
   <p id="padHint" role="status" hidden>Controller bereit. Für den Ton einmal klicken oder eine Taste auf der Tastatur drücken.</p>
   <section id="title" class="sheet">
     <div id="chart">
       <canvas id="art" aria-hidden="true"></canvas>
-      <header><h1>Spitting Dromedary</h1><nav aria-label="Menü" class="lg"><button id="showScores" data-open="scores">Bestenliste</button><button data-open="controls">Steuerung</button><button data-open="settings">Einstellungen</button><button id="replay" hidden>Abspann</button></nav></header>
+      <header><h1>Spitting Dromedary</h1><nav aria-label="Menü" class="lg"><button id="openDuel" data-open="duel">Dogfight</button><button id="showScores" data-open="scores">Bestenliste</button><button data-open="controls">Steuerung</button><button data-open="settings">Einstellungen</button><button id="replay" hidden>Abspann</button></nav></header>
       <ol id="levels" aria-label="Level"></ol>
       <canvas id="plane" aria-hidden="true"></canvas>
     </div>
     <div id="pick" aria-live="polite"><h2 id="pickName"></h2><p class="brief" id="pickBrief"></p><p class="best" id="pickBest"></p><button class="lg" id="go"><canvas id="flag" aria-hidden="true"></canvas><span>Losfliegen</span></button></div>
   </section>
+  <section id="duel" class="sheet" aria-labelledby="duelTitle" hidden><div class="sheaf" style="--w:560px"><div class="wire"><div class="form"><h2 id="duelTitle">Dogfight</h2><canvas id="rivals" aria-hidden="true"></canvas><div class="body">
+    <p>Dromedar gegen Lama: gleiches Flugzeug, unbegrenzte Munition, keine Bomben. Wer abstürzt, schenkt dem anderen den Punkt.</p>
+    <fieldset class="pickrow"><legend>Gegner</legend><div class="seg"><label><input type="radio" name="foe" value="bot">Computer</label><label><input type="radio" name="foe" value="two">Zu zweit</label></div></fieldset>
+    <fieldset class="pickrow" id="skillRow"><legend>Stärke</legend><div class="seg"><label><input type="radio" name="skill" value="leicht">Leicht</label><label><input type="radio" name="skill" value="mittel">Mittel</label><label><input type="radio" name="skill" value="schwer">Schwer</label></div></fieldset>
+    <fieldset class="pickrow"><legend>Abschüsse</legend><div class="seg"><label><input type="radio" name="goal" value="3">3</label><label><input type="radio" name="goal" value="5">5</label></div></fieldset>
+    <fieldset class="pickrow"><legend>Zeitalter</legend><div class="turn"><button type="button" id="prevArena" aria-label="Voriges Zeitalter">←</button><span id="arena" aria-live="polite"></span><button type="button" id="nextArena" aria-label="Nächstes Zeitalter">→</button></div></fieldset>
+    <p class="hands" id="soloKeys">Steuerung wie in der Kampagne, das MG feuert mit der Leertaste.</p>
+    <p class="hands" id="pairKeys" hidden><b>Dromedar</b> W A S D, MG Leertaste, Rolle C<br><b>Lama</b> ↑ ← ↓ →, MG Enter, Rolle rechte Umschalttaste, oder ein Controller</p>
+    <button class="act main" id="takeoff" data-first>Losfliegen</button><button class="act" data-close>Zurück zur Karte</button></div></div></div></div></section>
   <section id="controls" class="sheet" aria-label="Steuerung" hidden><div class="sheaf" style="--w:560px"><div class="wire"><div class="form"><h2>Steuerung</h2><dl class="keys">
     <div><dt id="pitch" class="ar">↑ ↓</dt><dd>Nase hoch, runter (halten: Looping)</dd></div>
     <div><dt class="ar">← →</dt><dd>Gas in Flugrichtung, sonst bremsen</dd></div>
@@ -150,7 +175,7 @@ body:not(.playing) #dash{display:none}
     <button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></div></div></div></section>
   <section id="end" class="sheet" aria-labelledby="endTitle" hidden><div class="sheaf" id="endCard"><div class="wire"><div class="form"><h2 id="endTitle" tabindex="-1" data-first></h2><div class="body"><div><p id="endText"></p><div id="endMedals" role="img"></div><table><tbody id="endRows"></tbody></table>
     <form id="nameForm" autocomplete="off"><p><label for="name" id="place"></label></p><div id="nameRow"><input id="name" type="text" placeholder="Dein Name" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="act main">Eintragen</button></div></form>
-    <button class="act main" id="next"></button><button class="act" data-title>Zum Hauptmenü</button></div>
+    <button class="act main" id="next"></button><button class="act" id="rearm" hidden>Dogfight ändern</button><button class="act" data-title>Zum Hauptmenü</button></div>
     <div id="endBoard"><p id="endFrom"></p><ol class="hs" id="endList"></ol></div></div></div></div></div></section>
   <section id="credits" class="sheet" aria-label="Abspann" hidden><canvas id="film" tabindex="-1" data-first role="img" aria-label="Das Dromedar fliegt durch alle zehn Zeitalter zurück und landet auf der Kamelwiese. Geschafft! Danke fürs Mitfliegen. Enter überspringt den Abspann."></canvas><button class="lg" id="skip">Überspringen</button></section>
   <section id="scores" class="sheet" aria-label="Bestenliste" hidden><div id="wire" class="sheaf"><div class="wire"><div class="form">
@@ -161,12 +186,14 @@ body:not(.playing) #dash{display:none}
   </div></div></div></section>
 </main>
 <section id="dash" aria-label="Armaturenbrett">
+  <div class="ace"><b class="lg" id="ace0"></b><div class="pips" id="pips0" role="img"></div><div class="g">Rumpf<div><i id="hull0"></i></div></div><div class="g">Tempo<div><i id="speed0"></i></div></div></div>
   <div id="bars">
     <div class="g">Treibstoff<div><i id="fuel"></i></div></div><div class="g">Rumpf<div><i id="hull"></i></div></div>
     <div class="g">Munition<div><i id="ammo"></i></div></div><div class="g">Tempo<div><i id="speed"></i></div></div>
     <div class="g">Gas<div><i id="thr"></i></div></div><div class="g">Wind: <span id="wind">still</span></div>
   </div>
   <canvas id="map" width="360" height="40" aria-label="Übersichtskarte"></canvas>
+  <div class="ace two"><b class="lg" id="ace1"></b><div class="pips" id="pips1" role="img"></div><div class="g">Rumpf<div><i id="hull1"></i></div></div><div class="g">Tempo<div><i id="speed1"></i></div></div></div>
   <div id="mid">
     <dl id="nums"><div><dt>Bomben</dt><dd id="bombs">10</dd></div><div><dt>Kisten</dt><dd id="lives">3</dd></div><div><dt>Ziele</dt><dd id="left">0</dd></div></dl>
     <p><button id="stop">Pause</button><button id="mute">Ton aus</button></p>
@@ -181,6 +208,8 @@ body:not(.playing) #dash{display:none}
 <script src="js/crew.js"></script>
 <script src="js/chart.js"></script>
 <script src="js/hero.js"></script>
+<script src="js/duel.js"></script>
+<script src="js/duelview.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/music.js"></script>
 <script src="js/songs.js"></script>

@@ -37,6 +37,23 @@ Auf dem Rücken wirken ↑ und ↓ umgekehrt, bis die Maschine sich aufrichtet. 
 | Rolltaste | Sie rollt nur auf Tastendruck; auf dem Rücken lässt sich nicht landen |
 | Rolltaste mit Netz | Sie rollt auf Tastendruck, sonst nach 1,2 Sekunden ohne Höhenruder |
 
+### Dogfight
+
+Im Hauptmenü öffnet „Dogfight“ das Duell Dromedar gegen Lama, allein gegen den Computer (drei Stärken) oder zu zweit an einem Rechner. Die Kulisse ist aus allen zehn Zeitaltern wählbar, auch aus noch gesperrten Leveln.
+
+- Beide fliegen dasselbe Flugzeug mit unbegrenzter Munition. Es gibt keine Bomben, keinen Treibstoffverbrauch und keine Bahn: Jede Bodenberührung ist ein Absturz.
+- Wer zuerst 3 oder 5 Abschüsse hat, gewinnt. Wer abstürzt, schenkt dem anderen den Punkt. Bei einem Zusammenstoß bekommt niemand einen.
+- Nach dem Neustart flackert ein Flugzeug zwei Sekunden lang und kann nicht getroffen werden.
+- „Flugschüler“ verhindert auch hier den Strömungsabriss. Den halben Schaden gibt es nur gegen den Computer.
+
+| Zu zweit | Dromedar | Lama |
+|---|---|---|
+| Nase, Gas | W A S D | Pfeiltasten |
+| Maschinengewehr | Leertaste | Enter |
+| Rolle, wenn eine Rolltaste gewählt ist | C oder R | Rechte Umschalttaste |
+
+Ein einzelner Controller steuert das Lama. Sind es zwei, steuert der erste das Dromedar.
+
 ### Controller
 
 Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spiel weckt ihn der erste Tastendruck.
@@ -90,6 +107,8 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 | `js/version.js` | Versionsnummer des Spiels |
 | `js/levels.js` | Die zehn Level als Daten: Gelände, Wind, Gegner, Flieger, Positionen |
 | `js/world.js` | Simulation und Regeln, ohne DOM; Flugwerte in `PHYS`, Rolle nach dem Looping in `ROLLS`, Bodenfiguren in `TYPES`, Flieger in `FLYERS`, Geschosse in `SHOTS` |
+| `js/duel.js` | Dogfight: zwei Piloten auf der Flugphysik aus `world.js`, Punkte und der Computer als Gegner (Stärken in `SKILLS`), ohne DOM |
+| `js/duelview.js` | Bild zum Dogfight: gemeinsame Kamera, Lama-Flugzeug, Namen, Kopfbild der Auswahl |
 | `js/bot.js` | Autopilot für die Tests |
 | `js/sprites.js` | Figuren als Formenlisten mit Tonwerten statt Farben |
 | `js/render.js` | Darstellung; Druckfarben je Zeitalter in `THEMES`, Figurengröße in `Z`, Bildausschnitt in `VIEW` |
@@ -97,7 +116,7 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 | `js/music.js` | Musik (Web Audio): Instrumente, Notenschrift, Abspielgerät |
 | `js/songs.js` | Menümusik „Karawane“ mit einer Fassung je Menü |
 | `js/zeitreise.js` | Musik zum Abspann: eine Melodie in zehn Besetzungen |
-| `js/hero.js` | Doppeldecker mit Dromedar in groß, für Abspann und Landingpage |
+| `js/hero.js` | Doppeldecker mit Dromedar oder Lama in groß, für Abspann, Landingpage und Dogfight |
 | `js/credits.js` | Abspann „Heimflug“: Zeitplan, Texte, Figuren und Bild |
 | `js/variants.js` | Weitere Menümusik zum Ausprobieren, wird nur auf Wunsch geladen |
 | `js/chart.js` | Levelauswahl als Flugkarte: Kartenbild, Route, Stationen im Quer- und Hochformat, Losfliegen-Banner und Telegrammstempel |
@@ -136,4 +155,4 @@ Kommt ein Level dazu, braucht es in `site/build.js` einen Eintrag in `ERAS`, son
 
 ## Tests
 
-`node --test tests/` prüft Flugverhalten, Regeln, Controller-Belegung, Bestenliste, Wolken, Musikstücke, Abspann und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.
+`node --test tests/` prüft Flugverhalten, Regeln, Dogfight, Controller-Belegung, Bestenliste, Wolken, Musikstücke, Abspann und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.

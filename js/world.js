@@ -157,7 +157,7 @@
         if (d < 1) h[x] -= ph * (1 - d) * (1 - d * 0.35) + 5 * Math.sin(x / 9) * (1 - d);
       }
     }
-    const flats = [{ a: 60, b: 440 }, ...(level.rails || []).map(([a, b]) => ({ a, b }))];
+    const flats = [...(level.runway === false ? [] : [{ a: 60, b: 440 }]), ...(level.rails || []).map(([a, b]) => ({ a, b }))];
     for (const [t, x] of level.items) if (TYPES[t].flat) flats.push({ a: x - TYPES[t].flat / 2, b: x + TYPES[t].flat / 2 });
     for (const { a, b } of flats) {
       const y = h[Math.round((a + b) / 2)], m = 26;
@@ -177,6 +177,7 @@
       this.rolls = ROLLS[opts.roll] || ROLLS.auto;
       this.rand = rng(level.seed * 7919 + (opts.seed || 1));
       this.width = level.width;
+      this.runway = level.runway !== false;   // ohne Bahn gibt es kein Landen, jede Bodenberührung ist ein Absturz
       this.h = buildTerrain(level);
       this.t = 0;
       this.score = 0;
@@ -376,7 +377,7 @@
       p.x = clamp(p.x, 12, this.width - 12);
 
       if (p.y + 7 >= this.ground(p.x)) {
-        const onRunway = p.x > RUNWAY.x0 - 15 && p.x < RUNWAY.x1 + 15;
+        const onRunway = this.runway && p.x > RUNWAY.x0 - 15 && p.x < RUNWAY.x1 + 15;
         if (onRunway && up > 0.6 && Math.abs(Math.sin(p.a)) < PHYS.landSlope && p.v < (this.easy ? 145 : PHYS.landSpeed)) {
           p.ground = true; p.landed = true; p.thr = 0; p.stalled = false; p.a = dx > 0 ? 0 : Math.PI; p.y = this.ground(p.x) - 7;
           this.emit('land', p.x, p.y);
@@ -723,5 +724,5 @@
     medals() { return 1 + (this.lives === 3 ? 1 : 0) + (this.animalsHit === 0 ? 1 : 0); }
   }
 
-  Object.assign(KK, { World, TYPES, FLYERS, PHYS, RUNWAY, DOOR, MAX, WORLD_H: H, rng, clamp, angDiff });
+  Object.assign(KK, { World, TYPES, FLYERS, PHYS, ROLLS, RUNWAY, DOOR, MAX, WORLD_H: H, rng, clamp, angDiff });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
