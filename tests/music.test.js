@@ -80,3 +80,19 @@ test('Musik: der Abspann setzt an der verlangten Stelle ein und zieht nach, wenn
     assert.ok(played.length > 5); assert.ok(onGrid(from - 1), 'nach einem Sprung im Bild neu ausgerichtet');
   } finally { INSTRUMENTS.organ = organ; }
 });
+
+// Fängt alle Instrumente ab und liefert die geplanten Töne: Instrument, Zeit und Ziel des Lautstärkereglers der Spur
+function listen(run) {
+  const notes = [], real = { ...INSTRUMENTS }; for (const inst of Object.keys(real)) INSTRUMENTS[inst] = (x, out, t) => notes.push({ inst, t, gain: out.gain.goal });
+  try { run(notes); } finally { Object.assign(INSTRUMENTS, real); }
+  return notes;
+}
+
+test('Musik: jeder Teil des Abspanns beginnt mit seinem ersten Schlag, auch wenn er erst kurz vorher verlangt wird', () => {
+  const { ctx } = KK.audio = KK.audio || fakeAudio(); ctx.state = 'running';
+  for (const [scene, era, inst] of [['heimflug', 9, 'timp'], ['won', 4, 'cymbal']]) for (const lead of [0.2, 0.1, 0.03]) {
+    KK.music.update(null); ctx.currentTime += 5; const one = ctx.currentTime + lead;
+    const notes = listen(() => { for (let i = 0; i < 20; i++) { KK.music.update(scene, era, { song: 'zeitreise', at: ctx.currentTime - one }); ctx.currentTime += 0.02; } });
+    const first = notes.filter(n => n.inst === inst); assert.equal(first.length, 1, `${scene}, ${lead} s vorher`); assert.ok(Math.abs(first[0].t - one) < 0.01, `${scene}: ${first[0].t - one} s neben der Eins`);
+  }
+});

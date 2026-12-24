@@ -18,9 +18,16 @@ test('Abspann: jedes Zeitalter dauert auf dem Hinweg genau zwei Takte', () => {
 });
 
 test('Abspann: die Musik beginnt nach der Blende und kennt jede Fassung', () => {
-  assert.equal(C.cue(-0.01), null); const order = [];
-  for (const t of steps(0, C.LEN)) { const c = C.cue(t); assert.ok(SONGS.zeitreise.scenes[c.scene], c.scene); assert.ok(c.at >= 0 && c.era >= 0 && c.era <= 9); if (order.at(-1) !== c.scene) order.push(c.scene); }
+  assert.equal(C.cue(-C.LEAD - 0.01), null); const order = [];
+  for (const t of steps(-C.LEAD, C.LEN)) { const c = C.cue(t); assert.ok(SONGS.zeitreise.scenes[c.scene], c.scene); assert.ok(c.at >= -C.LEAD - 1e-9 && c.era >= 0 && c.era <= 9); if (order.at(-1) !== c.scene) order.push(c.scene); }
   assert.deepEqual(order, ['heimflug', 'stille', 'won', 'ausklang']);
+  assert.ok(C.LEAD > 0.1 + 0.06, 'der Vorlauf reicht auch bei den längsten Bildern, 0,1 s in main.js');
+});
+
+test('Abspann: bei wenig Bewegung wartet die Musik die Siegesmelodie ab und beginnt dann mit dem ersten Schlag', () => {
+  const film = Object.assign(Object.create(globalThis.KK.Credits.prototype), { calm: { matches: true }, pal: [], resize() {}, draw() {} });
+  film.start(); let wait = 0; while (!film.cue) { film.tick(0.02); wait += 0.02; assert.ok(wait < 3); }
+  const { scene, at } = film.cue; assert.equal(scene, 'won'); assert.ok(at < 0, 'der Teil wird vor seiner Eins verlangt'); assert.ok(wait - at >= 1.35, `Einsatz nach ${wait - at} s`);
 });
 
 test('Abspann: jedes Zeitalter hat Text und nur Figuren, die es gibt', () => {

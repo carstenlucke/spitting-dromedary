@@ -14,8 +14,10 @@
   const cam = t => t < BRAKE ? 10 - t / ERA : t < BRAKE + 2.4 ? 0.35 - 0.26 * out2(seg(t, BRAKE, BRAKE + 2.4)) : 0.09 + 4.41 * ease(seg(t, BACK, DOWN));
   const out2 = x => 1 - (1 - x) ** 2;
   const era = t => clamp(Math.floor(cam(t)), 0, 9);
-  // Fassung der Musik, Zeitalter und Stelle im Teil; null vor dem ersten Takt
-  const cue = t => t < 0 ? null : t < HOME ? { scene: t < HOME - 1 ? 'heimflug' : 'stille', era: era(t), at: t } : { scene: t < LEN - 3 ? 'won' : 'ausklang', era: 4, at: t - HOME };
+  // Fassung der Musik, Zeitalter und Stelle im Teil; null vor dem ersten Takt.
+  // Jeder Teil wird LEAD Sekunden vor seiner Eins verlangt, at ist dann noch negativ. Sonst käme der erste Schlag zu spät
+  const LEAD = 0.2;
+  const cue = t => t < -LEAD ? null : t < HOME - LEAD ? { scene: t < HOME - 1 ? 'heimflug' : 'stille', era: era(t), at: t } : { scene: t < LEN - 3 ? 'won' : 'ausklang', era: 4, at: t - HOME };
 
   const LINES = [
     ['Zu weit!', '68 Millionen Jahre zu weit. Bitte wenden.'], ['Stunts', 'Die Flügelmänner, alle ohne Netz'], ['Feuerwerk', 'Der Lindwurm'], ['Dampfeffekte', 'Zwei überkochende Panzerloks'],
@@ -45,11 +47,11 @@
   class Credits {
     constructor(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.t = LEN; this.bmp = new Map(); this.calm = matchMedia('(prefers-reduced-motion: reduce)'); }
     get done() { return this.t >= LEN; }
-    // Wer wenig Bewegung wünscht, sieht nur das Schlussbild
-    start() { this.pal = this.pal || LEVELS.map(l => KK.palette(KK.THEMES[l.scenery])); this.still = this.calm.matches; this.t = this.still ? HOME : -INTRO; this.resize(); this.draw(); }
+    // Wer wenig Bewegung wünscht, sieht nur das Schlussbild. Auch dort wartet die Musik, bis die Siegesmelodie aus audio.js verklungen ist
+    start() { this.pal = this.pal || LEVELS.map(l => KK.palette(KK.THEMES[l.scenery])); this.still = this.calm.matches; this.t = this.still ? HOME - INTRO : -INTRO; this.resize(); this.draw(); }
     stop() { this.t = LEN; this.bmp.clear(); this.cv.width = this.cv.height = 1; }
     tick(dt) { this.t = Math.min(LEN, this.t + dt); this.draw(); }
-    get cue() { return this.done ? null : cue(this.t); }
+    get cue() { return this.done || this.still && this.t < HOME - LEAD ? null : cue(this.t); }
 
     // Virtuelle Einheiten: 540 hoch, mindestens 430 breit
     resize() {
@@ -151,5 +153,5 @@
       g.restore();
     }
   }
-  Object.assign(KK, { Credits, credits: { LEN, INTRO, ERA, TURN, HOME, cam, era, cue, LINES, CAST, AIR } });
+  Object.assign(KK, { Credits, credits: { LEN, INTRO, LEAD, ERA, TURN, HOME, cam, era, cue, LINES, CAST, AIR } });
 })(typeof window === 'undefined' ? globalThis : window);

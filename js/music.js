@@ -117,8 +117,8 @@
       const trim = sc.trim ? sc.trim[era] || sc.trim[0] : 1;   // gemessener Lautheitsabgleich, je Zeitalter oder einer für alle
       this.out.gain.cancelScheduledValues(when); this.out.gain.setTargetAtTime((sc.vol || 1) * trim, when, quick ? 0.03 : 0.15);
     }
-    // so tun, als liefe der Teil schon „at“ Sekunden; der nächste Schritt liegt knapp in der Zukunft
-    seek(at, now) { this.step = Math.ceil((at + 0.06) / this.tick); this.t0 = now - at; }
+    // so tun, als liefe der Teil schon „at“ Sekunden; der nächste Schritt liegt knapp in der Zukunft. Negativ: Er beginnt erst noch, und zwar mit dem ersten Schlag
+    seek(at, now) { this.step = at < 0 ? 0 : Math.ceil((at + 0.06) / this.tick); this.t0 = now - at; }
     pump(until) {
       const x = this.P.ctx;
       for (;;) {
@@ -151,7 +151,7 @@
     }
     // Jedes Deck hat einen eigenen Weg in den Hall, damit er beim Wechsel mit verschwindet
     verb(deck) { if (!deck.send) { deck.send = this.ctx.createGain(); deck.send.gain.value = 1; deck.send.connect(this.room); } return deck.send; }
-    // at: Stelle im Teil in Sekunden, an der die Musik gerade sein soll; null: sie läuft frei
+    // at: Stelle im Teil in Sekunden, an der die Musik gerade sein soll, vor dem Einsatz negativ; null: sie läuft frei
     play(song, scene, era = 0, wait = 0, at = null) {
       const sc = song.scenes[scene], now = this.ctx.currentTime;
       if (this.quiet) { this.quiet = false; this.fadeGate(1, now); }
