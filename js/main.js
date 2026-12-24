@@ -27,7 +27,8 @@
     const f = id && $(id).querySelector('[data-first]:not([disabled])'); if (f) f.focus({ preventScroll: true });
   }
   // Welche Fassung der Musik zum offenen Fenster gehört; im Flug keine. Am Ende heißt die Phase der Welt won oder lost.
-  const tune = () => save.mute || !save.music ? null : view === 'title' ? 'map' : view === 'end' ? world.phase : view;
+  // Ohne Fokus ist Ruhe, auch wenn das Spiel neben einem anderen Fenster sichtbar bleibt.
+  const tune = () => save.mute || !save.music || !document.hasFocus() ? null : view === 'title' ? 'map' : view === 'end' ? world.phase : view;
   const era = () => mode !== 'title' ? cur : view === 'scores' ? shownBoard : chart.sel;
   const trial = new URLSearchParams(location.search).get('musik');   // weitere Stücke zum Ausprobieren, siehe variants.js
   if (trial === 'zeitreise' || trial === 'flugwetter') { const s = document.createElement('script'); s.src = 'js/variants.js'; document.head.append(s); music.song = trial; }
