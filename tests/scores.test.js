@@ -1,8 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-require('../js/scores.js');
-const { addScore, adoptProgress, cleanName, SCORE_SIZE, NAME_MAX } = globalThis.KK;
+require('../js/levels.js'); require('../js/world.js'); require('../js/scores.js');
+const { addScore, outcome, adoptProgress, cleanName, SCORE_SIZE, NAME_MAX, World, LEVELS } = globalThis.KK;
 
 test('Bestenliste: sortiert absteigend und nennt den Platz', () => {
   const l = [];
@@ -94,4 +94,16 @@ test('Zwei Tabs: verdrängte Einträge kommen nicht zurück', () => {
   const list = Array.from({ length: SCORE_SIZE }, (_, i) => ({ n: 'x', p: 1000 - i, id: 'n' + i }));
   adoptProgress(mine, { scores: { 0: list } });
   assert.deepEqual(mine.scores[0].map(o => o.id), list.map(o => o.id));
+});
+
+test('Abrechnung: Zuschläge für gerettete Maschinen und verschonte Tiere', () => {
+  const w = { score: 1200, lives: 2, animalsHit: 0, medals: () => 2 };
+  assert.deepEqual(outcome(w), { score: 1200, lives: 2, animalsHit: 0, medals: 2, total: 2700 });
+  assert.equal(outcome({ ...w, animalsHit: 1 }).total, 2200);
+});
+
+test('Abrechnung: was nach der letzten Landung geschieht, ändert das Ergebnis nicht', () => {
+  const w = new World(LEVELS[0]); w.score = 200; const r = outcome(w), before = { ...r };
+  w.score = 0; w.animalsHit = 1; w.lives = 1;
+  assert.deepEqual(r, before); assert.deepEqual([r.total, r.medals], [2200, 3]); assert.equal(outcome(w).medals, 1);
 });

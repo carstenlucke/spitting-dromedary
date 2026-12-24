@@ -1,7 +1,7 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Gamepads, addScore, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Gamepads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
   const R = new Renderer($('view')), keys = {}, gamepad = new Gamepads(), HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher geht es auch */ } } };
@@ -13,7 +13,7 @@
     adoptProgress(save, store.get(), renamed); fn(); if (store.set(save)) renamed.clear();
     if (mode === 'end' && !$('endBoard').hidden) ranking();         // das Zusammenführen kann die angezeigte Liste geändert haben
   };
-  let world, mode = 'title', view = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, shownBoard = 0, byPad = false, padWait = 0, padLabels = null;
+  let world, mode = 'title', view = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, result = null, shownBoard = 0, byPad = false, padWait = 0, padLabels = null;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', KeyC: 'roll', KeyR: 'roll', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb', c: 'roll', r: 'roll' };
   const keyOf = e => KEYS[e.code] || KEYS[e.key] || KEYS[(e.key || '').toLowerCase()];
@@ -53,16 +53,26 @@
     show('title'); chart.show(save, sel);
   }
   function start(i) {
-    cur = sel = i; world = new World(LEVELS[i], { easy: save.easy, roll: save.roll, seed: Date.now() % 1e6 }); gamepad.rollKey = world.rolls.key; R.load(world); inks(LEVELS[i].scenery); mode = 'play'; show(null); clearKeys();
+    cur = sel = i; entry = result = null; world = new World(LEVELS[i], { easy: save.easy, roll: save.roll, seed: Date.now() % 1e6 }); gamepad.rollKey = world.rolls.key; R.load(world); inks(LEVELS[i].scenery); mode = 'play'; show(null); clearKeys();
     $('lvName').textContent = LEVELS[i].name; $('lvYear').textContent = `Level ${i + 1}, ${LEVELS[i].year}`;
     document.body.classList.add('playing'); toast(LEVELS[i].brief, 7);
-    tips = i === 0 ? [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Lass ↑ gedrückt, dann fliegst du einen Looping. Bomben wirfst du mit {bomb}, das MG feuert mit {fire}.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort wird alles aufgefüllt.', w => w.p.bombs < 4 || w.p.fuel < 45]] : [];
+    tips = i === 0 ? [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Lass ↑ gedrückt, dann fliegst du einen Looping. Bomben wirfst du mit {bomb}, das MG feuert mit {fire}.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort lädt und tankt die Crew.', w => w.p.bombs < 4 || w.p.fuel < 45], ['Die Crew macht alles voll. Mit Gas kannst du jederzeit früher starten.', w => w.crew.busy && w.phase === 'fight']] : [];
     if (document.activeElement) document.activeElement.blur();
   }
   function pause(on, text = 'Der Motor läuft im Leerlauf.') { if (on && mode === 'play') { mode = 'pause'; $('pauseText').textContent = text; audio.motor(false); show('pause'); } else if (!on && mode === 'pause') { mode = 'play'; clearKeys(); show(null); } }
+  // Mit der letzten Landung steht der Sieg fest und wird gleich gespeichert, damit er auch zählt, wenn jemand während des Jubels geht.
+  // Das Ergebnis steht sofort in der Liste, der Name lässt sich am Ende noch ändern.
+  function settle() {
+    result = outcome(world); entry = { n: save.name, p: result.total, e: world.easy ? 1 : 0, id: `${Date.now()}-${Math.random()}` };
+    sel = Math.min(cur + 1, LAST);
+    change(() => {
+      save.open = Math.min(LEVELS.length, Math.max(save.open, cur + 2)); save.best[cur] = Math.max(save.best[cur] || 0, result.total); save.medals[cur] = Math.max(save.medals[cur] || 0, result.medals);
+      addScore(scoresOf(cur), entry);
+    });
+  }
   function finish(won) {
-    mode = 'end'; audio.motor(false); const w = world, m = w.medals();
-    const total = w.score + (won ? w.lives * 500 + (w.animalsHit ? 0 : 500) : 0);
+    if (won && !result) settle();
+    mode = 'end'; audio.motor(false); const w = result || world, m = w.medals, total = w.total;
     const lastLevel = cur === LAST;
     $('endTitle').textContent = !won ? 'Alle Kisten zerlegt' : lastLevel ? 'Das letzte Tor ist zu' : 'Sauber gelandet';
     $('endText').textContent = !won ? 'Der Mechaniker nagelt schon die nächste zusammen. Versuch es noch einmal.' : lastLevel ? 'Der Chronosaurier rostet friedlich vor sich hin, und die Zeit läuft wieder geradeaus.' : 'Alle Ziele zerstört und heil zu Hause.';
@@ -71,15 +81,6 @@
     $('endMedals').innerHTML = won ? [0, 1, 2].map(i => `<i class="${i < m ? 'on' : ''}"></i>`).join('') : ''; $('endMedals').setAttribute('aria-label', won ? `${m} von 3 Schrauben` : '');
     $('next').textContent = !won ? 'Noch einmal' : lastLevel ? 'Zum Hauptmenü' : 'Nächster Einsatz';
     $('next').onclick = () => !won ? start(cur) : lastLevel ? title() : start(cur + 1);
-    // Das Ergebnis steht sofort in der Liste, der Name lässt sich danach noch ändern
-    entry = won ? { n: save.name, p: total, e: w.easy ? 1 : 0, id: `${Date.now()}-${Math.random()}` } : null;
-    if (won) {
-      sel = Math.min(cur + 1, LAST);
-      change(() => {
-        save.open = Math.min(LEVELS.length, Math.max(save.open, cur + 2)); save.best[cur] = Math.max(save.best[cur] || 0, total); save.medals[cur] = Math.max(save.medals[cur] || 0, m);
-        addScore(scoresOf(cur), entry);
-      });
-    }
     $('endCard').classList.toggle('wide', won); $('endBoard').hidden = !won;
     const place = won ? ranking() : 0; $('nameForm').hidden = !place; $('name').value = save.name;
     if (won) $('endFrom').textContent = `Ort: ${LEVELS[cur].name}`;
@@ -234,7 +235,7 @@
   function hud() {
     const p = world.p;
     bar('fuel', p.fuel / MAX.fuel, p.fuelWarned || p.fuel < world.lowFuel); bar('hull', p.hull / MAX.hull); bar('ammo', p.ammo / MAX.ammo); bar('speed', Math.min(1, p.v / 180)); bar('thr', p.thr);
-    set('bombs', String(Math.floor(p.bombs))); set('lives', String(Math.max(0, world.lives))); set('score', world.score.toLocaleString('de-DE')); set('left', String(world.targetsLeft));
+    set('bombs', String(Math.floor(p.bombs))); set('lives', String(Math.max(0, world.lives))); set('score', (result || world).score.toLocaleString('de-DE')); set('left', String(world.targetsLeft));
     set('wind', Math.abs(world.wind) < 4 ? 'still' : (world.wind > 0 ? '→ ' : '← ') + Math.round(Math.abs(world.wind))); R.map($('map'));
   }
   const SAY = { stall: ['Strömungsabriss! Nase runter und Gas geben.', 2.5], edge: ['Gewitterfront, hier geht es nicht weiter.', 2], allclear: ['Alle Ziele zerstört. Flieg nach Hause und lande!', 6], again: ['Das zählt nicht als Landung. Starte noch einmal und lande heil!', 6], lowfuel: ['Der Treibstoff wird knapp. Flieg zurück und lande zum Auftanken!', 5], boil: ['Der kocht über. Weg da!', 2], down: ['Getroffen, die Kiste geht runter!', 2], animal: ['Das war ein friedliches Tier. Minus 200 Punkte.', 2.5], bossdown: ['Der Chronosaurier zerfällt!', 4], shieldnote: ['Der Schild hält alles ab. Triff zuerst den Schirmturm!', 4], swarmdown: ['Rechenzentrum aus, der ganze Schwarm stürzt ab!', 3] };
@@ -256,11 +257,13 @@
         if (toastT > 0 && (toastT -= 1 / 60) <= 0) $('toast').hidden = true;
         if (!world.p.fuelWarned || world.p.falling || world.p.dead) fuelT = 0;
         if (fuelT > 0) { if (toastT <= 0) toast(...SAY.lowfuel); if ($('toast').textContent === SAY.lowfuel[0]) fuelT -= 1 / 60; }
-        if (toastT <= 0 && tips.length && tips[0][1](world)) toast(tip(tips.shift()[0]), HINT); else if (tips.length > 2 && !world.p.ground) tips.shift();
+        if (toastT <= 0 && tips.length && tips[0][1](world)) toast(tip(tips.shift()[0]), HINT); else if (tips.length > 3 && !world.p.ground) tips.shift();
+        if (world.phase === 'cheer' && !result) settle();
         if (world.phase === 'won' || world.phase === 'lost') { finish(world.phase === 'won'); break; }
       }
       if (mode === 'play') audio.motor(!world.p.dead, world.p.thr, world.p.v);
     }
+    else if (mode === 'end' && world.phase === 'won') { world.t += dt; R.tick(dt); }   // hinter der Abrechnung jubelt die Crew weiter
     R.draw(); hud();
   }
   new ResizeObserver(() => { R.resize(); if (mode === 'title') chart.resize(); }).observe($('stage'));

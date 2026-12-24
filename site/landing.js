@@ -65,7 +65,7 @@
     score() { const s = this.w.score.toLocaleString('de-DE'); if (s !== this.last) this.out.textContent = this.last = s; }
     run(dt) {
       this.acc += dt;
-      while (this.acc >= DT) { this.acc -= DT; const over = this.w.phase === 'won' || this.w.phase === 'lost'; if (over && (this.rest -= DT) <= 0) { this.begin(); break; } if (over) this.R.tick(DT); else this.step(); }
+      while (this.acc >= DT) { this.acc -= DT; const over = this.w.phase === 'won' || this.w.phase === 'lost'; if (over && (this.rest -= DT) <= 0) { this.begin(); break; } if (over) { this.w.t += DT; this.R.tick(DT); } else this.step(); }
       this.R.draw(); this.score();
     }
   }

@@ -122,7 +122,7 @@ test('Vulkan wirft nur Brocken, wenn das Flugzeug in der Nähe ist', () => {
 
 test('Sieg erst nach der Landung', () => {
   const w = bare(); w.damageEnt(w.ents[0], 99); airborne(w, 1000, 200); run(w, 0.1); assert.equal(w.phase, 'return');
-  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 5); assert.equal(w.phase, 'won');
+  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 7); assert.equal(w.phase, 'won');
 });
 
 test('Absturz nach dem letzten Ziel ist kein Sieg, erst Start und Landung zählen', () => {
@@ -131,7 +131,7 @@ test('Absturz nach dem letzten Ziel ist kein Sieg, erst Start und Landung zähle
   for (let i = 0; i < 240; i++) { w.step(DT, {}); hints += w.events.filter(e => e.t === 'again').length; w.events.length = 0; }
   assert.deepEqual([w.phase, w.lives, w.p.ground, hints], ['return', 2, true, 1]);
   run(w, 3, { right: true }); assert.equal(w.p.ground, false); assert.equal(w.phase, 'return');
-  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 5); assert.equal(w.phase, 'won');
+  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 7); assert.equal(w.phase, 'won');
   const l = bare(); l.damageEnt(l.ents[0], 99); l.lives = 1; crash(l); run(l, 4); assert.equal(l.phase, 'lost');
 });
 
@@ -141,7 +141,7 @@ test('Letztes Ziel explodiert erst nach dem Neustart am Boden: Hinweis auf den n
   for (let i = 0; i < 300; i++) { w.step(DT, {}); seen.push(...w.events.filter(e => e.t === 'allclear' || e.t === 'again').map(e => [e.t, e.parked])); w.events.length = 0; }
   assert.deepEqual(seen, [['allclear', true]]); assert.deepEqual([w.phase, w.p.ground], ['return', true]);
   run(w, 3, { right: true }); assert.equal(w.p.ground, false); assert.equal(w.phase, 'return');
-  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 5); assert.equal(w.phase, 'won');
+  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 7); assert.equal(w.phase, 'won');
   const air = bare(); air.damageEnt(air.ents[0], 99); airborne(air); air.step(DT, {});
   assert.deepEqual(air.events.filter(e => e.t === 'allclear').map(e => e.parked), [false]);
 });
@@ -194,8 +194,45 @@ test('Treibstoffwarnung kommt früh genug für den Heimflug mit Vollgas', () => 
 test('Treibstoffwarnung: nach dem Auftanken und nach einem Absturz wieder scharf', () => {
   const w = bare(), low = () => { airborne(w, 600, 200); w.p.fuel = 24; let n = 0; for (let i = 0; i < 60; i++) { w.step(DT, {}); n += w.events.filter(e => e.t === 'lowfuel').length; w.events.length = 0; } return n; };
   assert.deepEqual([low(), low()], [1, 0]);
-  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 6); assert.equal(w.p.fuel, MAX.fuel); assert.equal(low(), 1);
+  airborne(w, 300, w.ground(300) - 12); Object.assign(w.p, { v: 70, thr: 0, a: 0.1 }); run(w, 8); assert.equal(w.p.fuel, MAX.fuel); assert.equal(low(), 1);
   w.crash(); run(w, 3); assert.equal(low(), 1);
+});
+
+const parked = (over = {}, x = 300, a = 0) => { const w = bare(); Object.assign(w.p, { x, y: w.ground(x) - 7, a, flip: a ? -1 : 1, v: 0, thr: 0, ground: true, landed: true }, over); return w; };
+const until = (w, ok, sec = 20, inp = {}) => { for (let i = 0; i < sec * 60; i++) { if (ok()) return i / 60; run(w, 1 / 60, inp); } return Infinity; };
+const crewOut = w => w.crew.men.filter(m => m.st !== 'in').map(m => m.role);
+
+test('Bodencrew: lädt erst, wenn sie am Flugzeug steht, und geht danach zurück ins Häuschen', () => {
+  for (const x of [80, 100, 250, 420]) for (const a of [0, Math.PI]) {
+    const w = parked({ fuel: 10, ammo: 0, bombs: 0, hull: 20 }, x, a), at = `x ${x}, Winkel ${a}`;
+    run(w, 0.4); assert.deepEqual([w.p.fuel, w.p.ammo, w.p.bombs, w.p.hull], [10, 0, 0, 20], at);
+    const t = until(w, () => w.p.fuel === MAX.fuel && w.p.ammo === MAX.ammo && w.p.bombs === MAX.bombs && w.p.hull === MAX.hull);
+    assert.ok(t < 7, `${at}: ${t} s`); assert.ok(w.crew.busy, at);
+    assert.ok(until(w, () => !crewOut(w).length) < 7, at); assert.equal(w.crew.busy, false, at);
+  }
+});
+
+test('Bodencrew: es kommt nur, wer gebraucht wird', () => {
+  const w = parked(); run(w, 2); assert.deepEqual(crewOut(w), []); assert.equal(w.crew.busy, false);
+  const roll = parked({ fuel: MAX.fuel - 0.5 }); run(roll, 2); assert.deepEqual(crewOut(roll), []);
+  const b = parked({ bombs: 3 }); run(b, 1); assert.deepEqual(crewOut(b), ['bomb']);
+});
+
+test('Bodencrew: wer vorher losfliegt, behält was schon an Bord ist', () => {
+  const w = parked({ fuel: 10, ammo: 0, bombs: 0, hull: 20 }, 200); until(w, () => w.p.bombs >= 4.5);
+  run(w, 0.4, { right: true }); const { ammo, bombs } = w.p;
+  assert.ok(bombs >= 4 && bombs < MAX.bombs && ammo > 0 && ammo < MAX.ammo && Number.isInteger(bombs) && Number.isInteger(ammo));
+  assert.equal(w.crew.busy, false); assert.ok(w.crew.men.some(m => m.panic));
+  run(w, 2.5, { right: true, up: false }); assert.equal(w.p.ground, false); assert.deepEqual([w.p.bombs, w.p.ammo], [bombs, ammo]);
+  run(w, 5); assert.deepEqual(crewOut(w), []);
+});
+
+test('Letzte Landung: die Crew jubelt, erst dann ist das Level gewonnen', () => {
+  for (const x of [90, 400]) {
+    const w = parked({ hull: 20 }, x); w.damageEnt(w.ents[0], 99); w.phase = 'return'; run(w, 0.1); assert.equal(w.phase, 'cheer');
+    run(w, 1.5, { right: true, up: true }); assert.deepEqual([w.phase, w.p.v, w.p.ground], ['cheer', 0, true]);     // die Steuerung ruht
+    const t = until(w, () => w.phase === 'won'); assert.ok(t < 4, `${t} s`); assert.ok(w.crew.men.every(m => m.st === 'work')); assert.equal(w.p.hull, 20);
+  }
 });
 
 for (const [i, l] of LEVELS.entries()) test(`Level ${i + 1} „${l.name}“ ist durchspielbar (Autopilot, Flugschüler)`, () => {

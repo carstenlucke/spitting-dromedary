@@ -13,6 +13,12 @@
   // (1,1 je Sekunde bei Tempo 130) plus Reserve fürs Wenden und eine späte Reaktion
   const LOW_FUEL = 25, FUEL_PER_X = 1.1 / 130, FUEL_RESERVE = 12;
 
+  // Bodencrew: Rolle, Anzeige, Rate je Sekunde und Standplatz vor (+) oder hinter (-) der Flugzeugmitte
+  const CREW = [['bomb', 'bombs', 4, 9], ['mg', 'ammo', 100, 15.5], ['fuel', 'fuel', 42, -11], ['hull', 'hull', 34, -21]];
+  const DOOR = 74, DOOR_T = 0.28;      // Tor des Häuschens und Dauer des Schritts hinaus oder hinein
+  const CREW_V = 62, CREW_RUN = 2.6;   // Lauftempo; für weite Wege schneller, damit keiner länger als CREW_RUN Sekunden läuft
+  const CHEER_V = 90, CHEER_RUN = 1.7, CHEER_T = 2;
+
   const PHYS = {
     thrust: 90, drag: 90 / (130 * 130), gravity: 75, turn: 2.7,
     stall: 40, recover: 60, liftoff: 58, landSpeed: 118, landSlope: 0.55
@@ -176,7 +182,7 @@
       this.score = 0;
       this.lives = 3;
       this.animalsHit = 0;
-      this.phase = 'fight';            // fight → return → won, oder lost
+      this.phase = 'fight';            // fight → return → cheer (Jubel nach der letzten Landung) → won, oder lost
       this.events = [];                // wird pro Bild von Ton und Grafik abgeholt
       this.shots = []; this.bombs = []; this.rockets = []; this.crows = []; this.flocks = []; this.ruins = []; this.rocks = []; this.born = [];
       this.wind = 0;
@@ -185,6 +191,7 @@
       this.ents = level.items.map(([type, x], i) => this.makeEnt(type, x, i));
       for (let i = 0; i < (level.flocks || 0); i++) this.addFlock(900 + i * 900 + this.rand() * 300);
       this.hasLights = this.ents.some(e => e.kind === 'light');   // gilt auch noch, wenn alle Lampen zerstört sind
+      this.crew = { men: CREW.map(([role, key, rate, off]) => ({ role, key, rate, off, st: 'in', x: DOOR, d: 0, dir: 1, f: 1, load: 0, t: 0, v: CREW_V, panic: false })), busy: false, still: 0, gate: 0, hold: 0, t: 0 };
       this.p = {};
       this.resetPlayer();
     }
@@ -224,7 +231,8 @@
       const W = this.level.wind;
       this.wind = W ? W * (0.55 * Math.sin(this.t * 0.31) + 0.45 * Math.sin(this.t * 0.83 + 1)) : 0;
       this.p.spotted = Math.max(0, this.p.spotted - dt);
-      this.stepPlayer(dt, inp);
+      this.stepPlayer(dt, this.phase === 'cheer' ? {} : inp);
+      this.stepCrew(dt);
       for (const e of this.ents) this.stepEnt(e, dt);
       this.stepCrows(dt);
       this.stepShots(dt);
@@ -295,21 +303,52 @@
       if (p.x < RUNWAY.x0 - 20 || p.x > RUNWAY.x1 + 20) { p.x = clamp(p.x, RUNWAY.x0 - 20, RUNWAY.x1 + 20); if (p.v < PHYS.liftoff) p.v = 0; }
       p.y = this.ground(p.x) - 7;
       if ((inp.up && p.v > PHYS.liftoff) || p.v > 98) { p.ground = false; p.a += -p.flip * 0.12; p.y -= 2; this.emit('takeoff', p.x, p.y); return; }
-      if (p.v < 6) {                                         // Service an der Basis
-        const k = dt * (this.easy ? 1.6 : 1);
-        const before = p.fuel + p.hull + p.ammo + p.bombs;
-        p.fuel = Math.min(MAX.fuel, p.fuel + 42 * k); p.hull = Math.min(MAX.hull, p.hull + 34 * k);
-        p.ammo = Math.min(MAX.ammo, p.ammo + 100 * k); p.bombs = Math.min(MAX.bombs, p.bombs + 4 * k);
-        if (p.fuel >= this.lowFuel) p.fuelWarned = false;
-        p.service = p.fuel + p.hull + p.ammo + p.bombs > before + 0.01;
-        if (!p.service) { p.bombs = Math.floor(p.bombs); p.ammo = Math.floor(p.ammo); }
-        if (this.phase === 'return' && p.landed) { this.phase = 'won'; this.emit('won', p.x, p.y); }
-      } else { p.service = false; p.bombs = Math.floor(p.bombs); p.ammo = Math.floor(p.ammo); }
+      if (p.v < 6 && this.phase === 'return' && p.landed) { this.phase = 'cheer'; p.thr = 0; this.crew.t = 0; this.emit('cheer', p.x, p.y); }
+    }
+
+    /* ---------- Bodencrew ---------- */
+    // in: im Häuschen, out: tritt aus dem Tor, run: läuft zum Flugzeug, work: arbeitet dort, home: läuft zurück, enter: geht hinein
+    stepCrew(dt) {
+      const p = this.p, c = this.crew, cheer = this.phase === 'cheer', f = Math.cos(p.a) >= 0 ? 1 : -1;
+      const still = !p.dead && p.ground && p.v < 6;
+      c.still = still ? c.still + dt : 0; c.gate -= dt; c.hold = still ? c.hold - dt : 0;
+      for (const m of c.men) {
+        const lack = MAX[m.key] - p[m.key], back = m.st === 'in' || m.st === 'home' || m.st === 'enter';
+        // Für den Schluck Sprit, den ein kurzes Rollen kostet, kommt niemand heraus
+        const want = cheer || (c.still > 0.15 && lack > (back && m.key === 'fuel' ? 1 : 0));
+        const door = DOOR + (m.role === 'bomb' && !cheer ? m.f * 4.2 : 0), goal = p.x + f * m.off * (cheer ? 1.25 : 1);
+        const walk = (to, speed) => { const d = to - m.x, s = speed * dt; if (Math.abs(d) <= s) { m.x = to; return true; } m.dir = d > 0 ? 1 : -1; m.x += m.dir * s; return false; };
+        if (want || still) m.load = lack / MAX[m.key];
+        if (want) { m.f = f; m.panic = false; m.v = cheer ? Math.max(CHEER_V, Math.abs(goal - door) / CHEER_RUN) : Math.max(CREW_V, Math.abs(goal - door) / CREW_RUN); if (!cheer) c.hold = 0.5; }
+        else if (!still && lack > 0 && (m.st === 'run' || m.st === 'work')) m.panic = true;       // Flugzeug rollt an, bevor alles an Bord ist
+        m.t += dt;
+        switch (m.st) {
+          case 'in': if (want && c.gate <= 0) { c.gate = cheer ? 0.15 : 0.25; m.st = 'out'; m.d = 0; m.dir = 1; m.x = DOOR + (m.role === 'bomb' && !cheer ? f * 4.2 : 0); } break;
+          case 'out': m.d += dt / DOOR_T; if (!want) m.st = 'enter'; else if (m.d >= 1) { m.d = 1; m.st = 'run'; } break;
+          case 'run': if (!want) m.st = 'home'; else if (walk(goal, m.v)) { m.st = 'work'; m.t = 0; m.dir = goal > p.x ? -1 : 1; } break;
+          case 'work':
+            if (!want) m.st = 'home'; else if (Math.abs(goal - m.x) > 2) m.st = 'run'; else if (!cheer) this.serve(m, dt);
+            break;
+          case 'home': if (want) m.st = 'run'; else if (walk(door, m.v * (m.panic ? 1.4 : 0.9))) m.st = 'enter'; break;
+          case 'enter': m.d -= dt / DOOR_T; if (want) m.st = 'out'; else if (m.d <= 0) { m.d = 0; m.st = 'in'; m.panic = false; } break;
+        }
+      }
+      // Halb geladene Bomben und Patronen zählen nicht
+      for (const m of c.men) if (m.st !== 'work' && (m.key === 'bombs' || m.key === 'ammo')) p[m.key] = Math.floor(p[m.key]);
+      c.busy = cheer || c.hold > 0;                          // solange lohnt sich der Blick aus der Nähe
+      if (cheer) { c.t = c.men.every(m => m.st === 'work') ? c.t + dt : 0; if (c.t > CHEER_T) { this.phase = 'won'; this.emit('won', p.x, p.y); } }
+    }
+
+    serve(m, dt) {
+      const p = this.p, was = p[m.key];
+      p[m.key] = Math.min(MAX[m.key], was + m.rate * dt * (this.easy ? 1.6 : 1));
+      if (m.key === 'fuel' && p.fuel >= this.lowFuel) p.fuelWarned = false;
+      if (m.key === 'bombs' && Math.floor(p.bombs) > Math.floor(was)) this.emit('load', p.x, p.y);
+      if (m.key === 'hull' && Math.floor(m.t / 0.285) > Math.floor((m.t - dt) / 0.285)) this.emit('spark', m.x + m.dir * 5, p.y - 1);
     }
 
     flyPlayer(dt, inp) {
       const p = this.p;
-      p.service = false;
       if (p.v < PHYS.stall && !this.easy && !p.stalled) { p.stalled = true; this.emit('stall', p.x, p.y); }
       if (p.v > PHYS.recover) p.stalled = false;
       if (this.rolls.key && inp.roll && !p.rollHeld) p.flip = -p.flip;     // einmal je Tastendruck
@@ -684,5 +723,5 @@
     medals() { return 1 + (this.lives === 3 ? 1 : 0) + (this.animalsHit === 0 ? 1 : 0); }
   }
 
-  Object.assign(KK, { World, TYPES, FLYERS, PHYS, RUNWAY, MAX, WORLD_H: H, rng, clamp, angDiff });
+  Object.assign(KK, { World, TYPES, FLYERS, PHYS, RUNWAY, DOOR, MAX, WORLD_H: H, rng, clamp, angDiff });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
