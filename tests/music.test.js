@@ -4,13 +4,15 @@ const assert = require('node:assert/strict');
 const KK = globalThis.KK = globalThis.KK || {};
 require('../js/music.js');
 require('../js/songs.js');
-const own = Object.keys(KK.SONGS), early = Object.values(KK.SONGS.karawane.parts).flatMap(p => Object.values(p.tracks)).filter(t => !KK.Music.INSTRUMENTS[t.inst]);
+const menu = Object.keys(KK.SONGS);
+require('../js/zeitreise.js');
+const own = Object.keys(KK.SONGS), early = Object.values(KK.SONGS).flatMap(s => Object.values(s.parts)).flatMap(p => Object.values(p.tracks)).filter(t => !KK.Music.INSTRUMENTS[t.inst]);
 require('../js/variants.js');
 const { line, comp, beat, INSTRUMENTS, BAR } = KK.Music;
 const SCENES = ['map', 'scores', 'controls', 'settings', 'pause', 'won', 'lost'];
 
-test('Musik: das Stück des Spiels kommt ohne die Varianten aus', () => {
-  assert.deepEqual(own, ['karawane']); assert.equal(KK.music.song, 'karawane'); assert.deepEqual(early, []);
+test('Musik: die Stücke des Spiels kommen ohne die Varianten aus', () => {
+  assert.deepEqual(menu, ['karawane']); assert.deepEqual(own, ['karawane', 'zeitreise']); assert.equal(KK.music.song, 'karawane'); assert.deepEqual(early, []);
   assert.deepEqual(Object.keys(KK.SONGS), ['karawane', 'zeitreise', 'flugwetter']);
 });
 
@@ -24,7 +26,7 @@ test('Musik: Noten, Akkorde und Schläge werden richtig gelesen', () => {
 
 for (const [name, song] of Object.entries(KK.SONGS)) {
   test(`Musik ${name}: jedes Menü hat eine Fassung, die auch erklingt`, () => {
-    assert.deepEqual(Object.keys(song.scenes).sort(), [...SCENES].sort());
+    for (const s of SCENES) assert.ok(song.scenes[s], `${s} fehlt`);
     for (const [id, sc] of Object.entries(song.scenes)) {
       const part = song.parts[sc.part]; assert.ok(part, `${id}: Teil ${sc.part}`);
       if (sc.mix) for (const k of Object.keys(sc.mix)) assert.ok(k === '*' || part.tracks[k] || Object.values(part.tracks).some(t => t.role === k), `${id}: Rolle ${k} gibt es nicht`);
@@ -64,4 +66,17 @@ test('Musik: ohne Szene verstummt sofort alles, auch geplante Töne und Hall', (
   assert.ok(!notes.some(n => reaches(n, g => gates.has(g))), 'kein Weg führt an der Sperre vorbei');
   ctx.state = 'running'; const count = ctx.started.length; KK.music.update(null); assert.equal(ctx.started.length, count, 'keine neuen Töne');
   ctx.currentTime = 1; KK.music.update('pause'); assert.equal([...gates][0].gain.goal.v, 1, 'im nächsten Menü ist sie wieder offen'); assert.ok(ctx.started.length > count);
+});
+
+test('Musik: der Abspann setzt an der verlangten Stelle ein und zieht nach, wenn Bild und Ton auseinanderlaufen', () => {
+  const { ctx } = KK.audio = KK.audio || fakeAudio(), played = [], organ = INSTRUMENTS.organ, tick = 60 / 104 / 4;
+  INSTRUMENTS.organ = (x, out, t) => played.push(t);
+  try {
+    const cue = at => KK.music.update('heimflug', 9, { song: 'zeitreise', at }), onGrid = start => played.every(t => { const d = (t - start) / tick; return Math.abs(d - Math.round(d)) < 0.06; });   // 6 ms Streuung sind gewollt
+    ctx.state = 'running'; KK.music.update(null);             // das Abspielgerät gibt es nur einmal, es behält seinen AudioContext
+    ctx.currentTime = 10; for (let i = 0; i < 40; i++) { cue(3 + i * 0.1); ctx.currentTime += 0.1; }
+    assert.ok(played.length > 5); assert.ok(onGrid(7), 'das Stück hat bei 7 s begonnen'); assert.ok(played.every(t => t >= 10));
+    played.length = 0; const from = ctx.currentTime; for (let i = 0; i < 40; i++) { cue(1 + i * 0.1); ctx.currentTime += 0.1; }
+    assert.ok(played.length > 5); assert.ok(onGrid(from - 1), 'nach einem Sprung im Bild neu ausgerichtet');
+  } finally { INSTRUMENTS.organ = organ; }
 });

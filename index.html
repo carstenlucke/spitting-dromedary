@@ -42,9 +42,11 @@ body:not(.playing) #head{display:none}
 #go{position:relative;display:block;width:var(--gw);height:var(--gh);margin-top:max(6px,calc(var(--u)*18px));padding:0;background:none;border:0;color:#fff6e0;font-size:calc(var(--gh)*.64);line-height:1}
 #flag{position:absolute;inset:0;width:100%;height:100%}#go span{position:absolute;left:0;top:0;width:var(--gb);height:100%;display:grid;place-content:center;padding:0 0 .1em .25em}#go:hover #flag{filter:brightness(1.12)}
 .tall #chart header{left:calc(var(--u)*16px);top:calc(var(--u)*14px)}.tall #chart h1{font-size:calc(var(--u)*68px)}
-.tall #chart nav{margin-top:calc(var(--u)*4px)}.tall #levels b{font-size:calc(var(--u)*21px)}.tall #levels .sel b{font-size:calc(var(--u)*24px)}.tall #levels .label>span{font-size:calc(var(--u)*13.5px)}
+.tall #chart nav{margin-top:calc(var(--u)*4px)}.tall #chart nav:has(#replay:not([hidden])){gap:calc(var(--u)*15px)}.tall #levels b{font-size:calc(var(--u)*21px)}.tall #levels .sel b{font-size:calc(var(--u)*24px)}.tall #levels .label>span{font-size:calc(var(--u)*13.5px)}
 .tall #pick{position:sticky;inset:auto 0 0;width:auto;padding:12px 16px 16px;background:var(--p);border-top:3px solid var(--d);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
 .tall #pick h2{font-size:28px;white-space:normal}.tall #pick h2 span{white-space:nowrap}.tall #pick p{grid-column:1/-1;margin:0;font-size:15px}.tall #go{grid-area:1/2;margin:0}
+#credits{padding:0;overflow:hidden}#film{position:absolute;inset:0;width:100%;height:100%;outline:none}#credits::after{content:"";position:absolute;inset:0;background:var(--grain) 0 0/120px;pointer-events:none}
+#skip{position:absolute;z-index:1;right:max(16px,2vw);bottom:14px;min-height:44px;padding:0 8px;background:none;border:0;color:#fff6e0;font-size:24px}#skip:hover{text-decoration:underline;text-underline-offset:6px}
 .act:hover{filter:brightness(1.06)}
 :is(:focus-visible,.gamepad :focus){outline:3px solid var(--ac);outline-offset:3px}#endTitle:focus{outline:none}
 button:is(:focus-visible,.gamepad :focus),#go:focus-visible span{outline:none;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}nav button.lg:is(:focus-visible,.gamepad :focus),nav.lg button:is(:focus-visible,.gamepad :focus),footer button:is(:focus-visible,.gamepad :focus){color:var(--ac)}
@@ -118,7 +120,7 @@ body:not(.playing) #dash{display:none}
   <section id="title" class="sheet">
     <div id="chart">
       <canvas id="art" aria-hidden="true"></canvas>
-      <header><h1>Spitting Dromedary</h1><nav aria-label="Menü" class="lg"><button id="showScores" data-open="scores">Bestenliste</button><button data-open="controls">Steuerung</button><button data-open="settings">Einstellungen</button></nav></header>
+      <header><h1>Spitting Dromedary</h1><nav aria-label="Menü" class="lg"><button id="showScores" data-open="scores">Bestenliste</button><button data-open="controls">Steuerung</button><button data-open="settings">Einstellungen</button><button id="replay" hidden>Abspann</button></nav></header>
       <ol id="levels" aria-label="Level"></ol>
       <canvas id="plane" aria-hidden="true"></canvas>
     </div>
@@ -150,6 +152,7 @@ body:not(.playing) #dash{display:none}
     <form id="nameForm" autocomplete="off"><p><label for="name" id="place"></label></p><div id="nameRow"><input id="name" type="text" placeholder="Dein Name" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="act main">Eintragen</button></div></form>
     <button class="act main" id="next"></button><button class="act" data-title>Zum Hauptmenü</button></div>
     <div id="endBoard"><p id="endFrom"></p><ol class="hs" id="endList"></ol></div></div></div></div></div></section>
+  <section id="credits" class="sheet" aria-label="Abspann" hidden><canvas id="film" tabindex="-1" data-first role="img" aria-label="Das Dromedar fliegt durch alle zehn Zeitalter zurück und landet auf der Kamelwiese. Geschafft! Danke fürs Mitfliegen. Enter überspringt den Abspann."></canvas><button class="lg" id="skip">Überspringen</button></section>
   <section id="scores" class="sheet" aria-label="Bestenliste" hidden><div id="wire" class="sheaf"><div class="wire"><div class="form">
     <h2>Telegramm</h2><canvas id="stamp" aria-hidden="true"></canvas>
     <div class="from" aria-live="polite"><p id="boardFrom"></p><p id="boardYear"></p></div>
@@ -176,9 +179,12 @@ body:not(.playing) #dash{display:none}
 <script src="js/sprites.js"></script>
 <script src="js/render.js"></script>
 <script src="js/chart.js"></script>
+<script src="js/hero.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/music.js"></script>
 <script src="js/songs.js"></script>
+<script src="js/zeitreise.js"></script>
+<script src="js/credits.js"></script>
 <script src="js/scores.js"></script>
 <script src="js/gamepad.js"></script>
 <script src="js/main.js"></script>

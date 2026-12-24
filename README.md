@@ -60,6 +60,7 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 - Alle Hauptziele zerstören (rote Punkte auf der Karte), dann auf der eigenen Bahn landen.
 - Auf der Bahn stehen füllt Treibstoff, Munition, Bomben und Rumpf auf.
 - Zum Landen: wenig Gas, flacher Winkel.
+- Nach dem Sieg im letzten Level läuft der Abspann. Enter, Esc oder „Überspringen“ beendet ihn, danach lässt er sich im Hauptmenü wieder ansehen.
 - Mit leerem Tank bleibt nur ein kurzer Gleitflug, auch für Flugschüler. Vorher erscheint eine Warnung.
 - Feindliche Flieger hängen an einem Gebäude des Levels, etwa der Burg oder der Flugzeughalle. Ist es zerstört, kommen keine mehr.
 - Panzerloks und Stelzenpanzer kochen schwer beschädigt über und explodieren kurz darauf samt Umgebung.
@@ -94,6 +95,9 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 | `js/audio.js` | Erzeugte Töne (Web Audio) |
 | `js/music.js` | Musik (Web Audio): Instrumente, Notenschrift, Abspielgerät |
 | `js/songs.js` | Menümusik „Karawane“ mit einer Fassung je Menü |
+| `js/zeitreise.js` | Musik zum Abspann: eine Melodie in zehn Besetzungen |
+| `js/hero.js` | Doppeldecker mit Dromedar in groß, für Abspann und Landingpage |
+| `js/credits.js` | Abspann „Heimflug“: Zeitplan, Texte, Figuren und Bild |
 | `js/variants.js` | Weitere Menümusik zum Ausprobieren, wird nur auf Wunsch geladen |
 | `js/chart.js` | Levelauswahl als Flugkarte: Kartenbild, Route, Stationen im Quer- und Hochformat, Losfliegen-Banner und Telegrammstempel |
 | `js/scores.js` | Bestenliste je Level: Einsortieren, Namen bereinigen |
@@ -103,10 +107,12 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 
 ## Musik
 
-In den Menüs läuft „Karawane“, im Flug schweigt die Musik. Zwei weitere Stücke liegen in `js/variants.js` und lassen sich im Spiel ausprobieren:
+In den Menüs läuft „Karawane“, im Flug schweigt die Musik. Zum Abspann spielt „Zeitreise“: Jedes Zeitalter dauert dort auf dem Hinweg genau zwei Takte, damit das Orchester mit dem Bild wechselt. Wer das Tempo in `js/zeitreise.js` ändert, muss `ERA` in `js/credits.js` anpassen.
+
+Zwei Stücke lassen sich als Menümusik ausprobieren:
 
 - `index.html?musik=zeitreise`: eine Melodie in zehn Besetzungen, das Orchester wechselt mit dem gewählten Level
-- `index.html?musik=flugwetter`: Wind, Klangflächen und Harfe, ohne Ohrwurm
+- `index.html?musik=flugwetter`: Wind, Klangflächen und Harfe, ohne Ohrwurm (`js/variants.js`)
 
 ## Version
 
@@ -121,7 +127,7 @@ Jeder Push auf `main` testet, baut und veröffentlicht die Seite (`.github/workf
 | Datei | Inhalt |
 |---|---|
 | `site/build.js` | Setzt die Levelstreifen aus `js/levels.js` zusammen, lässt den Autopiloten jedes Level fliegen und trägt seine Punkte ein. Hier stehen auch die Texte je Level. |
-| `site/poster.js` | Teaser-Plakat: Planet mit zehn Zeitaltern, Doppeldecker mit Dromedar |
+| `site/poster.js` | Teaser-Plakat: Planet mit zehn Zeitaltern, dazu der Doppeldecker aus `js/hero.js` |
 | `site/landing.js`, `site/landing.css`, `site/index.html` | Ablauf, Gestaltung und Text der Seite |
 | `site/poster.jpg` | Aufnahme des Plakats in 1200 × 630 als Vorschaubild für geteilte Links |
 
@@ -129,4 +135,4 @@ Kommt ein Level dazu, braucht es in `site/build.js` einen Eintrag in `ERAS`, son
 
 ## Tests
 
-`node --test tests/` prüft Flugverhalten, Regeln, Controller-Belegung, Bestenliste, Musikstücke und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.
+`node --test tests/` prüft Flugverhalten, Regeln, Controller-Belegung, Bestenliste, Musikstücke, Abspann und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.
