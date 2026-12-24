@@ -31,6 +31,22 @@ test('Looping dreht einmal herum, Rückenlage rollt sich auf', () => {
   airborne(w, 1000, 200); w.p.flip = -1; run(w, 0.6); assert.equal(w.p.flip, 1);
 });
 
+test('Rolle: von selbst, nur per Taste oder per Taste mit Netz', () => {
+  const inverted = roll => { const w = new World(PLAIN, { roll }); airborne(w, 1000, 200); w.p.flip = -1; return w; };
+  for (const [roll, early, late] of [[undefined, 1, 1], ['auto', 1, 1], ['quatsch', 1, 1], ['key', -1, -1], ['net', -1, 1]]) {
+    const w = inverted(roll); run(w, 0.4); assert.equal(w.p.flip, early, `${roll} nach 0,4 s`); run(w, 1); assert.equal(w.p.flip, late, `${roll} nach 1,4 s`);
+  }
+  for (const [roll, flip] of [['auto', -1], ['key', 1], ['net', 1]]) { const w = inverted(roll); run(w, 0.1, { roll: true }); assert.equal(w.p.flip, flip, `${roll}: Taste`); }
+});
+
+test('Rolltaste: gehalten rollt sie nur einmal und kehrt den Steuersinn um', () => {
+  const w = new World(PLAIN, { roll: 'key' }); airborne(w, 1000, 200); w.p.flip = -1;
+  run(w, 0.1, { up: true }); assert.ok(w.p.a > 0, 'auf dem Rücken senkt ↑ die Nase');
+  w.p.a = 0; run(w, 0.5, { roll: true }); assert.equal(w.p.flip, 1);
+  run(w, 0.1, { up: true }); assert.ok(w.p.a < 0, 'aufrecht hebt ↑ sie');
+  run(w, 0.1, { roll: true }); assert.equal(w.p.flip, -1);
+});
+
 test('Strömungsabriss nur im normalen Modus', () => {
   for (const easy of [false, true]) {
     const w = new World(Object.assign({}, PLAIN, { items: [['house', 2000]] }), { easy }); airborne(w, 1000, 200); w.p.v = 30; w.p.thr = 0; run(w, 0.1);

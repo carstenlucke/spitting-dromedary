@@ -17,6 +17,13 @@
     thrust: 90, drag: 90 / (130 * 130), gravity: 75, turn: 2.7,
     stall: 40, recover: 60, liftoff: 58, landSpeed: 118, landSlope: 0.55
   };
+  // Aufrichten aus der Rückenlage. wait: Sekunden ohne Knüppelausschlag, bis die Maschine von selbst rollt,
+  // key: die Rolltaste wirkt, rate: Tempo der sichtbaren Rolle
+  const ROLLS = {
+    auto: { wait: 0.28, key: false, rate: 7 },
+    key: { wait: Infinity, key: true, rate: 12 },
+    net: { wait: 1.2, key: true, rate: 12 }
+  };
 
   // Geschosse der Gegner: Tempo, Schaden, Lebensdauer, Fallbeschleunigung
   const SHOTS = {
@@ -161,6 +168,7 @@
     constructor(level, opts = {}) {
       this.level = level;
       this.easy = !!opts.easy;
+      this.rolls = ROLLS[opts.roll] || ROLLS.auto;
       this.rand = rng(level.seed * 7919 + (opts.seed || 1));
       this.width = level.width;
       this.h = buildTerrain(level);
@@ -206,7 +214,7 @@
       const y = this.ground(150) - 7;
       this.p = Object.assign(this.p, {
         x: 150, y, a: 0, flip: 1, roll: 1, v: 0, thr: 0, vx: 0, vy: 0, ground: true, stalled: false, falling: false, dead: false,
-        deadT: 0, inv: 0, hull: MAX.hull, fuel: MAX.fuel, ammo: MAX.ammo, bombs: MAX.bombs, gun: 0, drop: 0, safe: 1.5, bombHeld: false, spotted: 0, landed: false, fuelWarned: false
+        deadT: 0, inv: 0, hull: MAX.hull, fuel: MAX.fuel, ammo: MAX.ammo, bombs: MAX.bombs, gun: 0, drop: 0, safe: 1.5, bombHeld: false, spotted: 0, landed: false, fuelWarned: false, rollHeld: false
       });
     }
 
@@ -272,8 +280,8 @@
         this.bombs.push({ x: p.x, y: p.y + 6, vx: p.vx, vy: p.vy + 12 });
         this.emit('drop', p.x, p.y);
       }
-      p.bombHeld = !!inp.bomb;
-      p.roll += clamp(p.flip - p.roll, -7 * dt, 7 * dt);
+      p.bombHeld = !!inp.bomb; p.rollHeld = !!inp.roll;
+      p.roll += clamp(p.flip - p.roll, -this.rolls.rate * dt, this.rolls.rate * dt);
     }
 
     rollPlayer(dt, inp, push, face) {
@@ -304,16 +312,17 @@
       p.service = false;
       if (p.v < PHYS.stall && !this.easy && !p.stalled) { p.stalled = true; this.emit('stall', p.x, p.y); }
       if (p.v > PHYS.recover) p.stalled = false;
+      if (this.rolls.key && inp.roll && !p.rollHeld) p.flip = -p.flip;     // einmal je Tastendruck
       const stick = (inp.up ? 1 : 0) - (inp.down ? 1 : 0);
       const grip = p.stalled ? 0.25 : clamp(p.v / 85, 0.45, 1);
       p.a -= stick * p.flip * PHYS.turn * grip * dt;
       if (p.stalled) p.a += clamp(angDiff(p.a, Math.PI / 2), -1.9 * dt, 1.9 * dt);
       if (p.y < 14) { p.y = Math.max(p.y, 6); if (Math.sin(p.a) < 0.1) p.a += Math.cos(p.a) >= 0 ? 3.4 * dt : -3.4 * dt; }
 
-      // Rückenlage ohne Knüppelausschlag: Maschine rollt sich von selbst aufrecht
+      // Rückenlage ohne Knüppelausschlag: Maschine rollt sich je nach Einstellung von selbst aufrecht
       const up = p.flip * Math.cos(p.a);
       p.inv = up < -0.25 && !stick ? p.inv + dt : 0;
-      if (p.inv > 0.28) { p.flip = -p.flip; p.inv = 0; }
+      if (p.inv > this.rolls.wait) { p.flip = -p.flip; p.inv = 0; }
 
       const dx = Math.cos(p.a), dy = Math.sin(p.a);
       p.v += (p.thr * PHYS.thrust - PHYS.drag * p.v * p.v + PHYS.gravity * dy) * dt;

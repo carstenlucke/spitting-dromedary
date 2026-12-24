@@ -9,7 +9,7 @@ const ready = () => { const g = new Gamepads(); g.poll([pad()], DT); return g; }
 const on = g => Object.keys(g.held).filter(a => g.held[a]).sort();
 
 test('Controller: Tasten lösen die vorgesehenen Aktionen aus', () => {
-  for (const [i, a] of [[0, 'fire'], [7, 'fire'], [1, 'bomb'], [5, 'bomb'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right']]) {
+  for (const [i, a] of [[0, 'fire'], [7, 'fire'], [1, 'bomb'], [5, 'bomb'], [3, 'roll'], [4, 'roll'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right']]) {
     const g = ready(); g.poll([pad({ [i]: 1 })], DT); assert.deepEqual(on(g), [a], `Taste ${i}`);
   }
   for (const [i, e] of [[0, 'ok'], [1, 'back'], [9, 'pause']]) assert.deepEqual(ready().poll([pad({ [i]: 1 })], DT).events, [e]);
@@ -43,7 +43,7 @@ test('Controller: gehaltene Taste feuert nach einem Bildwechsel erst wieder nach
 });
 
 test('Controller: der weckende Tastendruck feuert auch im Flug erst nach dem Loslassen', () => {
-  for (const [i, a] of [[0, 'fire'], [1, 'bomb']]) {
+  for (const [i, a] of [[0, 'fire'], [1, 'bomb'], [3, 'roll']]) {
     const g = new Gamepads(), press = b => { g.poll([pad(b)], DT); return g.held[a]; };
     assert.equal(press({ [i]: 1 }), false); assert.equal(press({ [i]: 1 }), false); assert.equal(press({}), false); assert.equal(press({ [i]: 1 }), true);
   }
@@ -118,6 +118,17 @@ test('Controller: nur wirksame Flugaktionen zählen beim Ausfall als Steuern', (
   g = ready(); g.poll([pad({ 0: 1 })], DT); g.release(); g.poll([pad({ 0: 1 })], DT); assert.equal(g.held.fire, false); assert.equal(gone(g), false);   // MG gesperrt
   g = ready(); g.poll([pad({}, [0.5, 0, 0, 0])], DT); g.poll([pad({}, [0.4, 0, 0, 0])], DT); assert.equal(g.held.right, true); assert.equal(gone(g), true);   // noch gehalten
   g = ready(); g.poll([pad(), b([0, 0])], DT); g.poll([pad({ 15: 1 }), b([0.4, 0])], DT); assert.equal(gone(g, pad({ 15: 1 })), false);   // nur der andere steuert
+});
+
+test('Controller: ohne Rolltaste im Flug bleibt sie wirkungslos und zählt nicht als Benutzung', () => {
+  for (const [key, i] of [[false, 3], [false, 4], [true, 3], [true, 4]]) {
+    const g = ready(); g.rollKey = key; assert.equal(g.poll([pad({ [i]: 1 })], DT).used, key);
+    assert.equal(g.held.roll, key); const r = g.poll([], DT); assert.equal(r.dropped, key); assert.equal(r.lost, key);
+  }
+  let g = ready(); g.rollKey = false; g.poll([pad({ 3: 1, 15: 1 })], DT); assert.equal(g.poll([], DT).dropped, true);   // die Lenkung zählt weiter
+  g = ready(); g.rollKey = false; g.poll([pad({ 3: 1 })], DT); g.rollKey = true; g.release();   // in den nächsten Flug hinein gehalten: weder Rolle noch neue Benutzung
+  assert.equal(g.poll([pad({ 3: 1 })], DT).used, false); assert.equal(g.held.roll, false);
+  g.poll([pad()], DT); assert.equal(g.poll([pad({ 3: 1 })], DT).used, true); assert.equal(g.held.roll, true);
 });
 
 test('Controller: Lenkung und Ausfall folgen bei zwei Controllern derselben Halteschwelle', () => {

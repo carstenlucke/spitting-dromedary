@@ -21,10 +21,21 @@ Die Schriften liegen in `fonts/` (SIL Open Font License), es wird nichts nachgel
 | ← / → (A / D) | Gas in Flugrichtung, sonst bremsen |
 | Leertaste | Maschinengewehr |
 | B, X oder Umschalt | Bombe |
+| C oder R | Rolle, wenn eine Rolltaste gewählt ist |
 | P oder Esc | Pause |
 | M | Ton an / aus (die Menümusik lässt sich in den Einstellungen einzeln abschalten) |
 
 Auf Touch-Geräten erscheinen Schaltflächen.
+
+### Rolle nach dem Looping
+
+Auf dem Rücken wirken ↑ und ↓ umgekehrt, bis die Maschine sich aufrichtet. Wann das geschieht, legt eine Einstellung fest. Sie gilt ab dem nächsten Start eines Levels.
+
+| Einstellung | Wirkung |
+|---|---|
+| Wie bisher (Vorgabe) | Die Maschine rollt nach 0,28 Sekunden ohne Höhenruder von selbst |
+| Rolltaste | Sie rollt nur auf Tastendruck; auf dem Rücken lässt sich nicht landen |
+| Rolltaste mit Netz | Sie rollt auf Tastendruck, sonst nach 1,2 Sekunden ohne Höhenruder |
 
 ### Controller
 
@@ -35,6 +46,7 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 | Linker Stick, Steuerkreuz | Linker Stick, Steuerkreuz | Nase hoch / runter, Gas / Bremse |
 | ✕ oder R2 | B oder ZR | Maschinengewehr |
 | ○ oder R1 | A oder R | Bombe |
+| △ oder L1 | X oder L | Rolle, wenn eine Rolltaste gewählt ist |
 | Options | + | Pause |
 | ✕ / ○ | B / A | In Menüs auswählen / zurück |
 
@@ -75,7 +87,7 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 |---|---|
 | `js/version.js` | Versionsnummer des Spiels |
 | `js/levels.js` | Die zehn Level als Daten: Gelände, Wind, Gegner, Flieger, Positionen |
-| `js/world.js` | Simulation und Regeln, ohne DOM; Flugwerte in `PHYS`, Bodenfiguren in `TYPES`, Flieger in `FLYERS`, Geschosse in `SHOTS` |
+| `js/world.js` | Simulation und Regeln, ohne DOM; Flugwerte in `PHYS`, Rolle nach dem Looping in `ROLLS`, Bodenfiguren in `TYPES`, Flieger in `FLYERS`, Geschosse in `SHOTS` |
 | `js/bot.js` | Autopilot für die Tests |
 | `js/sprites.js` | Figuren als Formenlisten mit Tonwerten statt Farben |
 | `js/render.js` | Darstellung; Druckfarben je Zeitalter in `THEMES`, Figurengröße in `Z`, Bildausschnitt in `VIEW` |
