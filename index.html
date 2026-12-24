@@ -48,7 +48,7 @@ body:not(.playing) #head{display:none}
 #credits{padding:0;overflow:hidden}#film{position:absolute;inset:0;width:100%;height:100%;outline:none}#credits::after{content:"";position:absolute;inset:0;background:var(--grain) 0 0/120px;pointer-events:none}
 #skip{position:absolute;z-index:1;right:max(16px,2vw);bottom:14px;min-height:44px;padding:0 8px;background:none;border:0;color:#fff6e0;font-size:24px}#skip:hover{text-decoration:underline;text-underline-offset:6px}
 .act:hover{filter:brightness(1.06)}
-:is(:focus-visible,.gamepad :focus){outline:3px solid var(--ac);outline-offset:3px}#endTitle:focus{outline:none}
+:is(:focus-visible,.gamepad :focus){outline:3px solid var(--ac);outline-offset:3px}:is(#endTitle,#pauseTitle):focus{outline:none}
 button:is(:focus-visible,.gamepad :focus),#go:focus-visible span{outline:none;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}nav button.lg:is(:focus-visible,.gamepad :focus),nav.lg button:is(:focus-visible,.gamepad :focus),footer button:is(:focus-visible,.gamepad :focus){color:var(--ac)}
 /* Fenster als Papierstapel: .sheaf ist der Stapel, .wire das oberste Blatt, .form der gedruckte Rahmen */
 .sheaf{position:relative;isolation:isolate;width:min(100%,var(--w,480px));color:var(--d);rotate:-.8deg}
@@ -174,7 +174,7 @@ body:not(.playing) #dash{display:none}
     <label class="opt"><input type="radio" name="roll" value="key"> <span><b>Rolltaste</b> Nur du rollst, mit C oder R</span></label>
     <label class="opt"><input type="radio" name="roll" value="net"> <span><b>Rolltaste mit Netz</b> C oder R rollt, sonst nach 1,2 Sekunden von selbst</span></label></fieldset>
     </div><footer><button class="lg" data-close data-first>Zurück zur Karte</button><span id="version"></span></footer></div></div></div></section>
-  <section id="pause" class="sheet" aria-label="Pause" hidden><div class="sheaf" style="--w:460px"><div class="wire"><div class="form"><h2>Pause</h2><div class="body"><p id="pauseText">Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
+  <section id="pause" class="sheet" aria-label="Pause" hidden><div class="sheaf" style="--w:460px"><div class="wire"><div class="form"><h2 id="pauseTitle" tabindex="-1">Pause</h2><div class="body"><p id="pauseText">Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></div></div></div></section>
   <section id="end" class="sheet" aria-labelledby="endTitle" hidden><div class="sheaf" id="endCard"><div class="wire"><div class="form"><h2 id="endTitle" tabindex="-1" data-first></h2><div class="body"><div><p id="endText"></p><div id="endMedals" role="img"></div><table><tbody id="endRows"></tbody></table>
     <form id="nameForm" autocomplete="off"><p><label for="name" id="place"></label></p><div id="nameRow"><input id="name" type="text" placeholder="Dein Name" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="act main">Eintragen</button></div></form>

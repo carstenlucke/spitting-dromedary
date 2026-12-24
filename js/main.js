@@ -30,11 +30,11 @@
   const isKey = (e, c) => e.code === 'Key' + c || (!e.code && (e.key || '').toUpperCase() === c);
   // Fenster umschalten; die Karte bleibt hinter ihren eigenen Fenstern sichtbar, ist dann aber gesperrt
   function show(id) {
-    view = id;
-    gamepad.release(); for (const s of seats) s.pad.release(); padWait = id === 'end' || id === 'credits' ? 0.7 : 0;   // wer am Ende noch feuert, soll nicht gleich weiterklicken
+    const duo = id === 'pause' && pair(); view = id;            // zu zweit feuert der andere vielleicht noch, wenn einer die Pause öffnet
+    gamepad.release(); for (const s of seats) s.pad.release(); padWait = id === 'end' || id === 'credits' || duo ? 0.7 : 0;   // wer noch feuert, soll nicht gleich weiterklicken
     for (const s of document.querySelectorAll('.sheet')) s.hidden = s.id !== id && !(s.id === 'title' && mode === 'title');
     $('title').inert = id !== 'title';
-    const f = id && $(id).querySelector('[data-first]:not([disabled])'); if (f) f.focus({ preventScroll: true });
+    const f = duo ? $('pauseTitle') : id && $(id).querySelector('[data-first]:not([disabled])'); if (f) f.focus({ preventScroll: true });
   }
   // Welche Fassung der Musik zum offenen Fenster gehört; im Flug keine. Am Ende heißt die Phase der Welt won oder lost.
   // Ohne Fokus ist Ruhe, auch wenn das Spiel neben einem anderen Fenster sichtbar bleibt.
