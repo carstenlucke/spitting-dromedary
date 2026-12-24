@@ -8,6 +8,7 @@ const menu = Object.keys(KK.SONGS);
 require('../js/zeitreise.js');
 const own = Object.keys(KK.SONGS), early = Object.values(KK.SONGS).flatMap(s => Object.values(s.parts)).flatMap(p => Object.values(p.tracks)).filter(t => !KK.Music.INSTRUMENTS[t.inst]);
 require('../js/variants.js');
+require('../js/levels.js'); require('../js/credits.js');
 const { line, comp, beat, INSTRUMENTS, BAR } = KK.Music;
 const SCENES = ['map', 'scores', 'controls', 'settings', 'pause', 'won', 'lost'];
 
@@ -95,4 +96,23 @@ test('Musik: jeder Teil des Abspanns beginnt mit seinem ersten Schlag, auch wenn
     const notes = listen(() => { for (let i = 0; i < 20; i++) { KK.music.update(scene, era, { song: 'zeitreise', at: ctx.currentTime - one }); ctx.currentTime += 0.02; } });
     const first = notes.filter(n => n.inst === inst); assert.equal(first.length, 1, `${scene}, ${lead} s vorher`); assert.ok(Math.abs(first[0].t - one) < 0.01, `${scene}: ${first[0].t - one} s neben der Eins`);
   }
+});
+
+test('Musik: im Abspann wechselt das Orchester mit dem Zeitalter, auf dem Hinweg genau auf der Eins', () => {
+  const { ctx } = KK.audio = KK.audio || fakeAudio(), C = KK.credits, part = KK.SONGS.zeitreise.parts.heimflug, tick = 60 / part.bpm / 4, tracks = era => Object.values(part.tracks).filter(t => t.era === era);
+  ctx.state = 'running'; KK.music.update(null); ctx.currentTime += 5; const zero = ctx.currentTime + C.INTRO;
+  const notes = listen(() => { for (let t = -C.INTRO; t < C.HOME - 1; t += 1 / 60) { const c = C.cue(t); ctx.currentTime = zero + t; if (c) KK.music.update(c.scene, c.era, { song: 'zeitreise', at: c.at, eras: c.eras }); else KK.music.update(null); } }).map(n => ({ ...n, at: n.t - zero }));
+  const names = list => [...new Set(list.map(n => n.inst))].sort();
+  for (let k = 1; k < 10; k++) {
+    const step = k * 2 * BAR, one = notes.filter(n => Math.abs(n.at - k * C.ERA) < 0.02), due = tracks(9 - k).filter(t => (!t.pass || t.pass[Math.floor(step / (part.bars * BAR)) % t.pass.length]) && t.ev.some(e => e[0] === step % t.len));
+    assert.deepEqual(names(one), names(due), `Eins im Zeitalter ${9 - k}`);
+    for (const n of one) assert.ok(n.gain.v > 0 && n.gain.t <= n.t - 0.015 && n.gain.tau <= 0.005, `${n.inst} ist beim ersten Schlag schon offen`);
+  }
+  // Auf dem Rückflug liegen die Grenzen mitten im Takt, dort wechselt es mit dem nächsten Schritt
+  const back = []; for (let t = C.TURN; t < C.HOME; t += 0.001) if (C.era(t) !== C.era(t - 0.001)) back.push(t);
+  assert.equal(back.length, 4);
+  back.forEach((from, i) => {
+    const own = names(tracks(i + 1)), old = names(tracks(i)), after = notes.filter(n => n.at > from + tick + 0.01 && n.at < (back[i + 1] || C.HOME - 1)), before = notes.filter(n => n.at < from - 0.01 && n.at > from - 0.3);
+    assert.ok(after.length && names(after).every(n => own.includes(n)), `Rückflug ins Zeitalter ${i + 1}`); assert.ok(names(before).every(n => old.includes(n)), `Rückflug aus dem Zeitalter ${i}`);
+  });
 });

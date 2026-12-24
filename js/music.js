@@ -107,11 +107,13 @@
       const s = x.createGain(); s.gain.value = def.send === undefined ? 0.16 : def.send; p.connect(s); s.connect(this.P.verb(this));
       b = { g, on: 0 }; this.bus.set(id, b); return b;
     }
-    scene(sc, era, when, quick) {
+    // beat: Die neuen Spuren sind kurz vor when schon offen, damit ihr erster Schlag in voller Stärke kommt
+    scene(sc, era, when, quick, beat) {
       this.sc = sc; this.era = era;
       for (const [id, d] of Object.entries(this.part.tracks)) {
         let k = d.era !== undefined && d.era !== era ? 0 : sc.mix ? (sc.mix[id] !== undefined ? sc.mix[id] : sc.mix[d.role] !== undefined ? sc.mix[d.role] : sc.mix['*'] || 0) : d.extra ? 0 : 1;
-        k *= d.vol; const b = this.bus.get(id); if (!b && !k) continue; const l = this.line(id, d); if (l.on === k) continue; l.on = k; l.g.gain.cancelScheduledValues(when); l.g.gain.setTargetAtTime(k, when, quick ? 0.005 : sc.fade || 0.13);
+        k *= d.vol; const b = this.bus.get(id); if (!b && !k) continue; const l = this.line(id, d); if (l.on === k) continue; l.on = k;
+        const cut = beat && k, from = cut ? when - 0.02 : when; l.g.gain.cancelScheduledValues(from); l.g.gain.setTargetAtTime(k, from, quick || cut ? 0.005 : sc.fade || 0.13);
       }
       this.lp.frequency.setTargetAtTime(sc.lp || 18000, when, 0.12);
       const trim = sc.trim ? sc.trim[era] || sc.trim[0] : 1;   // gemessener Lautheitsabgleich, je Zeitalter oder einer für alle
@@ -123,6 +125,7 @@
       const x = this.P.ctx;
       for (;;) {
         const t = this.t0 + this.step * this.tick; if (t >= until || !this.live) return;
+        const era = this.eras ? this.eras(this.step * this.tick) : this.era; if (era !== this.era) this.scene(this.sc, era, t, false, true);   // das Orchester wechselt mit dem Schritt, nicht mit dem Bild
         const pass = Math.floor(this.step / this.len);
         for (const [id, d] of Object.entries(this.part.tracks)) {
           const b = this.bus.get(id); if (!b || !b.on || d.pass && !d.pass[pass % d.pass.length]) continue;
@@ -152,12 +155,13 @@
     // Jedes Deck hat einen eigenen Weg in den Hall, damit er beim Wechsel mit verschwindet
     verb(deck) { if (!deck.send) { deck.send = this.ctx.createGain(); deck.send.gain.value = 1; deck.send.connect(this.room); } return deck.send; }
     // at: Stelle im Teil in Sekunden, an der die Musik gerade sein soll, vor dem Einsatz negativ; null: sie läuft frei
-    play(song, scene, era = 0, wait = 0, at = null) {
+    // eras: Zeitalter je Stelle im Teil, wenn es sich unterwegs ändert; era gilt dann nur für den Einstieg
+    play(song, scene, era = 0, wait = 0, at = null, eras = null) {
       const sc = song.scenes[scene], now = this.ctx.currentTime;
       if (this.quiet) { this.quiet = false; this.fadeGate(1, now); }
       const off = at !== null && this.deck && Math.abs(now - this.deck.t0 - at) > 0.2;   // Bild und Ton sind auseinandergelaufen
-      if (!off && this.deck && this.deck.song === song && this.deck.sc && this.deck.sc.part === sc.part) { if (this.deck.sc !== sc || this.deck.era !== era) this.deck.scene(sc, era, now); }
-      else { const had = this.stop(0.5); this.deck = new Deck(this, song, song.parts[sc.part], now + Math.max(wait, had ? 0.3 : 0.06)); if (at !== null) this.deck.seek(at, now); this.deck.scene(sc, era, now, true); }
+      if (!off && this.deck && this.deck.song === song && this.deck.sc && this.deck.sc.part === sc.part) { this.deck.eras = eras; if (eras) era = this.deck.era; if (this.deck.sc !== sc || this.deck.era !== era) this.deck.scene(sc, era, now); }
+      else { const had = this.stop(0.5); this.deck = new Deck(this, song, song.parts[sc.part], now + Math.max(wait, had ? 0.3 : 0.06)); if (at !== null) this.deck.seek(at, now); this.deck.eras = eras; this.deck.scene(sc, era, now, true); }
       this.pump();
     }
     stop(fade = 0.8) { if (!this.deck) return false; if (this.deck.send) this.deck.send.gain.setTargetAtTime(0, this.ctx.currentTime, fade / 4); this.deck.stop(fade); this.deck = null; return true; }
@@ -178,11 +182,11 @@
   let player = null;
   KK.music = {
     song: 'karawane',
-    update(scene, era = 0, { song: name = this.song, at = null } = {}) {
+    update(scene, era = 0, { song: name = this.song, at = null, eras = null } = {}) {
       if (!scene) { if (player) player.silence(); return; }          // auch bei angehaltenem Ton, sonst klingt der Rest beim Fortsetzen nach
       const ctx = KK.audio.ctx, song = KK.SONGS[name]; if (!ctx || ctx.state !== 'running' || !song) return;
       if (!player) { const g = ctx.createGain(); g.gain.value = 1.75; g.connect(KK.audio.out); player = new Player(ctx, g); }
-      player.play(song, scene, era, scene === 'won' || scene === 'lost' ? JINGLE : 0, at);
+      player.play(song, scene, era, scene === 'won' || scene === 'lost' ? JINGLE : 0, at, eras);
     }
   };
   // Hilfen für Stücke in Kurzform: Spur aus Instrument, Rolle, Lautstärke und Noten

@@ -30,7 +30,7 @@
   // Ohne Fokus ist Ruhe, auch wenn das Spiel neben einem anderen Fenster sichtbar bleibt.
   const tune = () => save.mute || !save.music || document.hidden || !document.hasFocus() ? null : view === 'title' ? 'map' : view === 'end' ? world.phase : view;
   // Im Abspann bestimmt die Filmzeit Fassung, Zeitalter und Stelle der Musik
-  const score = () => { const c = tune() && film.cue; c ? music.update(c.scene, c.era, { song: 'zeitreise', at: c.at }) : music.update(null); };
+  const score = () => { const c = tune() && film.cue; c ? music.update(c.scene, c.era, { song: 'zeitreise', at: c.at, eras: c.eras }) : music.update(null); };
   const era = () => mode !== 'title' ? cur : view === 'scores' ? shownBoard : chart.sel;
   const trial = new URLSearchParams(location.search).get('musik');   // weitere Stücke zum Ausprobieren, siehe variants.js
   if (trial === 'zeitreise') music.song = trial;

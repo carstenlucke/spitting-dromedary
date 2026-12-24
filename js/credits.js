@@ -16,8 +16,9 @@
   const era = t => clamp(Math.floor(cam(t)), 0, 9);
   // Fassung der Musik, Zeitalter und Stelle im Teil; null vor dem ersten Takt.
   // Jeder Teil wird LEAD Sekunden vor seiner Eins verlangt, at ist dann noch negativ. Sonst käme der erste Schlag zu spät
-  const LEAD = 0.2;
-  const cue = t => t < -LEAD ? null : t < HOME - LEAD ? { scene: t < HOME - 1 ? 'heimflug' : 'stille', era: era(t), at: t } : { scene: t < LEN - 3 ? 'won' : 'ausklang', era: 4, at: t - HOME };
+  // eras nennt das Zeitalter an jeder Stelle des Flugs, denn die Töne werden vorausgeplant. Der Zuschlag hebt Rundungsfehler über die Grenze
+  const LEAD = 0.2, eras = at => era(at + 1e-6);
+  const cue = t => t < -LEAD ? null : t < HOME - LEAD ? { scene: t < HOME - 1 ? 'heimflug' : 'stille', era: era(t), at: t, eras } : { scene: t < LEN - 3 ? 'won' : 'ausklang', era: 4, at: t - HOME };
 
   const LINES = [
     ['Zu weit!', '68 Millionen Jahre zu weit. Bitte wenden.'], ['Stunts', 'Die Flügelmänner, alle ohne Netz'], ['Feuerwerk', 'Der Lindwurm'], ['Dampfeffekte', 'Zwei überkochende Panzerloks'],
