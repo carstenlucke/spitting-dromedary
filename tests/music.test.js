@@ -41,3 +41,27 @@ for (const [name, song] of Object.entries(KK.SONGS)) {
     }
   });
 }
+
+// Nachgebauter AudioContext: merkt sich Verbindungen, gestartete Klänge und die Ziele aller Regler
+function fakeAudio() {
+  const ctx = { currentTime: 0, sampleRate: 8000, state: 'running', started: [] };
+  const param = () => { const p = { value: 0, goal: null }; for (const f of ['setValueAtTime', 'linearRampToValueAtTime', 'exponentialRampToValueAtTime', 'cancelScheduledValues']) p[f] = () => p; p.setTargetAtTime = (v, t, tau) => { p.goal = { v, t, tau }; return p; }; return p; };
+  const node = () => { const n = { to: [], connect: o => { n.to.push(o); return o; }, disconnect() { n.to = []; }, start: () => ctx.started.push(n), stop() {}, setPeriodicWave() {} }; for (const k of ['gain', 'frequency', 'detune', 'Q', 'pan', 'threshold', 'ratio', 'attack', 'release']) n[k] = param(); return n; };
+  for (const f of ['Gain', 'BiquadFilter', 'Oscillator', 'BufferSource', 'StereoPanner', 'DynamicsCompressor', 'Convolver']) ctx['create' + f] = node;
+  ctx.createPeriodicWave = () => ({});
+  ctx.createBuffer = (c, n) => { const d = Array.from({ length: c }, () => new Float32Array(n)); return { getChannelData: i => d[i] }; };
+  return { ctx, out: node() };
+}
+
+test('Musik: ohne Szene verstummt sofort alles, auch geplante Töne und Hall', () => {
+  const { ctx, out } = KK.audio = fakeAudio();
+  const reaches = (n, closed) => n === out || !(n.gain.goal && n.gain.goal.v === 0 && closed(n)) && n.to.some(o => o.to && reaches(o, closed));
+  KK.music.update('map'); const notes = ctx.started.slice(); assert.ok(notes.length > 0);
+  assert.ok(notes.some(n => reaches(n, () => true)), 'im Menü ist die Musik zu hören');
+  ctx.currentTime = 0.1; ctx.state = 'suspended'; KK.music.update(null);
+  const gates = new Set(), walk = n => { if (n.gain.goal && n.gain.goal.v === 0 && n.gain.goal.t === 0.1 && n.gain.goal.tau <= 0.01) gates.add(n); n.to.forEach(o => o.to && o !== out && walk(o)); };
+  notes.forEach(walk); assert.equal(gates.size, 1, 'eine gemeinsame Sperre für alle Wege');
+  assert.ok(!notes.some(n => reaches(n, g => gates.has(g))), 'kein Weg führt an der Sperre vorbei');
+  ctx.state = 'running'; const count = ctx.started.length; KK.music.update(null); assert.equal(ctx.started.length, count, 'keine neuen Töne');
+  ctx.currentTime = 1; KK.music.update('pause'); assert.equal([...gates][0].gain.goal.v, 1, 'im nächsten Menü ist sie wieder offen'); assert.ok(ctx.started.length > count);
+});

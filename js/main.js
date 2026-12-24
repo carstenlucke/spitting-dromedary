@@ -28,7 +28,7 @@
   }
   // Welche Fassung der Musik zum offenen Fenster gehört; im Flug keine. Am Ende heißt die Phase der Welt won oder lost.
   // Ohne Fokus ist Ruhe, auch wenn das Spiel neben einem anderen Fenster sichtbar bleibt.
-  const tune = () => save.mute || !save.music || !document.hasFocus() ? null : view === 'title' ? 'map' : view === 'end' ? world.phase : view;
+  const tune = () => save.mute || !save.music || document.hidden || !document.hasFocus() ? null : view === 'title' ? 'map' : view === 'end' ? world.phase : view;
   const era = () => mode !== 'title' ? cur : view === 'scores' ? shownBoard : chart.sel;
   const trial = new URLSearchParams(location.search).get('musik');   // weitere Stücke zum Ausprobieren, siehe variants.js
   if (trial === 'zeitreise' || trial === 'flugwetter') { const s = document.createElement('script'); s.src = 'js/variants.js'; document.head.append(s); music.song = trial; }
@@ -148,8 +148,9 @@
     if (mode === 'play' && keyOf(e)) { keys[keyOf(e)] = true; e.preventDefault(); }
   });
   addEventListener('keyup', e => { if (keyOf(e)) keys[keyOf(e)] = false; });
-  addEventListener('blur', () => { clearKeys(); pause(true); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+  // Die Musik hier anhalten: Im Hintergrund kommt oft kein Bild mehr, das es nachholen könnte
+  addEventListener('blur', () => { clearKeys(); pause(true); music.update(null); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); music.update(null); } });
   for (const t of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(t, () => audio.unlock());   // Bei Berührung geben Browser den Ton erst beim Loslassen frei
   for (const b of document.querySelectorAll('[data-key]')) {
     const on = v => e => { e.preventDefault(); keys[b.dataset.key] = v; b.classList.toggle('on', v); if (v && b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } };

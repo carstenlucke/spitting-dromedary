@@ -142,7 +142,8 @@
   class Player {
     constructor(ctx, dest) {
       this.ctx = ctx; this.master = ctx.createGain(); this.master.gain.value = 1;
-      const c = ctx.createDynamicsCompressor(); c.threshold.value = -12; c.ratio.value = 3; c.attack.value = 0.005; c.release.value = 0.2; this.master.connect(c); c.connect(dest);
+      const c = ctx.createDynamicsCompressor(); c.threshold.value = -12; c.ratio.value = 3; c.attack.value = 0.005; c.release.value = 0.2; this.master.connect(c);
+      this.gate = ctx.createGain(); this.quiet = false; c.connect(this.gate); this.gate.connect(dest);   // hinter Hall und Kompressor, damit silence() auch den Nachhall erfasst
       const sr = ctx.sampleRate, n = Math.floor(sr * 1.7), ir = ctx.createBuffer(2, n, sr); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < n; i++) { lp += 0.35 * ((Math.random() * 2 - 1) - lp); d[i] = lp * (1 - i / n) ** 3.2; } }
       this.room = ctx.createConvolver(); this.room.buffer = ir; this.room.connect(this.master);
     }
@@ -150,11 +151,15 @@
     verb(deck) { if (!deck.send) { deck.send = this.ctx.createGain(); deck.send.gain.value = 1; deck.send.connect(this.room); } return deck.send; }
     play(song, scene, era = 0, wait = 0) {
       const sc = song.scenes[scene], now = this.ctx.currentTime;
+      if (this.quiet) { this.quiet = false; this.fadeGate(1, now); }
       if (this.deck && this.deck.song === song && this.deck.sc && this.deck.sc.part === sc.part) { if (this.deck.sc !== sc || this.deck.era !== era) this.deck.scene(sc, era, now); }
       else { const had = this.stop(0.5); this.deck = new Deck(this, song, song.parts[sc.part], now + Math.max(wait, had ? 0.3 : 0.06)); this.deck.scene(sc, era, now, true); }
       this.pump();
     }
     stop(fade = 0.8) { if (!this.deck) return false; if (this.deck.send) this.deck.send.gain.setTargetAtTime(0, this.ctx.currentTime, fade / 4); this.deck.stop(fade); this.deck = null; return true; }
+    // Sofort still: Schon geplante Töne und der Hall klingen sonst weiter, auch ohne ein weiteres Bild
+    silence() { if (this.quiet) return; this.quiet = true; this.fadeGate(0, this.ctx.currentTime); this.stop(0.05); }
+    fadeGate(v, t) { const g = this.gate.gain; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, 0.008); }   // gerade lang genug, dass es nicht knackt
     pump(ahead = 0.22) {
       const d = this.deck, now = this.ctx.currentTime; if (!d) return;
       const late = now - (d.t0 + d.step * d.tick); if (late > 0.05) d.t0 += late + 0.05;   // nach einer Unterbrechung, etwa im Hintergrund-Tab, an derselben Stelle weiter
@@ -169,8 +174,8 @@
   KK.music = {
     song: 'karawane',
     update(scene, era = 0) {
+      if (!scene) { if (player) player.silence(); return; }          // auch bei angehaltenem Ton, sonst klingt der Rest beim Fortsetzen nach
       const ctx = KK.audio.ctx, song = KK.SONGS[this.song]; if (!ctx || ctx.state !== 'running' || !song) return;
-      if (!scene) { if (player) player.stop(0.7); return; }
       if (!player) { const g = ctx.createGain(); g.gain.value = 1.75; g.connect(KK.audio.out); player = new Player(ctx, g); }
       player.play(song, scene, era, scene === 'won' || scene === 'lost' ? JINGLE : 0);
     }
