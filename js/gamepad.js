@@ -19,15 +19,16 @@
   const push = (p, a) => Math.max(BUTTONS[a].some(i => p.buttons[i] && p.buttons[i].value > TRIGGER) ? 1 : 0, STICK[a] ? (p.axes[STICK[a][0]] || 0) * STICK[a][1] : 0);
 
   class Gamepads {
-    // rollKey: ob die Rolltaste im laufenden Flug wirkt. Sonst gilt sie nie als gedrückt, auch nicht als Zeichen, dass jemand den Controller benutzt
+    // rollKey: ob die Rolltaste im laufenden Flug wirkt. Sonst steuert sie nichts und zeigt auch nicht an, dass jemand den Controller benutzt
     constructor() { this.rollKey = true; this.on = false; this.down = {}; this.index = null; this.names = PS; this.raw = {}; this.held = {}; this.blocked = {}; this.fresh = false; this.nav = null; this.locked = false; this.repeat = null; }
     // Einmal je Bild mit navigator.getGamepads() aufrufen. used: gerade betätigt, events: neu gedrückte Menüaktionen.
     // lost: der zuletzt benutzte oder ein gerade steuernder Controller ist weg, dropped: er hat dabei noch gesteuert
     poll(list, dt) {
       const pads = Array.from(list || []).filter(p => p && p.connected && p.mapping === 'standard'), was = this.raw;
-      // down: was jeder Controller für sich gerade drückt. Daraus folgt alles Weitere, auch wer beim Trennen gesteuert hat
+      // down: was jeder Controller für sich gerade drückt. Daraus folgt alles Weitere, auch wer beim Trennen gesteuert hat.
+      // Eine wirkungslose Rolltaste steht auch darin, sonst sähe sie nach einem Wechsel des Rollmodus wie frisch gedrückt aus
       const before = this.down, down = this.down = {}, raw = this.raw = {}; this.on = pads.length > 0;
-      for (const p of pads) { const d = down[p.index] = {}, b = before[p.index] || {}; for (const a in BUTTONS) d[a] = (a !== 'roll' || this.rollKey) && push(p, a) > (b[a] ? OFF : ON); }
+      for (const p of pads) { const d = down[p.index] = {}, b = before[p.index] || {}; for (const a in BUTTONS) d[a] = push(p, a) > (b[a] ? OFF : ON); }
       // blocked: Waffen und Rolle, die je Controller erst nach dem Loslassen wirken, weil der Druck ihn geweckt hat oder von vor dem Bildwechsel stammt
       const stuck = this.blocked, blocked = this.blocked = {};
       for (const { index: i } of pads) { blocked[i] = {}; for (const a of TRIGGERS) blocked[i][a] = down[i][a] && (!before[i] || this.fresh || stuck[i][a]); }
@@ -35,13 +36,14 @@
       const dropped = Object.keys(before).some(i => !down[i] && HELD.some(a => before[i][a] && !stuck[i][a] && this.held[a])), lost = dropped || (this.index !== null && !down[this.index]);
       const old = pads.filter(p => before[p.index]), added = pads.filter(p => !before[p.index]), force = a => Math.max(0, ...pads.map(p => push(p, a)));
       for (const a in BUTTONS) raw[a] = pads.some(p => down[p.index][a]);
-      for (const a of HELD) this.held[a] = pads.some(p => down[p.index][a] && !blocked[p.index][a]);
+      const works = a => a !== 'roll' || this.rollKey;
+      for (const a of HELD) this.held[a] = works(a) && pads.some(p => down[p.index][a] && !blocked[p.index][a]);
       // Der bisherige Controller bleibt der benutzte, solange er selbst etwas drückt
       if (lost && !down[this.index]) this.index = null;
-      const uses = p => Object.values(down[p.index]).some(Boolean), active = pads.find(p => p.index === this.index && uses(p)) || pads.find(uses);
+      const uses = p => Object.keys(BUTTONS).some(a => works(a) && down[p.index][a]), active = pads.find(p => p.index === this.index && uses(p)) || pads.find(uses);
       if (active) this.index = active.index;
       const shown = pads.find(p => p.index === this.index) || pads[0]; if (shown) this.names = padNames(shown.id);
-      const used = Object.keys(raw).some(a => raw[a] && !was[a]);
+      const used = Object.keys(raw).some(a => works(a) && raw[a] && !was[a]);
       // Browser melden den Controller erst mit dem ersten Tastendruck. Der weckt ihn nur und löst noch nichts aus.
       const events = MENU.filter(a => raw[a] && !was[a] && old.some(p => down[p.index][a]));
       // Menüs folgen nur einer Richtung, auch wenn der Stick schräg steht: der stärksten, bis sie losgelassen wird

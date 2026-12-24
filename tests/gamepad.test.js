@@ -126,8 +126,9 @@ test('Controller: ohne Rolltaste im Flug bleibt sie wirkungslos und zählt nicht
     assert.equal(g.held.roll, key); const r = g.poll([], DT); assert.equal(r.dropped, key); assert.equal(r.lost, key);
   }
   let g = ready(); g.rollKey = false; g.poll([pad({ 3: 1, 15: 1 })], DT); assert.equal(g.poll([], DT).dropped, true);   // die Lenkung zählt weiter
-  g = ready(); g.rollKey = false; g.poll([pad({ 3: 1 })], DT); g.rollKey = true; g.release(); g.poll([pad({ 3: 1 })], DT); assert.equal(g.held.roll, false);   // in den nächsten Flug hinein gehalten
-  g.poll([pad()], DT); g.poll([pad({ 3: 1 })], DT); assert.equal(g.held.roll, true);
+  g = ready(); g.rollKey = false; g.poll([pad({ 3: 1 })], DT); g.rollKey = true; g.release();   // in den nächsten Flug hinein gehalten: weder Rolle noch neue Benutzung
+  assert.equal(g.poll([pad({ 3: 1 })], DT).used, false); assert.equal(g.held.roll, false);
+  g.poll([pad()], DT); assert.equal(g.poll([pad({ 3: 1 })], DT).used, true); assert.equal(g.held.roll, true);
 });
 
 test('Controller: Lenkung und Ausfall folgen bei zwei Controllern derselben Halteschwelle', () => {
