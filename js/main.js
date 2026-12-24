@@ -96,7 +96,7 @@
   for (const r of document.querySelectorAll('#duel [type=radio]')) r.addEventListener('change', () => pick(() => { if (r.name === 'foe') duel.two = r.value === 'two'; else duel[r.name] = r.name === 'goal' ? +r.value : r.value; }));
   for (const [id, d] of [['prevArena', -1], ['nextArena', 1]]) $(id).addEventListener('click', () => pick(() => { duel.era = (duel.era + d + LEVELS.length) % LEVELS.length; }));
   // Nur hier werden die Controller neu verteilt: Bei Revanche und Neustart behält jeder seinen
-  $('takeoff').addEventListener('click', () => { audio.unlock(); seats.forEach(vacate); dogfight(); });
+  $('takeoff').addEventListener('click', () => { audio.unlock(); sel = chart.sel; seats.forEach(vacate); dogfight(); });   // die gewählte Station bleibt gewählt
   function duelEnd() {
     mode = 'end'; audio.motor(false);
     const w = world, i = w.winner, [a, b] = w.stats, [n, m] = sky.names, quote = s => s.shots ? `${Math.round(s.hits / s.shots * 100)} %` : 'kein Schuss', time = `${Math.floor(w.t / 60)}:${String(Math.floor(w.t % 60)).padStart(2, '0')}`;
