@@ -31,6 +31,10 @@ for (const [name, song] of Object.entries(KK.SONGS)) {
       assert.ok(sc.trim.length === 1 || sc.trim.length === 10, `${id}: Abgleich`);
     }
   });
+  test(`Musik ${name}: kein Spurname verdeckt eine fremde Rolle`, () => {
+    for (const [p, part] of Object.entries(song.parts)) for (const [id, t] of Object.entries(part.tracks))
+      assert.ok(id === t.role || !Object.values(part.tracks).some(o => o.role === id), `${p}: Spur ${id} hat die Rolle ${t.role}`);
+  });
   test(`Musik ${name}: alle Spuren gehen in der Schleife auf`, () => {
     for (const [p, part] of Object.entries(song.parts)) for (const [id, t] of Object.entries(part.tracks)) {
       assert.equal((part.bars * BAR) % t.len, 0, `${p} ${id}: Länge ${t.len}`); assert.ok(INSTRUMENTS[t.inst], `${p} ${id}: Instrument ${t.inst}`);

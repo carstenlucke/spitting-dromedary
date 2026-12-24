@@ -112,10 +112,10 @@
       toll: track('bell', 'comp', 0.34, c(['1_______', '........'], { base: 62 }), { pan: 0.3, send: 0.5 }), clock: track('tick', 'perc', 0.6, beat(['x...o...x...o...']), { pan: -0.3 }), timp: track('timp', 'perc', 0.5, beat(['x...............', 'x.......x.x.....']), { send: 0.3 }) })]
   ];
   const orchestra = sad => {
-    const all = {};
+    const all = {};                                                // das @ trennt Spur und Zeitalter, sonst hieße lead aus Zeitalter 2 wie die Rolle lead2
     ERAS.forEach(([mode, make], era) => {
       const M = MODE[sad && (mode === 'dur' || mode === 'lydisch') ? 'moll' : mode];
-      for (const [id, t] of Object.entries(make(o => line(TUNE, { map: M.map, ...o }), (p, o) => comp(M.ch, p, o)))) all[`${id}${era}`] = Object.assign(t, { era });
+      for (const [id, t] of Object.entries(make(o => line(TUNE, { map: M.map, ...o }), (p, o) => comp(M.ch, p, o)))) all[`${id}@${era}`] = Object.assign(t, { era });
     });
     return all;
   };
@@ -130,10 +130,10 @@
     scenes: {
       map: { trim: [0.72, 0.6, 0.81, 0.77, 0.58, 0.56, 0.5, 0.65, 0.51, 0.57], part: 'main' },
       scores: { trim: [1.15, 0.9, 1.22, 1.01, 0.73, 0.67, 0.68, 0.81, 0.58, 0.84], part: 'main', mix: { lead: 0, lead2: 0, comp: 0.9, bass: 0.8, perc: 0.4, keyer: 1 } },
-      controls: { trim: [0.75, 0.64, 1.55, 0.75, 0.53, 0.59, 0.5, 0.71, 0.41, 0.6], part: 'main', mix: QUIET, lp: 1100, vol: 0.85 }, settings: { trim: [0.78, 0.64, 1.58, 0.77, 0.53, 0.56, 0.51, 0.72, 0.46, 0.59], part: 'main', mix: QUIET, lp: 1100, vol: 0.85 },
+      controls: { trim: [0.75, 0.64, 1.17, 0.75, 0.53, 0.59, 0.5, 0.71, 0.41, 0.6], part: 'main', mix: QUIET, lp: 1100, vol: 0.85 }, settings: { trim: [0.78, 0.64, 1.2, 0.77, 0.53, 0.56, 0.51, 0.72, 0.46, 0.59], part: 'main', mix: QUIET, lp: 1100, vol: 0.85 },
       pause: { trim: [1.25, 0.83, 1.16, 0.85, 0.62, 0.64, 0.63, 0.72, 0.57, 0.85], part: 'pause', mix: { lead: 0, lead2: 0, comp: 0.55, bass: 0.8, perc: 0.3, idle: 1 }, vol: 0.75 },
       won: { trim: [0.81, 0.69, 0.86, 0.9, 0.69, 0.65, 0.58, 0.75, 0.62, 0.68], part: 'won', mix: { '*': 1 } },
-      lost: { trim: [1.15, 0.75, 2.54, 0.89, 0.72, 0.72, 0.68, 0.8, 0.6, 0.77], part: 'lost', mix: { lead: 0.9, comp: 0.7, bass: 0.7, lead2: 0.3, perc: 0 }, vol: 0.9 }
+      lost: { trim: [1.15, 0.75, 1.26, 0.89, 0.72, 0.72, 0.68, 0.8, 0.6, 0.77], part: 'lost', mix: { lead: 0.9, comp: 0.7, bass: 0.7, lead2: 0.3, perc: 0 }, vol: 0.9 }
     }
   };
 
