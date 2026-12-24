@@ -196,3 +196,9 @@ test('Zu zweit: ein unbenutzter Controller darf ausgehen, auch nach dem Wechsel 
 test('Zu zweit: ein geräumter Platz meldet keinen Verlust aus dem letzten Dogfight', () => {
   const s = table(); sit(s, at(0)); sit(s, at(0, { 15: 1 })); s.forEach(vacate); assert.equal(sit(s, at(1)), false);
 });
+
+test('Zu zweit: springt sofort ein anderer Controller ein, zählt auch dessen Ausfall', () => {
+  const s = table(), right = { 15: 1 }; sit(s, at(0), at(1)); sit(s, at(0), at(1, right));
+  assert.equal(sit(s, at(0), at(2, right)), true); assert.deepEqual(places(s), [0, 2]);   // der neue hält dieselbe Richtung
+  assert.equal(sit(s, at(0), at(2)), false); assert.equal(sit(s, at(0)), true);
+});

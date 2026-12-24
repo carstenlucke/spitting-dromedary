@@ -67,15 +67,14 @@
   // Gibt zurück, ob jemand den Controller verloren hat, mit dem er gerade spielt; ein unbenutzter darf ausgehen
   function seatPads(seats, list, dt) {
     const all = Array.from(list || []).filter(p => p && p.connected && p.mapping === 'standard'); let gone = false;
-    for (const s of seats) if (!all.some(p => p.index === s.index)) s.index = null;
+    for (const s of seats) if (s.index !== null && !all.some(p => p.index === s.index)) {   // erst abmelden, dann neu vergeben: Wer sofort einspringt, fängt ohne die alten Eingaben an
+      const { lost, dropped } = s.pad.poll([], dt); if (lost && (s.byPad || dropped)) gone = true;
+      s.index = null; s.byPad = false;
+    }
     const free = all.filter(p => !seats.some(s => s.index === p.index));
     if (free.length > 1 && seats.every(s => s.index === null)) seats[0].index = free.shift().index;
     for (const s of [seats[1], seats[0]]) if (s.index === null && free.length) s.index = free.shift().index;
-    for (const s of seats) {
-      const { used, lost, dropped } = s.pad.poll(all.filter(p => p.index === s.index), dt);
-      if (lost && (s.byPad || dropped)) { gone = true; s.byPad = false; }
-      if (used) s.byPad = true;
-    }
+    for (const s of seats) if (s.pad.poll(all.filter(p => p.index === s.index), dt).used) s.byPad = true;
     return gone;
   }
   Object.assign(KK, { Gamepads, padNames, vacate, seatPads });
