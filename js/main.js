@@ -112,6 +112,7 @@
   function duelSays(e) {
     const solo = !world.two, [win, lose] = [sky.names[e.by], sky.names[1 - e.by]];
     if (e.t === 'kill') return [solo ? (e.by ? (e.self ? 'Abgestürzt! Der Punkt geht ans Lama.' : 'Das Lama hat dich erwischt.') : e.self ? 'Das Lama ist abgestürzt. Punkt für dich!' : 'Abschuss! Punkt für dich.') : e.self ? `Das ${lose} ist abgestürzt. Punkt fürs ${win}.` : `Abschuss! Punkt fürs ${win}.`, 2.5];
+    if (e.t === 'tie') return ['Gleichstand! Der nächste Punkt entscheidet.', 3];
     if (e.t === 'ram') return ['Zusammenstoß! Kein Punkt.', 2.5];
     return (e.t === 'stall' || e.t === 'edge') && solo && !e.by ? SAY[e.t] : null;
   }
@@ -325,7 +326,7 @@
   // Ein Schritt im Dogfight; der Ton richtet sich nach der Bildmitte, weil dort niemand allein fliegt
   function duelStep() {
     world.step(1 / 60, [steer(0), steer(1)]); R.tick(1 / 60);
-    if (world.events.length) { R.events(world.events); for (const e of world.events) { audio.play(e, R.cam.x + R.W / 2); const m = duelSays(e); if (m) toast(...m); } world.events.length = 0; }
+    if (world.events.length) { R.events(world.events); for (const e of world.events) { audio.play(e, R.cam.x + R.W / 2); const m = duelSays(e); if (m) toast(...m); if (e.t === 'tie') $('scoreLabel').textContent = 'Verlängerung'; } world.events.length = 0; }
     if (toastT > 0 && (toastT -= 1 / 60) <= 0) $('toast').hidden = true;
     if (world.phase !== 'fight') duelEnd();
   }

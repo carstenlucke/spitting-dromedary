@@ -79,18 +79,21 @@
       if (p.hull <= 0) { p.falling = true; this.emit('down', p.x, p.y, { by: i }); }
     }
 
-    // Zusammenstöße und Punkte
+    // Zusammenstöße und Punkte. Erst zählen beide, dann steht der Sieger fest: Bei Gleichstand am Ziel geht es weiter, bis einer führt
     judge() {
       const [a, b] = this.pilots, up = p => !p.dead && !p.falling && p.safe <= 0;
       if (up(a) && up(b) && Math.hypot(a.x - b.x, a.y - b.y) < RAM) { a.rammed = b.rammed = true; for (const i of [0, 1]) this.as(i, () => this.crash()); this.emit('ram', a.x, a.y); }
+      let scored = false;
       this.pilots.forEach((p, i) => {
         if (p.out || !(p.dead || p.falling)) return;
         const foe = 1 - i; p.out = true;
         if (p.rammed || this.winner !== null) return;              // Zusammenstoß: beide zerlegt, kein Punkt
         if (!p.shot) this.stats[i].falls++;
         this.wins[foe]++; this.emit('kill', p.x, p.y, { by: foe, self: !p.shot });
-        if (this.wins[foe] >= this.goal) this.winner = foe;
+        scored = true;
       });
+      const [m, n] = this.wins; if (!scored || Math.max(m, n) < this.goal) return;
+      if (m === n) this.emit('tie', (a.x + b.x) / 2, (a.y + b.y) / 2); else this.winner = m > n ? 0 : 1;
     }
 
     /* ---------- Der Computer am Steuer von Pilot i ---------- */

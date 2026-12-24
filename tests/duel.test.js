@@ -86,3 +86,14 @@ test('Computer: stärkere Stufen gewinnen, stürzen nicht ab und rammen selten',
     assert.ok(won >= 9, `${names[strong]} gewinnt nur ${won} von 12`); assert.equal(falls, 0); assert.ok(rams / t * 60 < 0.8, `${rams} Zusammenstöße in ${Math.round(t)} s`);
   }
 });
+
+test('Beide im selben Schritt abgeschossen: beide Punkte zählen, bei Gleichstand am Ziel geht es weiter', () => {
+  const both = wins => { const w = two({ goal: 3 }); w.wins = wins; shoot(w, 0); shoot(w, 1); w.step(DT, [{}, {}]); return w; };
+  for (const [wins, winner] of [[[2, 1], 0], [[1, 2], 1], [[1, 1], null]]) { const w = both(wins); assert.equal(w.winner, winner); assert.ok(!w.events.some(e => e.t === 'tie')); }
+  for (const loser of [0, 1]) {
+    const w = both([2, 2]); assert.deepEqual(w.wins, [3, 3]); assert.equal(w.winner, null);
+    assert.equal(run(w, 4).filter(e => e.t === 'tie').length, 1); assert.equal(w.phase, 'fight');   // die Meldung kommt nur einmal
+    w.pilots.forEach((p, i) => put(p, 300 + i * 300, 150)); shoot(w, loser); w.step(DT, [{}, {}]); assert.equal(w.winner, 1 - loser);
+    shoot(w, 1 - loser); w.step(DT, [{}, {}]); assert.equal(w.winner, 1 - loser); assert.equal(w.wins[loser], 3);
+  }
+});

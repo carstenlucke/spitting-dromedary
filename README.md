@@ -42,7 +42,7 @@ Auf dem Rücken wirken ↑ und ↓ umgekehrt, bis die Maschine sich aufrichtet. 
 Auf der Karte im Hauptmenü öffnet das rot-blaue Bild „Dogfight“ das Duell Dromedar gegen Lama, allein gegen den Computer (drei Stärken) oder zu zweit an einem Rechner. Die Kulisse ist aus allen zehn Zeitaltern wählbar, auch aus noch gesperrten Leveln.
 
 - Beide fliegen dasselbe Flugzeug mit unbegrenzter Munition. Es gibt keine Bomben, keinen Treibstoffverbrauch und keine Bahn: Jede Bodenberührung ist ein Absturz.
-- Wer zuerst 3 oder 5 Abschüsse hat, gewinnt. Wer abstürzt, schenkt dem anderen den Punkt. Bei einem Zusammenstoß bekommt niemand einen.
+- Wer zuerst 3 oder 5 Abschüsse hat, gewinnt. Wer abstürzt, schenkt dem anderen den Punkt. Bei einem Zusammenstoß bekommt niemand einen. Steht es am Ziel unentschieden, weil beide zugleich abgeschossen werden, geht es weiter, bis einer führt.
 - Nach dem Neustart flackert ein Flugzeug zwei Sekunden lang und kann nicht getroffen werden.
 - „Flugschüler“ verhindert auch hier den Strömungsabriss. Den halben Schaden gibt es nur gegen den Computer.
 
