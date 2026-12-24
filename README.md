@@ -58,7 +58,8 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 ## Regeln
 
 - Alle Hauptziele zerstören (rote Punkte auf der Karte), dann auf der eigenen Bahn landen.
-- Auf der Bahn stehen füllt Treibstoff, Munition, Bomben und Rumpf auf.
+- Wenn das Flugzeug auf der Bahn steht, läuft die Bodencrew aus dem Häuschen, tankt, lädt und flickt den Rumpf. Wer früher Gas gibt, fliegt mit dem los, was schon an Bord ist.
+- Nach der letzten Landung jubelt die Crew, dann ist das Level gewonnen.
 - Zum Landen: wenig Gas, flacher Winkel.
 - Nach dem Sieg im letzten Level läuft der Abspann. Enter, Esc oder „Überspringen“ beendet ihn, danach lässt er sich im Hauptmenü wieder ansehen.
 - Mit leerem Tank bleibt nur ein kurzer Gleitflug, auch für Flugschüler. Vorher erscheint eine Warnung.
@@ -100,7 +101,7 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 | `js/credits.js` | Abspann „Heimflug“: Zeitplan, Texte, Figuren und Bild |
 | `js/variants.js` | Weitere Menümusik zum Ausprobieren, wird nur auf Wunsch geladen |
 | `js/chart.js` | Levelauswahl als Flugkarte: Kartenbild, Route, Stationen im Quer- und Hochformat, Losfliegen-Banner und Telegrammstempel |
-| `js/scores.js` | Bestenliste je Level: Einsortieren, Namen bereinigen |
+| `js/scores.js` | Abrechnung und Bestenliste je Level: Einsortieren, Namen bereinigen |
 | `js/gamepad.js` | Controller: übersetzt Sticks und Tasten in Flug- und Menüaktionen, ohne DOM |
 | `js/main.js` | Eingabe, Menüs, Bildschleife |
 | `site/` | Landingpage für GitHub Pages |
@@ -135,4 +136,4 @@ Kommt ein Level dazu, braucht es in `site/build.js` einen Eintrag in `ERAS`, son
 
 ## Tests
 
-`node --test tests/` prüft Flugverhalten, Regeln, Controller-Belegung, Bestenliste, Musikstücke, Abspann und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.
+`node --test tests/` prüft Flugverhalten, Regeln, Controller-Belegung, Bestenliste, Wolken, Musikstücke, Abspann und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.

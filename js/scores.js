@@ -1,4 +1,4 @@
-/* Bestenliste: je Level die zehn besten Ergebnisse, ohne DOM und ohne Speicherzugriff. */
+/* Abrechnung und Bestenliste: je Level die zehn besten Ergebnisse, ohne DOM und ohne Speicherzugriff. */
 (function (root) {
   'use strict';
   const KK = root.KK = root.KK || {};
@@ -16,6 +16,11 @@
     if (i >= SIZE) return 0;
     list.splice(i, 0, entry); list.length = Math.min(list.length, SIZE);
     return i + 1;
+  }
+  // Abrechnung eines gewonnenen Levels. Kopiert die Werte: Was danach noch in der Welt geschieht, zählt nicht mehr.
+  function outcome(w) {
+    const { score, lives, animalsHit } = w;
+    return { score, lives, animalsHit, medals: w.medals(), total: score + lives * 500 + (animalsHit ? 0 : 500) };
   }
   // Führt den Fortschritt mit dem gespeicherten Stand zusammen: Den kann ein zweiter Tab inzwischen geändert haben,
   // und er ist veraltet, wenn das letzte Speichern scheiterte. Einstellungen bleiben, wie dieser Tab sie anzeigt.
@@ -36,5 +41,5 @@
     }
     return save;
   }
-  Object.assign(KK, { addScore, adoptProgress, cleanName, SCORE_SIZE: SIZE, NAME_MAX: NAME, NOBODY });
+  Object.assign(KK, { addScore, outcome, adoptProgress, cleanName, SCORE_SIZE: SIZE, NAME_MAX: NAME, NOBODY });
 })(typeof window === 'undefined' ? globalThis : window);
