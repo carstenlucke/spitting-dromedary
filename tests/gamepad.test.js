@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/gamepad.js');
-const { Gamepads, padNames } = globalThis.KK;
+const { Gamepads, padNames, vacate, seatPads } = globalThis.KK;
 const DT = 1 / 60;
 const pad = (pressed = {}, axes = [0, 0, 0, 0], extra = {}) => ({ index: 0, id: 'DUALSHOCK 4 Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)', connected: true, mapping: 'standard', axes, buttons: Array.from({ length: 18 }, (_, i) => ({ value: +(pressed[i] || 0), pressed: !!pressed[i] })), ...extra });
 const ready = () => { const g = new Gamepads(); g.poll([pad()], DT); return g; };
@@ -165,4 +165,40 @@ test('Controller: Aufschriften folgen dem benutzten, sonst dem ersten verbundene
   const xbox = b => pad(b, [0, 0], { index: 1, id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)' }), g = new Gamepads(), fire = (...l) => { g.poll(l, DT); return g.names.fire; };
   assert.equal(fire(null, xbox()), 'A'); assert.equal(fire(pad(), xbox()), '✕'); assert.equal(fire(pad(), xbox({ 0: 1 })), 'A'); assert.equal(fire(pad(), xbox()), 'A');
   assert.equal(fire(pad()), '✕'); assert.equal(fire(), '✕');
+});
+
+const table = () => [{}, {}].map(vacate), at = (index, pressed) => pad(pressed, [0, 0], { index }), sit = (seats, ...l) => seatPads(seats, l, DT), places = seats => seats.map(s => s.index);
+
+test('Zu zweit: ein Controller gehört Pilot 2, von zweien der erste Pilot 1', () => {
+  let s = table(); sit(s, at(0)); assert.deepEqual(places(s), [null, 0]);
+  s = table(); sit(s, at(0), at(1)); assert.deepEqual(places(s), [0, 1]);
+});
+
+test('Zu zweit: wer einen Platz hat, behält ihn', () => {
+  const s = table(); sit(s, at(0)); for (let i = 0; i < 3; i++) sit(s, at(0), at(1)); assert.deepEqual(places(s), [1, 0]);
+  sit(s, at(1)); assert.deepEqual(places(s), [1, null]); sit(s, at(0), at(1)); assert.deepEqual(places(s), [1, 0]);
+  s.forEach(vacate); sit(s, at(0), at(1)); assert.deepEqual(places(s), [0, 1]);
+});
+
+test('Zu zweit: jeder benutzte Controller zählt als Verlust, auch wenn der andere zuletzt dran war', () => {
+  for (const gone of [0, 1]) {
+    const s = table(), left = at(1 - gone); sit(s, at(0), at(1)); sit(s, at(0, { 0: 1 }), at(1, { 0: 1 })); sit(s, at(0), at(1)); sit(s, ...(gone ? [at(0, { 0: 1 }), at(1)] : [at(0), at(1, { 0: 1 })]));
+    assert.equal(sit(s, left), true, `Controller ${gone}`); assert.equal(sit(s, left), false);
+  }
+});
+
+test('Zu zweit: ein unbenutzter Controller darf ausgehen, auch nach dem Wechsel zur Tastatur', () => {
+  const s = table(); sit(s, at(0)); assert.equal(sit(s), false);
+  sit(s, at(0)); sit(s, at(0, { 0: 1 })); sit(s, at(0)); s[0].byPad = false; assert.equal(sit(s), true);   // Tasten von Pilot 1 ändern für Pilot 2 nichts
+  sit(s, at(0)); sit(s, at(0, { 0: 1 })); sit(s, at(0)); s[1].byPad = false; assert.equal(sit(s), false);
+});
+
+test('Zu zweit: ein geräumter Platz meldet keinen Verlust aus dem letzten Dogfight', () => {
+  const s = table(); sit(s, at(0)); sit(s, at(0, { 15: 1 })); s.forEach(vacate); assert.equal(sit(s, at(1)), false);
+});
+
+test('Zu zweit: springt sofort ein anderer Controller ein, zählt auch dessen Ausfall', () => {
+  const s = table(), right = { 15: 1 }; sit(s, at(0), at(1)); sit(s, at(0), at(1, right));
+  assert.equal(sit(s, at(0), at(2, right)), true); assert.deepEqual(places(s), [0, 2]);   // der neue hält dieselbe Richtung
+  assert.equal(sit(s, at(0), at(2)), false); assert.equal(sit(s, at(0)), true);
 });
