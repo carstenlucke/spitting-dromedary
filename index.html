@@ -137,7 +137,8 @@ body:not(.playing) #dash{display:none}
   <section id="settings" class="sheet" aria-label="Einstellungen" hidden><div class="sheaf" style="--w:520px"><div class="wire"><div class="form"><h2>Einstellungen</h2><div class="body opts">
     <label class="opt"><input type="checkbox" id="easy"> <span><b>Flugschüler</b> Kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
     <label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
-    <label class="opt"><input type="checkbox" id="sound"> <span><b>Ton</b> Motor, MG und Einschläge</span></label>
+    <label class="opt"><input type="checkbox" id="sound"> <span><b>Ton</b> Motor, MG, Einschläge und Musik</span></label>
+    <label class="opt"><input type="checkbox" id="music"> <span><b>Musik</b> In den Menüs, nie im Flug</span></label>
     <fieldset><legend>Rolle nach dem Looping</legend>
     <label class="opt"><input type="radio" name="roll" value="auto"> <span><b>Wie bisher</b> Rollt kurz nach dem Loslassen von selbst</span></label>
     <label class="opt"><input type="radio" name="roll" value="key"> <span><b>Rolltaste</b> Nur du rollst, mit C oder R</span></label>
@@ -176,6 +177,8 @@ body:not(.playing) #dash{display:none}
 <script src="js/render.js"></script>
 <script src="js/chart.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/music.js"></script>
+<script src="js/songs.js"></script>
 <script src="js/scores.js"></script>
 <script src="js/gamepad.js"></script>
 <script src="js/main.js"></script>
