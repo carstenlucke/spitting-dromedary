@@ -22,7 +22,7 @@ Die Schriften liegen in `fonts/` (SIL Open Font License), es wird nichts nachgel
 | Leertaste | Maschinengewehr |
 | B, X oder Umschalt | Bombe |
 | P oder Esc | Pause |
-| M | Ton an / aus |
+| M | Ton an / aus (die Menümusik lässt sich in den Einstellungen einzeln abschalten) |
 
 Auf Touch-Geräten erscheinen Schaltflächen.
 
@@ -80,11 +80,21 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 | `js/sprites.js` | Figuren als Formenlisten mit Tonwerten statt Farben |
 | `js/render.js` | Darstellung; Druckfarben je Zeitalter in `THEMES`, Figurengröße in `Z`, Bildausschnitt in `VIEW` |
 | `js/audio.js` | Erzeugte Töne (Web Audio) |
+| `js/music.js` | Musik (Web Audio): Instrumente, Notenschrift, Abspielgerät |
+| `js/songs.js` | Menümusik „Karawane“ mit einer Fassung je Menü |
+| `js/variants.js` | Weitere Menümusik zum Ausprobieren, wird nur auf Wunsch geladen |
 | `js/chart.js` | Levelauswahl als Flugkarte: Kartenbild, Route, Stationen im Quer- und Hochformat, Losfliegen-Banner und Telegrammstempel |
 | `js/scores.js` | Bestenliste je Level: Einsortieren, Namen bereinigen |
 | `js/gamepad.js` | Controller: übersetzt Sticks und Tasten in Flug- und Menüaktionen, ohne DOM |
 | `js/main.js` | Eingabe, Menüs, Bildschleife |
 | `site/` | Landingpage für GitHub Pages |
+
+## Musik
+
+In den Menüs läuft „Karawane“, im Flug schweigt die Musik. Zwei weitere Stücke liegen in `js/variants.js` und lassen sich im Spiel ausprobieren:
+
+- `index.html?musik=zeitreise`: eine Melodie in zehn Besetzungen, das Orchester wechselt mit dem gewählten Level
+- `index.html?musik=flugwetter`: Wind, Klangflächen und Harfe, ohne Ohrwurm
 
 ## Version
 
@@ -107,4 +117,4 @@ Kommt ein Level dazu, braucht es in `site/build.js` einen Eintrag in `ERAS`, son
 
 ## Tests
 
-`node --test tests/` prüft Flugverhalten, Regeln, Controller-Belegung, Bestenliste und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.
+`node --test tests/` prüft Flugverhalten, Regeln, Controller-Belegung, Bestenliste, Musikstücke und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.

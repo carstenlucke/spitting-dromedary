@@ -6,6 +6,7 @@
   // iOS schaltet Web Audio mit dem Stummschalter ab, außer die Seite meldet sich als Wiedergabe an. Bei „Ton aus“ darf fremde Musik weiterlaufen.
   const session = () => { try { if (root.navigator.audioSession) root.navigator.audioSession.type = muted ? 'ambient' : 'playback'; } catch (e) { /* egal */ } };
   const A = KK.audio = {
+    get ctx() { return ac; }, get out() { return out; },            // für die Musik, damit „Ton aus“ auch sie stummschaltet
     get running() { return !!ac && ac.state === 'running'; },
     unlock() {
       if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }   // 'suspended', auf iOS nach Anruf oder App-Wechsel auch 'interrupted'
