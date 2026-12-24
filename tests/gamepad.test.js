@@ -120,12 +120,14 @@ test('Controller: nur wirksame Flugaktionen zählen beim Ausfall als Steuern', (
   g = ready(); g.poll([pad(), b([0, 0])], DT); g.poll([pad({ 15: 1 }), b([0.4, 0])], DT); assert.equal(gone(g, pad({ 15: 1 })), false);   // nur der andere steuert
 });
 
-test('Controller: ohne Rolltaste im Flug bleibt sie wirkungslos und zählt beim Ausfall nicht als Steuern', () => {
+test('Controller: ohne Rolltaste im Flug bleibt sie wirkungslos und zählt nicht als Benutzung', () => {
   for (const [key, i] of [[false, 3], [false, 4], [true, 3], [true, 4]]) {
-    const g = ready(); g.rollKey = key; g.poll([pad({ [i]: 1 })], DT);
-    assert.equal(g.held.roll, key); assert.equal(g.poll([], DT).dropped, key);
+    const g = ready(); g.rollKey = key; assert.equal(g.poll([pad({ [i]: 1 })], DT).used, key);
+    assert.equal(g.held.roll, key); const r = g.poll([], DT); assert.equal(r.dropped, key); assert.equal(r.lost, key);
   }
-  const g = ready(); g.rollKey = false; g.poll([pad({ 3: 1, 15: 1 })], DT); assert.equal(g.poll([], DT).dropped, true);   // die Lenkung zählt weiter
+  let g = ready(); g.rollKey = false; g.poll([pad({ 3: 1, 15: 1 })], DT); assert.equal(g.poll([], DT).dropped, true);   // die Lenkung zählt weiter
+  g = ready(); g.rollKey = false; g.poll([pad({ 3: 1 })], DT); g.rollKey = true; g.release(); g.poll([pad({ 3: 1 })], DT); assert.equal(g.held.roll, false);   // in den nächsten Flug hinein gehalten
+  g.poll([pad()], DT); g.poll([pad({ 3: 1 })], DT); assert.equal(g.held.roll, true);
 });
 
 test('Controller: Lenkung und Ausfall folgen bei zwei Controllern derselben Halteschwelle', () => {
