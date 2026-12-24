@@ -58,5 +58,25 @@
     // Was gedrückt ist, entscheidet erst das nächste poll(), denn seit dem letzten kann etwas dazugekommen sein
     release() { this.nav = this.repeat = null; this.locked = this.fresh = true; for (const a of TRIGGERS) this.held[a] = false; }
   }
-  Object.assign(KK, { Gamepads, padNames });
+
+  /* ---------- Zu zweit: je Platz ein eigener Controller ---------- */
+  // Platz räumen, zum Beispiel vor einem neuen Dogfight. byPad: zuletzt hat hier der Controller gesteuert, nicht Tastatur oder Berührung
+  const vacate = seat => Object.assign(seat, { pad: new Gamepads(), index: null, byPad: false });
+  // Einmal je Bild. Der einzige Controller gehört Pilot 2, denn an der Tastatur sitzt schon jemand; von zweien gehört der erste Pilot 1.
+  // Wer einen Platz hat, behält ihn, auch wenn der andere Controller ausgeht oder einer dazukommt.
+  // Gibt zurück, ob jemand den Controller verloren hat, mit dem er gerade spielt; ein unbenutzter darf ausgehen
+  function seatPads(seats, list, dt) {
+    const all = Array.from(list || []).filter(p => p && p.connected && p.mapping === 'standard'); let gone = false;
+    for (const s of seats) if (!all.some(p => p.index === s.index)) s.index = null;
+    const free = all.filter(p => !seats.some(s => s.index === p.index));
+    if (free.length > 1 && seats.every(s => s.index === null)) seats[0].index = free.shift().index;
+    for (const s of [seats[1], seats[0]]) if (s.index === null && free.length) s.index = free.shift().index;
+    for (const s of seats) {
+      const { used, lost, dropped } = s.pad.poll(all.filter(p => p.index === s.index), dt);
+      if (lost && (s.byPad || dropped)) { gone = true; s.byPad = false; }
+      if (used) s.byPad = true;
+    }
+    return gone;
+  }
+  Object.assign(KK, { Gamepads, padNames, vacate, seatPads });
 })(typeof window === 'undefined' ? globalThis : window);

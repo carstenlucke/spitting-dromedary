@@ -1,7 +1,7 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, ROLLS, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Credits, Gamepads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY, Duel, SKILLS, DuelView, duelPoster } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, ROLLS, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Credits, Gamepads, vacate, seatPads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY, Duel, SKILLS, DuelView, duelPoster } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
   const field = new Renderer($('view')), sky = new DuelView($('view'));   // Kampagne und Dogfight teilen sich die Leinwand
   let R = field;
@@ -24,7 +24,7 @@
   // Zu zweit im Dogfight: Pilot 1 links auf der Tastatur, Pilot 2 rechts. Jeder Platz hat eigene Tasten und einen eigenen Controller
   const PAIR = { KeyW: [0, 'up'], KeyS: [0, 'down'], KeyA: [0, 'left'], KeyD: [0, 'right'], Space: [0, 'fire'], KeyC: [0, 'roll'], KeyR: [0, 'roll'],
     ArrowUp: [1, 'up'], ArrowDown: [1, 'down'], ArrowLeft: [1, 'left'], ArrowRight: [1, 'right'], Enter: [1, 'fire'], NumpadEnter: [1, 'fire'], Numpad0: [1, 'fire'], ShiftRight: [1, 'roll'] };
-  const seats = [{ keys, pad: new Gamepads(), index: null }, { keys: {}, pad: new Gamepads(), index: null }];
+  const seats = [{ keys }, { keys: {} }]; seats.forEach(vacate);
   const flying = () => mode === 'play' || mode === 'pause' || mode === 'end' ? world.pilots : null, pair = () => !!flying() && world.two;
   const press = e => pair() ? PAIR[e.code] : keyOf(e) && [0, keyOf(e)];
   const isKey = (e, c) => e.code === 'Key' + c || (!e.code && (e.key || '').toUpperCase() === c);
@@ -81,7 +81,6 @@
   /* ---------- Dogfight ---------- */
   function dogfight() {
     const l = LEVELS[duel.era], names = duel.two ? ['Dromedar', 'Lama'] : ['Du', 'Lama']; sky.names = names;
-    for (const s of seats) s.index = null;
     enter(new Duel({ era: duel.era, goal: duel.goal, bots: [null, duel.two ? null : duel.skill], easy: save.easy, roll: save.roll, seed: Date.now() % 1e6 }), sky);
     $('again').textContent = 'Dogfight neu starten'; $('scoreLabel').textContent = `Bis ${duel.goal} Abschüsse`; $('lvName').textContent = l.name; $('lvYear').textContent = `Dogfight, ${l.year}`; names.forEach((n, i) => { $('ace' + i).textContent = n; });
     for (const id of ['pips0', 'pips1']) $(id).replaceChildren(...Array.from({ length: duel.goal }, () => document.createElement('i')));
@@ -96,7 +95,8 @@
   const pick = fn => { change(() => { fn(); save.duel = duel; }); hangar(); };
   for (const r of document.querySelectorAll('#duel [type=radio]')) r.addEventListener('change', () => pick(() => { if (r.name === 'foe') duel.two = r.value === 'two'; else duel[r.name] = r.name === 'goal' ? +r.value : r.value; }));
   for (const [id, d] of [['prevArena', -1], ['nextArena', 1]]) $(id).addEventListener('click', () => pick(() => { duel.era = (duel.era + d + LEVELS.length) % LEVELS.length; }));
-  $('takeoff').addEventListener('click', () => { audio.unlock(); dogfight(); });
+  // Nur hier werden die Controller neu verteilt: Bei Revanche und Neustart behält jeder seinen
+  $('takeoff').addEventListener('click', () => { audio.unlock(); seats.forEach(vacate); dogfight(); });
   function duelEnd() {
     mode = 'end'; audio.motor(false);
     const w = world, i = w.winner, [a, b] = w.stats, [n, m] = sky.names, quote = s => s.shots ? `${Math.round(s.hits / s.shots * 100)} %` : 'kein Schuss', time = `${Math.floor(w.t / 60)}:${String(Math.floor(w.t % 60)).padStart(2, '0')}`;
@@ -224,7 +224,7 @@
     }
     if (isKey(e, 'M') && !e.repeat) { change(() => mute(!save.mute)); return; }
     if ((isKey(e, 'P') || e.key === 'Escape') && !e.repeat) { pause(mode === 'play'); return; }
-    const k = mode === 'play' && press(e); if (k) { if (!e.repeat || k[1] !== 'roll') seats[k[0]].keys[k[1]] = true; e.preventDefault(); }   // eine über die Pause gehaltene Rolltaste rollt nicht noch einmal
+    const k = mode === 'play' && press(e); if (k) { seats[k[0]].byPad = false; if (!e.repeat || k[1] !== 'roll') seats[k[0]].keys[k[1]] = true; e.preventDefault(); }   // eine über die Pause gehaltene Rolltaste rollt nicht noch einmal
   });
   addEventListener('keyup', e => { const k = press(e); if (k) seats[k[0]].keys[k[1]] = false; });
   // Die Musik hier anhalten: Im Hintergrund kommt oft kein Bild mehr, das es nachholen könnte
@@ -232,28 +232,18 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); music.update(null); } });
   for (const t of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(t, () => audio.unlock());   // Bei Berührung geben Browser den Ton erst beim Loslassen frei
   for (const b of document.querySelectorAll('[data-key]')) {
-    const on = v => e => { e.preventDefault(); keys[b.dataset.key] = v; b.classList.toggle('on', v); if (v && b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } };
+    const on = v => e => { e.preventDefault(); keys[b.dataset.key] = v; if (v) seats[0].byPad = false; b.classList.toggle('on', v); if (v && b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } };
     b.addEventListener('pointerdown', on(true)); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, on(false)); b.addEventListener('contextmenu', e => e.preventDefault());
   }
 
   // Controller: im Flug lenkt gamepad.held über steer(), hier folgen Pause und Menüs
   const pads = () => { try { return navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { return []; /* in fremden Rahmen gesperrt */ } };
-  // Zu zweit: Der einzige Controller gehört Pilot 2, denn an der Tastatur sitzt schon jemand; von zweien gehört der erste Pilot 1.
-  // Wer einen Platz hat, behält ihn, auch wenn der andere Controller ausgeht oder einer dazukommt
-  function seatPads(list, dt) {
-    const all = Array.from(list || []).filter(p => p && p.connected && p.mapping === 'standard');
-    for (const s of seats) if (!all.some(p => p.index === s.index)) s.index = null;
-    const free = all.filter(p => !seats.some(s => s.index === p.index));
-    if (free.length > 1 && seats.every(s => s.index === null)) seats[0].index = free.shift().index;
-    for (const s of [seats[1], seats[0]]) if (s.index === null && free.length) s.index = free.shift().index;
-    for (const s of seats) s.pad.poll(all.filter(p => p.index === s.index), dt);
-  }
   function setByPad(on) { if (byPad !== on) { byPad = on; document.body.classList.toggle('gamepad', on); } }
   for (const t of ['keydown', 'pointerdown']) addEventListener(t, () => setByPad(false), true);
   function padInput(dt) {
-    const list = pads(), { used, lost, dropped, events } = gamepad.poll(list, dt); if (pair()) seatPads(list, dt);
-    // Wer an der Tastatur spielt, wird nicht gestört, wenn sich ein unbenutzter Controller abschaltet
-    const gone = lost && (byPad || dropped), paused = gone && mode === 'play';
+    const list = pads(), { used, lost, dropped, events } = gamepad.poll(list, dt);
+    // Wer an der Tastatur spielt, wird nicht gestört, wenn sich ein unbenutzter Controller abschaltet. Zu zweit zählt das je Platz
+    const gone = pair() ? seatPads(seats, list, dt) : lost && (byPad || dropped), paused = gone && mode === 'play';
     if (gone) { setByPad(false); pause(true, 'Die Verbindung zum Controller ist weg.'); }
     if (used && document.hasFocus()) { setByPad(true); audio.unlock(); }
     if (padLabels !== gamepad.names) { padLabels = gamepad.names; padKeys(); }
