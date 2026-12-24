@@ -73,5 +73,18 @@
       g.save(); g.translate(x, H / 2 - 270 * s + (t === null ? 0 : Math.sin(t * 1.7 + i * 1.3) * 3)); g.scale(dir * s, s); hero.plane(g, t === null ? null : t + i * 1.3, 0, false, who); g.restore();
     });
   }
-  Object.assign(KK, { DuelView, duelPoster: poster, duelBlue: blue });
+  // Rundes Bild für die Karte: Dromedar und Lama Nase an Nase, durch einen Blitz getrennt. r: Radius, links oben bei 0, 0
+  function badge(g, r, t = null) {
+    const P = hero.P, B = blue(P), R = r * 0.94, bolt = [[0.16, -1.1], [-0.1, -0.3], [0.12, -0.22], [-0.16, 1.1]].map(([x, y]) => [x * r, y * r]), s = r / 330;
+    g.save(); g.translate(r, r);
+    [['dromedar', P.ac, -1], ['lama', B, 1]].forEach(([who, c, d]) => {
+      g.save(); g.beginPath(); g.arc(0, 0, R, 0, 7); g.clip(); g.beginPath(); for (const p of bolt) g.lineTo(...p); g.lineTo(d * r * 2, r * 1.1); g.lineTo(d * r * 2, -r * 1.1); g.clip();
+      g.fillStyle = mix(c, P.l, 0.28); g.fillRect(-r, -r, r * 2, r * 2); hero.disc(g, mix(c, P.p, 0.6), d * r * 0.5, -r * 0.1, r * 0.62);
+      g.translate(d * r * 1.98, -r * 0.36 + (t === null ? 0 : Math.sin(t * 2 + d) * r * 0.016)); g.scale(-d * s, s); hero.plane(g, t, 0, false, who); g.restore();
+    });
+    g.save(); g.beginPath(); g.arc(0, 0, R, 0, 7); g.clip(); g.strokeStyle = '#fff6e0'; g.lineWidth = r * 0.055; g.beginPath(); for (const p of bolt) g.lineTo(...p); g.stroke(); g.restore();
+    [[P.ac, 0.5], [B, -0.5]].forEach(([c, a]) => { g.strokeStyle = c; g.lineWidth = r * 0.075; g.beginPath(); g.arc(0, 0, R, a * Math.PI, (a + 1) * Math.PI); g.stroke(); });
+    g.restore();
+  }
+  Object.assign(KK, { DuelView, duelPoster: poster, duelBadge: badge, duelBlue: blue });
 })(window);

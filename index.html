@@ -114,7 +114,9 @@ body:not(.playing) #dash{display:none}
 .duel #dash{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto minmax(0,1fr)}.duel #mid{order:2}
 .duel #pad{grid-template-columns:repeat(5,minmax(0,1fr))}.duel.rollkey #pad{grid-template-columns:repeat(6,minmax(0,1fr))}
 #duel [data-close]{text-decoration:none}#duel [data-close]:is(:focus-visible,.gamepad :focus){text-decoration:underline;text-decoration-thickness:3px}
-.tall #chart nav:has(#replay:not([hidden])){flex-wrap:wrap}.tall #replay{margin-left:calc(var(--u)*185px)}/* zweite Zeile: zwischen Farnsumpf und Kompassrose */
+#openDuel{position:absolute;translate:-50% 0;padding:0;background:none;border:0;line-height:1.25;text-align:center}#badge{display:block;margin:0 auto calc(var(--u)*5px)}#openDuel:hover b{color:var(--ac)}
+#openDuel .label>*{display:table;margin:0 auto;white-space:nowrap}#openDuel b{font-size:max(19px,calc(var(--u)*34px));font-weight:400;line-height:1.12}#openDuel .label>span{font-size:max(12.5px,calc(var(--u)*16px));font-weight:500}
+.low #openDuel .label>span{display:none}.tall #openDuel{translate:none;display:flex;align-items:center;gap:calc(var(--u)*11px);text-align:left}.tall #badge{margin:0}.tall #openDuel .label>*{margin:0}.tall #openDuel b{font-size:calc(var(--u)*28px)}.tall #openDuel .label>span{font-size:calc(var(--u)*13.5px)}
 #rivals{display:block;width:100%;height:clamp(96px,17vh,160px);border-block:1.5px solid var(--d)}#duel h2{padding-bottom:3px}#duel .body{border-top:0;padding-top:12px}
 .pickrow{margin:0;padding:7px 0;border:0;border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet));display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center}.pickrow legend{float:left;padding:0;font-weight:600}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg label{position:relative;display:grid;place-items:center;min-width:44px;min-height:38px;padding:3px 13px;cursor:pointer;background:color-mix(in srgb,var(--p) 88%,#fff);box-shadow:2px 2px 0 rgba(43,42,34,.2)}
@@ -136,7 +138,8 @@ body:not(.playing) #dash{display:none}
   <section id="title" class="sheet">
     <div id="chart">
       <canvas id="art" aria-hidden="true"></canvas>
-      <header><h1>Spitting Dromedary</h1><nav aria-label="Menü" class="lg"><button id="openDuel" data-open="duel">Dogfight</button><button id="showScores" data-open="scores">Bestenliste</button><button data-open="controls">Steuerung</button><button data-open="settings">Einstellungen</button><button id="replay" hidden>Abspann</button></nav></header>
+      <header><h1>Spitting Dromedary</h1><nav aria-label="Menü" class="lg"><button id="showScores" data-open="scores">Bestenliste</button><button data-open="controls">Steuerung</button><button data-open="settings">Einstellungen</button><button id="replay" hidden>Abspann</button></nav></header>
+      <button id="openDuel" data-open="duel" aria-label="Dogfight, Dromedar gegen Lama"><canvas id="badge" aria-hidden="true"></canvas><span class="label"><b class="lg">Dogfight</b><span>Dromedar gegen Lama</span></span></button>
       <ol id="levels" aria-label="Level"></ol>
       <canvas id="plane" aria-hidden="true"></canvas>
     </div>

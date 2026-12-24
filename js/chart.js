@@ -5,7 +5,7 @@
   const P = palette(THEMES.weltkrieg), PAPER = P.p;                 // die Karte selbst ist in den Farben von 1917 gedruckt
   const MARKS = ['trex', 'elephant', 'castle', 'loco', 'hangar', 'panzer', 'radome', 'quad', 'crab', 'chrono'];
   // Kartenpunkte im Querformat, bezogen auf 1440 × 900
-  const WIDE = { home: [92, 800], at: [[258, 716], [470, 778], [690, 716], [912, 778], [1150, 716], [1300, 470], [1070, 372], [800, 470], [880, 196], [1236, 196]] };
+  const WIDE = { home: [92, 800], duel: [636, 330], at: [[258, 716], [470, 778], [690, 716], [912, 778], [1150, 716], [1300, 470], [1070, 372], [800, 470], [880, 196], [1236, 196]] };
 
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const trace = (g, pts) => pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
@@ -45,9 +45,9 @@
   }
 
   class Chart {
-    // ui: { title, chart, art, plane, levels, name, brief, best, go, flag }, onStart(i) startet ein Level
+    // ui: { title, chart, art, plane, levels, name, brief, best, go, flag, duel, badge }, onStart(i) startet ein Level. Ohne duel und badge zeigt die Karte keinen Dogfight
     constructor(ui, onStart) {
-      Object.assign(this, { ui, onStart, sel: 0, open: 1, pos: 0, W: 0, H: 0, t: 0, calm: matchMedia('(prefers-reduced-motion: reduce)') });
+      Object.assign(this, { ui, onStart, sel: 0, open: 1, pos: 0, W: 0, H: 0, t: 0, drawn: 0, calm: matchMedia('(prefers-reduced-motion: reduce)') });
       ui.levels.addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (!b) return; const i = +b.dataset.level; if (i === this.sel) onStart(i); else this.select(i); });
       ui.go.addEventListener('click', () => onStart(this.sel));
       if (document.fonts) document.fonts.ready.then(() => { if (this.W) this.draw(); });   // Schriftmaße stehen erst jetzt fest
@@ -80,19 +80,28 @@
       if (W === this.W && V === this.V) return;
       this.W = W; this.V = V; this.tall = W / V < 1.15;
       if (this.tall) {                                             // Hochformat: Route läuft im Zickzack nach unten, die Karte wird gescrollt
-        const u = this.u = Math.min(1.7, W / 390), row = 90 * u, top = 236 * u;
-        this.home = [40 * u, 200 * u]; this.at = LEVELS.map((l, i) => [W * (i % 2 ? 0.74 : 0.35), top + i * row]);
+        const u = this.u = Math.min(1.7, W / 390), row = 90 * u, duel = this.ui.duel ? 76 * u : 0, top = 236 * u + duel;   // der Dogfight steht zwischen Menü und Route
+        this.home = [40 * u, 200 * u + duel]; this.at = LEVELS.map((l, i) => [W * (i % 2 ? 0.74 : 0.35), top + i * row]);
         this.H = Math.max(V, top + 9 * row + 100 * u); this.r = 40 * u; this.big = 50 * u;
       } else {
         const u = this.u = Math.min(W / 1440, V / 900), low = V < 480, f = ([x, y]) => [x / 1440 * W, (y - (low ? 42 : 0)) / 900 * V];   // flache Handys: kleinere Fenster, Karte etwas höher
         this.home = f(WIDE.home); this.at = WIDE.at.map(f); this.H = V; this.r = (low ? 46 : 58) * u; this.big = (low ? 60 : 80) * u;
       }
-      box.classList.toggle('tall', this.tall); this.ui.chart.style.height = this.H + 'px'; this.ui.chart.style.setProperty('--u', this.u);
+      box.classList.toggle('tall', this.tall); box.classList.toggle('low', !this.tall && V < 480); this.ui.chart.style.height = this.H + 'px'; this.ui.chart.style.setProperty('--u', this.u);
       box.style.setProperty('--u', this.u);
       const h = this.tall ? 48 : Math.max(46, 62 * this.u), b = this.flag = this.tall ? { h, s: 1.2, band: 120, w: 176 } : { h, s: h / 27, band: h * 3.5, w: h * 5.4 };   // Losfliegen-Banner
       for (const [n, v] of [['gh', b.h], ['gb', b.band], ['gw', b.w]]) box.style.setProperty('--' + n, v + 'px');
-      this.route(); this.place(); this.draw(); this.fly(); this.wave();
+      this.spot(); this.route(); this.place(); this.draw(); this.fly(); this.wave();
     }
+
+    // Dogfight: eigene Station neben der Route, so groß wie ein Levelbild
+    spot() {
+      const { duel, badge } = this.ui; if (!duel) return;
+      const { u, tall } = this, low = this.V < 480, r = this.duelR = tall ? 32 * u : this.r, k = Math.min(2, root.devicePixelRatio || 1), [x, y] = tall ? [16 * u, 136 * u] : [(WIDE.duel[0] + (low ? 20 : 0)) / 1440 * this.W, (WIDE.duel[1] + (low ? 16 : 0)) / 900 * this.V - r];
+      badge.style.width = badge.style.height = r * 2 + 'px'; badge.width = badge.height = Math.round(r * 2 * k);
+      duel.style.left = x + 'px'; duel.style.top = y + 'px'; this.duelists();
+    }
+    duelists() { const cv = this.ui.badge, g = cv.getContext('2d'), k = cv.width / (this.duelR * 2); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, cv.width, cv.height); KK.duelBadge(g, this.duelR, this.calm.matches ? null : this.t); }
 
     // weiche Kurve durch alle Stationen, abgetastet in 24 Schritten je Abschnitt
     route() {
@@ -189,6 +198,7 @@
       if (d) { const v = Math.max(1.6, Math.abs(d) * 2.4) * dt; this.pos = Math.abs(d) <= v ? this.sel : this.pos + Math.sign(d) * v; }
       if (d || !this.calm.matches) this.fly();
       if (!this.calm.matches) this.wave();
+      if (!this.calm.matches && this.ui.duel && this.W && this.t - this.drawn > 0.05) { this.drawn = this.t; this.duelists(); }
     }
   }
   Object.assign(KK, { Chart, stamp });

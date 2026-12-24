@@ -39,7 +39,7 @@ Auf dem Rücken wirken ↑ und ↓ umgekehrt, bis die Maschine sich aufrichtet. 
 
 ### Dogfight
 
-Im Hauptmenü öffnet „Dogfight“ das Duell Dromedar gegen Lama, allein gegen den Computer (drei Stärken) oder zu zweit an einem Rechner. Die Kulisse ist aus allen zehn Zeitaltern wählbar, auch aus noch gesperrten Leveln.
+Auf der Karte im Hauptmenü öffnet das rot-blaue Bild „Dogfight“ das Duell Dromedar gegen Lama, allein gegen den Computer (drei Stärken) oder zu zweit an einem Rechner. Die Kulisse ist aus allen zehn Zeitaltern wählbar, auch aus noch gesperrten Leveln.
 
 - Beide fliegen dasselbe Flugzeug mit unbegrenzter Munition. Es gibt keine Bomben, keinen Treibstoffverbrauch und keine Bahn: Jede Bodenberührung ist ein Absturz.
 - Wer zuerst 3 oder 5 Abschüsse hat, gewinnt. Wer abstürzt, schenkt dem anderen den Punkt. Bei einem Zusammenstoß bekommt niemand einen.
@@ -108,7 +108,7 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 | `js/levels.js` | Die zehn Level als Daten: Gelände, Wind, Gegner, Flieger, Positionen |
 | `js/world.js` | Simulation und Regeln, ohne DOM; Flugwerte in `PHYS`, Rolle nach dem Looping in `ROLLS`, Bodenfiguren in `TYPES`, Flieger in `FLYERS`, Geschosse in `SHOTS` |
 | `js/duel.js` | Dogfight: zwei Piloten auf der Flugphysik aus `world.js`, Punkte und der Computer als Gegner (Stärken in `SKILLS`), ohne DOM |
-| `js/duelview.js` | Bild zum Dogfight: gemeinsame Kamera, Lama-Flugzeug, Namen, Kopfbild der Auswahl |
+| `js/duelview.js` | Bild zum Dogfight: gemeinsame Kamera, Lama-Flugzeug, Namen, Kopfbild der Auswahl und rundes Bild auf der Karte |
 | `js/bot.js` | Autopilot für die Tests |
 | `js/sprites.js` | Figuren als Formenlisten mit Tonwerten statt Farben |
 | `js/render.js` | Darstellung; Druckfarben je Zeitalter in `THEMES`, Figurengröße in `Z`, Bildausschnitt in `VIEW` |

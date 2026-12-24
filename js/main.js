@@ -60,7 +60,7 @@
     g.putImageData(d, 0, 0); document.documentElement.style.setProperty('--grain', `url(${c.toDataURL()})`);
   }
 
-  const chart = new Chart({ title: $('title'), chart: $('chart'), art: $('art'), plane: $('plane'), levels: $('levels'), name: $('pickName'), brief: $('pickBrief'), best: $('pickBest'), go: $('go'), flag: $('flag') }, i => { audio.unlock(); start(i); });
+  const chart = new Chart({ title: $('title'), chart: $('chart'), art: $('art'), plane: $('plane'), levels: $('levels'), name: $('pickName'), brief: $('pickBrief'), best: $('pickBest'), go: $('go'), flag: $('flag'), duel: $('openDuel'), badge: $('badge') }, i => { audio.unlock(); start(i); });
   function title() {
     mode = 'title'; audio.motor(false); $('toast').hidden = true; document.body.classList.remove('playing', 'duel'); inks('weltkrieg'); $('replay').hidden = !save.medals[LAST];
     show('title'); chart.show(save, sel);
@@ -270,12 +270,12 @@
     const sheet = document.querySelector('.sheet:not([hidden]):not([inert])'), at = document.activeElement, d = e === 'up' || e === 'left' ? -1 : 1;
     const focus = n => n && n.focus({ preventScroll: sheet.id === 'title' });
     if (sheet.id === 'title') {                                    // Karte: links und rechts wählt das Level, hoch geht ins Menü, runter zurück zur Karte
-      const menu = [...sheet.querySelectorAll('nav button:not([hidden])')], i = menu.indexOf(at);
+      const menu = [...sheet.querySelectorAll('nav button:not([hidden]), #openDuel')], i = menu.indexOf(at);
       if (e === 'ok') at && at.matches('#title button') ? at.click() : start(chart.sel);   // auch eine Station, die per Tab den Fokus hat
       else if (e === 'up') { if (i < 0) { if (chart.tall) sheet.scrollTo({ top: 0 }); focus(menu[0]); } }   // im Hochformat scrollt das Menü mit der Karte weg
       else if (e === 'down' || e === 'back') { at.blur(); if (i >= 0 && chart.tall) chart.select(chart.sel); }   // und zurück zur gewählten Station
       else if (i < 0) { chart.step(d); at.blur(); }
-      else focus(menu[i + d]);
+      else focus(menu[(i + d + menu.length) % menu.length]);     // im Kreis: links vom ersten Eintrag liegt der Dogfight
       return;
     }
     if (e === 'back') { mode === 'pause' ? pause(false) : mode === 'end' ? title() : close(); return; }
