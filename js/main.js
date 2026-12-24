@@ -90,6 +90,7 @@
     $('endRows').innerHTML = rows.map(([a, b]) => `<tr><td>${a}</td><td>${b.toLocaleString('de-DE')}</td></tr>`).join('');
     $('endMedals').innerHTML = won ? [0, 1, 2].map(i => `<i class="${i < m ? 'on' : ''}"></i>`).join('') : ''; $('endMedals').setAttribute('aria-label', won ? `${m} von 3 Schrauben` : '');
     $('next').textContent = !won ? 'Noch einmal' : lastLevel ? 'Zum Hauptmenü' : 'Nächster Einsatz';
+    $('end').querySelector('[data-title]').hidden = won && lastLevel;   // dort führt schon der Hauptknopf ins Menü
     $('next').onclick = () => !won ? start(cur) : lastLevel ? title() : start(cur + 1);
     $('endCard').classList.toggle('wide', won); $('endBoard').hidden = !won;
     if (won) $('endFrom').textContent = `Ort: ${LEVELS[cur].name}`;
