@@ -1,9 +1,9 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Gamepads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Credits, Gamepads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
-  const R = new Renderer($('view')), keys = {}, gamepad = new Gamepads(), HINT = 5.5;
+  const R = new Renderer($('view')), keys = {}, gamepad = new Gamepads(), film = new Credits($('film')), HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher geht es auch */ } } };
   const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, music: true, invert: false, roll: 'auto', name: '', scores: {} }, store.get());
   adoptProgress(save, store.get());                                // bringt falsch sortierte Listen früherer Versionen schon für die erste Anzeige in Ordnung
@@ -13,7 +13,7 @@
     adoptProgress(save, store.get(), renamed); fn(); if (store.set(save)) renamed.clear();
     if (mode === 'end' && !$('endBoard').hidden) ranking();         // das Zusammenführen kann die angezeigte Liste geändert haben
   };
-  let world, mode = 'title', view = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, result = null, shownBoard = 0, byPad = false, padWait = 0, padLabels = null;
+  let world, mode = 'title', view = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, result = null, shownBoard = 0, byPad = false, padWait = 0, padLabels = null, after = null;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', KeyC: 'roll', KeyR: 'roll', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb', c: 'roll', r: 'roll' };
   const keyOf = e => KEYS[e.code] || KEYS[e.key] || KEYS[(e.key || '').toLowerCase()];
@@ -21,7 +21,7 @@
   // Fenster umschalten; die Karte bleibt hinter ihren eigenen Fenstern sichtbar, ist dann aber gesperrt
   function show(id) {
     view = id;
-    gamepad.release(); padWait = id === 'end' ? 0.7 : 0;           // wer am Ende noch feuert, soll nicht gleich weiterklicken
+    gamepad.release(); padWait = id === 'end' || id === 'credits' ? 0.7 : 0;   // wer am Ende noch feuert, soll nicht gleich weiterklicken
     for (const s of document.querySelectorAll('.sheet')) s.hidden = s.id !== id && !(s.id === 'title' && mode === 'title');
     $('title').inert = id !== 'title';
     const f = id && $(id).querySelector('[data-first]:not([disabled])'); if (f) f.focus({ preventScroll: true });
@@ -29,9 +29,12 @@
   // Welche Fassung der Musik zum offenen Fenster gehört; im Flug keine. Am Ende heißt die Phase der Welt won oder lost.
   // Ohne Fokus ist Ruhe, auch wenn das Spiel neben einem anderen Fenster sichtbar bleibt.
   const tune = () => save.mute || !save.music || document.hidden || !document.hasFocus() ? null : view === 'title' ? 'map' : view === 'end' ? world.phase : view;
+  // Im Abspann bestimmt die Filmzeit Fassung, Zeitalter und Stelle der Musik
+  const filmMusic = () => { const c = tune() && film.cue; c ? music.update(c.scene, c.era, { song: 'zeitreise', at: c.at, eras: c.eras }) : music.update(null); };
   const era = () => mode !== 'title' ? cur : view === 'scores' ? shownBoard : chart.sel;
   const trial = new URLSearchParams(location.search).get('musik');   // weitere Stücke zum Ausprobieren, siehe variants.js
-  if (trial === 'zeitreise' || trial === 'flugwetter') { const s = document.createElement('script'); s.src = 'js/variants.js'; document.head.append(s); music.song = trial; }
+  if (trial === 'zeitreise') music.song = trial;
+  if (trial === 'flugwetter') { const s = document.createElement('script'); s.src = 'js/variants.js'; document.head.append(s); music.song = trial; }
   const set = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
   const bar = (id, k, low = Math.round(k * 100) < 26) => { const v = Math.round(k * 100), key = `${v} ${low}`; if (shown[id] !== key) { shown[id] = key; $(id).style.width = v + '%'; $(id).parentElement.classList.toggle('low', low); } };
   const toast = (msg, t = 3) => { $('toast').textContent = msg; $('toast').hidden = false; toastT = t; };
@@ -49,7 +52,7 @@
 
   const chart = new Chart({ title: $('title'), chart: $('chart'), art: $('art'), plane: $('plane'), levels: $('levels'), name: $('pickName'), brief: $('pickBrief'), best: $('pickBest'), go: $('go'), flag: $('flag') }, i => { audio.unlock(); start(i); });
   function title() {
-    mode = 'title'; audio.motor(false); $('toast').hidden = true; document.body.classList.remove('playing'); inks('weltkrieg');
+    mode = 'title'; audio.motor(false); $('toast').hidden = true; document.body.classList.remove('playing'); inks('weltkrieg'); $('replay').hidden = !save.medals[LAST];
     show('title'); chart.show(save, sel);
   }
   function start(i) {
@@ -60,6 +63,13 @@
     if (document.activeElement) document.activeElement.blur();
   }
   function pause(on, text = 'Der Motor läuft im Leerlauf.') { if (on && mode === 'play') { mode = 'pause'; $('pauseText').textContent = text; audio.motor(false); show('pause'); } else if (!on && mode === 'pause') { mode = 'play'; clearKeys(); show(null); } }
+  // Abspann: nach dem Sieg im letzten Level und auf Wunsch aus dem Menü; then läuft, wenn er zu Ende ist oder übersprungen wird
+  // Die Blende öffnet sich über dem Sieg im letzten Level. Steht noch ein anderes Spiel da, beginnt sie auf schwarzem Grund
+  function roll(then) {
+    if (world && !(cur === LAST && world.phase === 'won')) { world = null; R.cv.width = R.cv.width; }
+    after = then; mode = 'credits'; document.body.classList.remove('playing'); show('credits'); film.start();
+  }
+  function cut() { const then = after; after = null; film.stop(); then(); }
   // Mit der letzten Landung steht der Sieg fest und wird gleich gespeichert, damit er auch zählt, wenn jemand während des Jubels geht.
   // Das Ergebnis steht sofort in der Liste, der Name lässt sich am Ende noch ändern.
   function settle() {
@@ -82,9 +92,12 @@
     $('next').textContent = !won ? 'Noch einmal' : lastLevel ? 'Zum Hauptmenü' : 'Nächster Einsatz';
     $('next').onclick = () => !won ? start(cur) : lastLevel ? title() : start(cur + 1);
     $('endCard').classList.toggle('wide', won); $('endBoard').hidden = !won;
-    const place = won ? ranking() : 0; $('nameForm').hidden = !place; $('name').value = save.name;
     if (won) $('endFrom').textContent = `Ort: ${LEVELS[cur].name}`;
-    show('end'); if (place && matchMedia('(pointer: fine)').matches) { $('name').focus(); $('name').select(); }
+    const report = () => {
+      mode = 'end'; document.body.classList.add('playing'); const place = won ? ranking() : 0; $('nameForm').hidden = !place; $('name').value = save.name;
+      show('end'); if (place && matchMedia('(pointer: fine)').matches) { $('name').focus(); $('name').select(); }
+    };
+    if (won && lastLevel) roll(report); else report();
   }
 
   // Liste und Platz am Ende eines Levels. Beides kann sich noch ändern, wenn ein zweiter Tab bessere Ergebnisse speichert.
@@ -145,6 +158,8 @@
     if (e.target === $('name')) { if (e.repeat && e.key.length === 1) e.preventDefault(); return; }   // noch gehaltene Flugtasten nicht mitschreiben
     // Der Fokus liegt am Ende auf der Überschrift: Enter geht weiter, die Leertaste ist noch das MG und tut nichts
     if (mode === 'end' && e.key === 'Enter' && document.activeElement === $('endTitle')) { e.preventDefault(); $('next').click(); return; }
+    // Die Leertaste ist auch hier noch das MG: Sie überspringt nur, wenn der Knopf den Fokus hat
+    if (mode === 'credits' && !e.repeat && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); cut(); return; }
     if (mode === 'title') {
       if (e.key === 'Escape' && $('title').inert) close();
       if (!$('title').inert && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { chart.step(e.key === 'ArrowLeft' ? -1 : 1); document.activeElement.blur(); e.preventDefault(); }
@@ -183,12 +198,13 @@
   }
   function padKeys() { const n = gamepad.names; $('padKeys').textContent = `Stick oder Steuerkreuz: fliegen, Gas. ${n.fire} oder ${n.fire2}: MG. ${n.bomb} oder ${n.bomb2}: Bombe. ${n.roll} oder ${n.roll2}: Rolle mit Rolltaste. ${n.pause}: Pause`; }
   function padEvent(e) {
+    if (mode === 'credits') { if (e === 'ok' || e === 'back' || e === 'pause') cut(); return; }
     if (e === 'pause') { pause(mode === 'play'); return; }
     if (mode === 'play') return;
     const sheet = document.querySelector('.sheet:not([hidden]):not([inert])'), at = document.activeElement, d = e === 'up' || e === 'left' ? -1 : 1;
     const focus = n => n && n.focus({ preventScroll: sheet.id === 'title' });
     if (sheet.id === 'title') {                                    // Karte: links und rechts wählt das Level, hoch geht ins Menü, runter zurück zur Karte
-      const menu = [...sheet.querySelectorAll('nav button')], i = menu.indexOf(at);
+      const menu = [...sheet.querySelectorAll('nav button:not([hidden])')], i = menu.indexOf(at);
       if (e === 'ok') at && at.matches('#title button') ? at.click() : start(chart.sel);   // auch eine Station, die per Tab den Fokus hat
       else if (e === 'up') { if (i < 0) { if (chart.tall) sheet.scrollTo({ top: 0 }); focus(menu[0]); } }   // im Hochformat scrollt das Menü mit der Karte weg
       else if (e === 'down' || e === 'back') { at.blur(); if (i >= 0 && chart.tall) chart.select(chart.sel); }   // und zurück zur gewählten Station
@@ -229,6 +245,7 @@
   $('prevBoard').onclick = () => turn(-1); $('nextBoard').onclick = () => turn(1); KK.stamp($('stamp'));
   $('mute').addEventListener('click', e => { change(() => mute(!save.mute)); e.currentTarget.blur(); });
   $('stop').addEventListener('click', e => { e.currentTarget.blur(); pause(mode === 'play'); });
+  $('skip').onclick = cut; $('replay').onclick = () => { sel = chart.sel; roll(() => { title(); $('replay').focus({ preventScroll: true }); }); };   // die gewählte Station bleibt gewählt
   $('resume').onclick = () => pause(false); $('again').onclick = () => start(cur);
   for (const b of document.querySelectorAll('[data-title]')) b.addEventListener('click', title);
 
@@ -247,7 +264,12 @@
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
-    padInput(dt); music.update(tune(), era());
+    padInput(dt); if (mode === 'credits') filmMusic(); else music.update(tune(), era());
+    if (mode === 'credits') {                                      // ohne Fokus hält der Film an wie die Musik
+      if (film.t < 0 && world) { if (world.phase === 'won' && document.hasFocus()) { world.t += dt; R.tick(dt); } R.draw(); }   // das letzte Spielbild samt Jubel, solange sich die Blende öffnet
+      if (document.hasFocus()) film.tick(dt); if (film.done) cut();
+      return;
+    }
     if (mode === 'title') { chart.tick(dt); return; }
     if (mode === 'play') {
       acc += dt;
@@ -266,7 +288,7 @@
     else if (mode === 'end' && world.phase === 'won') { world.t += dt; R.tick(dt); }   // hinter der Abrechnung jubelt die Crew weiter
     R.draw(); hud();
   }
-  new ResizeObserver(() => { R.resize(); if (mode === 'title') chart.resize(); }).observe($('stage'));
+  new ResizeObserver(() => { R.resize(); if (mode === 'title') chart.resize(); if (mode === 'credits') { film.resize(); film.draw(); } }).observe($('stage'));
   paper(); mute(save.mute); invert(save.invert); rolling(save.roll); title(); requestAnimationFrame(frame);
-  KK.debug = { get world() { return world; }, get mode() { return mode; }, start, title, R, chart };
+  KK.debug = { get world() { return world; }, get mode() { return mode; }, start, title, R, chart, film };
 })();
