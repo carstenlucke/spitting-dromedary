@@ -97,7 +97,7 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 | `js/songs.js` | Menümusik „Karawane“ mit einer Fassung je Menü |
 | `js/variants.js` | Weitere Menümusik zum Ausprobieren, wird nur auf Wunsch geladen |
 | `js/chart.js` | Levelauswahl als Flugkarte: Kartenbild, Route, Stationen im Quer- und Hochformat, Losfliegen-Banner und Telegrammstempel |
-| `js/scores.js` | Bestenliste je Level: Einsortieren, Namen bereinigen |
+| `js/scores.js` | Abrechnung und Bestenliste je Level: Einsortieren, Namen bereinigen |
 | `js/gamepad.js` | Controller: übersetzt Sticks und Tasten in Flug- und Menüaktionen, ohne DOM |
 | `js/main.js` | Eingabe, Menüs, Bildschleife |
 | `site/` | Landingpage für GitHub Pages |
