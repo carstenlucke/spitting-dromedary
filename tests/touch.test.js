@@ -10,6 +10,12 @@ test('Stick: lenkt in alle Richtungen, auch schräg, und ruht in der Mitte', () 
   for (const [dx, dy, want] of [[0, -40, ['up']], [0, 40, ['down']], [-40, 0, ['left']], [40, 0, ['right']], [30, -30, ['right', 'up']], [8, -8, []]]) assert.deepEqual(on(at(dx, dy)), want);
 });
 
+test('Stick: Aufsetzen am Rand lenkt nicht, erst der Weg des Daumens zählt', () => {
+  const s = new Stick(); s.start(1, 0, 0); assert.deepEqual(on(s), []);
+  s.move(1, 6, 0); assert.deepEqual(on(s), []);
+  s.move(1, 25, 0); assert.deepEqual(on(s), ['right']);
+});
+
 test('Stick: ein schief gezogener Looping bremst nicht', () => {
   assert.deepEqual(on(at(-20, -46)), ['up']); assert.deepEqual(on(at(46, 20)), ['right']);
 });

@@ -1,7 +1,7 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, ROLLS, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Credits, Gamepads, Stick, clamp, vacate, seatPads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY, Duel, SKILLS, DuelView, duelPoster } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, ROLLS, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Credits, Gamepads, Stick, vacate, seatPads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY, Duel, SKILLS, DuelView, duelPoster } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
   const field = new Renderer($('view')), sky = new DuelView($('view'));   // Kampagne und Dogfight teilen sich die Leinwand
   let R = field;
@@ -238,18 +238,18 @@
     b.addEventListener('pointerdown', on(true)); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, on(false));
   }
 
-  // Daumenstick: Er entsteht unter dem Daumen, aber nie so nah am Rand, dass eine Richtung keinen Platz mehr hat
+  // Daumenstick: Seine Mitte ist der Punkt, an dem der Daumen aufsetzt. Er rechnet in Fensterkoordinaten, damit ein verschobenes Layout nicht lenkt
   function drawStick() {
-    const on = stick.active; $('stick').classList.toggle('on', on);
-    $('ring').style.left = on ? stick.x + 'px' : ''; $('ring').style.top = on ? stick.y + 'px' : ''; $('knob').style.translate = `${stick.dx}px ${stick.dy}px`;
+    const on = stick.active, b = $('stick').getBoundingClientRect(); $('stick').classList.toggle('on', on);
+    $('ring').style.left = on ? stick.x - b.left + 'px' : ''; $('ring').style.top = on ? stick.y - b.top + 'px' : ''; $('knob').style.translate = `${stick.dx}px ${stick.dy}px`;
   }
-  const EDGE = 32, onStick = (e, fn) => { const b = $('stick').getBoundingClientRect(); fn(e.clientX - b.left, e.clientY - b.top, b); drawStick(); };
-  $('stick').addEventListener('pointerdown', e => onStick(e, (x, y, b) => {
-    if (!stick.start(e.pointerId, clamp(x, EDGE, b.width - EDGE), clamp(y, EDGE, b.height - EDGE))) return;
-    seats[0].byPad = false; stick.move(e.pointerId, x, y); try { $('stick').setPointerCapture(e.pointerId); } catch (x) { /* egal */ }
-  }));
-  $('stick').addEventListener('pointermove', e => { if (e.pointerId === stick.id) onStick(e, (x, y) => stick.move(e.pointerId, x, y)); });
+  $('stick').addEventListener('pointerdown', e => {
+    if (!stick.start(e.pointerId, e.clientX, e.clientY)) return;
+    seats[0].byPad = false; drawStick(); try { $('stick').setPointerCapture(e.pointerId); } catch (x) { /* egal */ }
+  });
+  $('stick').addEventListener('pointermove', e => { if (e.pointerId === stick.id) { stick.move(e.pointerId, e.clientX, e.clientY); drawStick(); } });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('stick').addEventListener(t, e => { stick.end(e.pointerId); drawStick(); });
+  matchMedia('(orientation: portrait)').addEventListener('change', () => { stick.end(); drawStick(); });
   // Langes Drücken soll weder Lupe noch Menü öffnen
   $('pad').addEventListener('touchstart', e => e.preventDefault(), { passive: false }); $('pad').addEventListener('contextmenu', e => e.preventDefault());
 
@@ -378,7 +378,7 @@
     else if (mode === 'end' && world.phase === 'won' && !world.pilots) { world.t += dt; R.tick(dt); }   // hinter der Abrechnung jubelt die Crew weiter
     R.draw(); hud();
   }
-  new ResizeObserver(() => { R.resize(); if (mode === 'title') chart.resize(); if (mode === 'credits') { film.resize(); film.draw(); } }).observe($('stage'));
+  new ResizeObserver(() => { R.resize(); if (world && mode !== 'title') R.draw(); drawStick(); if (mode === 'title') chart.resize(); if (mode === 'credits') { film.resize(); film.draw(); } }).observe($('stage'));
   paper(); mute(save.mute); invert(save.invert); rolling(save.roll); title(); requestAnimationFrame(frame);
   KK.debug = { get world() { return world; }, get mode() { return mode; }, start, title, dogfight, duel, seats, get R() { return R; }, chart, film };
 })();
