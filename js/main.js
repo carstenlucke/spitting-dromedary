@@ -1,11 +1,11 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, ROLLS, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Credits, Gamepads, vacate, seatPads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY, Duel, SKILLS, DuelView, duelPoster } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, ROLLS, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Credits, Gamepads, Stick, clamp, vacate, seatPads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY, Duel, SKILLS, DuelView, duelPoster } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
   const field = new Renderer($('view')), sky = new DuelView($('view'));   // Kampagne und Dogfight teilen sich die Leinwand
   let R = field;
-  const keys = {}, gamepad = new Gamepads(), film = new Credits($('film')), HINT = 5.5;
+  const keys = {}, gamepad = new Gamepads(), stick = new Stick(), coarse = matchMedia('(pointer: coarse)'), film = new Credits($('film')), HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher geht es auch */ } } };
   const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, music: true, invert: false, roll: 'auto', name: '', scores: {} }, store.get());
   const DUEL = { two: false, skill: 'mittel', goal: 3, era: 4 }, duel = save.duel = Object.assign({}, DUEL, save.duel);   // zuletzt gewählter Dogfight
@@ -68,14 +68,15 @@
   // Welt laden und losfliegen, für Kampagne und Dogfight
   function enter(w, renderer) {
     entry = result = null; world = w; tips = []; toastT = fuelT = 0; $('toast').hidden = true; gamepad.rollKey = ROLLS[save.roll].key; for (const s of seats) s.pad.rollKey = gamepad.rollKey;
-    R = renderer; document.body.classList.toggle('duel', !!w.pilots); document.body.classList.add('playing'); R.resize(); R.load(w); inks(w.level.scenery); mode = 'play'; show(null); clearKeys();
+    R = renderer; document.body.classList.toggle('duel', !!w.pilots); document.body.classList.add('playing'); mode = 'play'; show(null); clearKeys();   // erst ohne Fenster steht die Bildgröße fest
+    R.resize(); R.load(w); inks(w.level.scenery);
     if (document.activeElement) document.activeElement.blur();
   }
   function start(i) {
     cur = sel = i; enter(new World(LEVELS[i], { easy: save.easy, roll: save.roll, seed: Date.now() % 1e6 }), field); $('again').textContent = 'Level neu starten'; $('scoreLabel').textContent = 'Punkte';
     $('lvName').textContent = LEVELS[i].name; $('lvYear').textContent = `Level ${i + 1}, ${LEVELS[i].year}`;
     toast(LEVELS[i].brief, 7);
-    tips = i === 0 ? [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Lass ↑ gedrückt, dann fliegst du einen Looping. Bomben wirfst du mit {bomb}, das MG feuert mit {fire}.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort lädt und tankt die Crew.', w => w.p.bombs < 4 || w.p.fuel < 45], ['Die Crew macht alles voll. Mit Gas kannst du jederzeit früher starten.', w => w.crew.busy && w.phase === 'fight']] : [];
+    tips = i === 0 ? [['Halte {gas} für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Halte ↑, dann fliegst du einen Looping. Bomben wirfst du mit {bomb}, das MG feuert mit {fire}.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort lädt und tankt die Crew.', w => w.p.bombs < 4 || w.p.fuel < 45], ['Die Crew macht alles voll. Mit Gas kannst du jederzeit früher starten.', w => w.crew.busy && w.phase === 'fight']] : [];
   }
 
   /* ---------- Dogfight ---------- */
@@ -169,14 +170,14 @@
   // Höhenruder wahlweise wie am Steuerknüppel: runter drücken zieht hoch
   function steer(i = 0) {
     const k = { ...seats[i].keys }, { held } = pair() ? seats[i].pad : gamepad; for (const a in held) k[a] = k[a] || held[a];
+    if (!i) for (const a in stick.held) k[a] = k[a] || stick.held[a];
     return save.invert ? { ...k, up: k.down, down: k.up } : k;
   }
-  const tip = s => (save.invert ? s.replaceAll('↑', '↓') : s).replace('{fire}', byPad ? gamepad.names.fire : 'Leertaste').replace('{bomb}', byPad ? gamepad.names.bomb : 'B');
+  const tip = s => (save.invert ? s.replaceAll('↑', '↓') : s).replace('{gas}', coarse.matches && !byPad ? 'den Stick nach →' : '→').replace('{fire}', byPad ? gamepad.names.fire : coarse.matches ? 'dem Knopf „MG“' : 'Leertaste').replace('{bomb}', byPad ? gamepad.names.bomb : coarse.matches ? 'dem Knopf „Bombe“' : 'B');
   function invert(on) {
     save.invert = on; clearKeys();
     for (const c of document.querySelectorAll('[data-invert]')) c.checked = on;
     $('pitch').textContent = on ? '↓ ↑' : '↑ ↓';
-    for (const [k, up] of [['up', !on], ['down', on]]) document.querySelector(`[data-key=${k}]`).setAttribute('aria-label', up ? 'Nase hoch' : 'Nase runter');
   }
 
   // Rolle nach dem Looping: auto, key (nur Rolltaste) oder net (Rolltaste, sonst spät von selbst). Gilt ab dem nächsten Start.
@@ -206,7 +207,7 @@
     if (f.disabled) $(d > 0 ? 'prevBoard' : 'nextBoard').focus();    // am Ende der Reihe verschwindet der Knopf
   }
 
-  function clearKeys() { for (const s of seats) for (const k in s.keys) s.keys[k] = false; }
+  function clearKeys() { for (const s of seats) for (const k in s.keys) s.keys[k] = false; stick.end(); drawStick(); }
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     audio.unlock();
@@ -234,8 +235,23 @@
   for (const t of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(t, () => audio.unlock());   // Bei Berührung geben Browser den Ton erst beim Loslassen frei
   for (const b of document.querySelectorAll('[data-key]')) {
     const on = v => e => { e.preventDefault(); keys[b.dataset.key] = v; if (v) seats[0].byPad = false; b.classList.toggle('on', v); if (v && b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (x) { /* egal */ } };
-    b.addEventListener('pointerdown', on(true)); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, on(false)); b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('pointerdown', on(true)); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, on(false));
   }
+
+  // Daumenstick: Er entsteht unter dem Daumen, aber nie so nah am Rand, dass eine Richtung keinen Platz mehr hat
+  function drawStick() {
+    const on = stick.active; $('stick').classList.toggle('on', on);
+    $('ring').style.left = on ? stick.x + 'px' : ''; $('ring').style.top = on ? stick.y + 'px' : ''; $('knob').style.translate = `${stick.dx}px ${stick.dy}px`;
+  }
+  const EDGE = 32, onStick = (e, fn) => { const b = $('stick').getBoundingClientRect(); fn(e.clientX - b.left, e.clientY - b.top, b); drawStick(); };
+  $('stick').addEventListener('pointerdown', e => onStick(e, (x, y, b) => {
+    if (!stick.start(e.pointerId, clamp(x, EDGE, b.width - EDGE), clamp(y, EDGE, b.height - EDGE))) return;
+    seats[0].byPad = false; stick.move(e.pointerId, x, y); try { $('stick').setPointerCapture(e.pointerId); } catch (x) { /* egal */ }
+  }));
+  $('stick').addEventListener('pointermove', e => { if (e.pointerId === stick.id) onStick(e, (x, y) => stick.move(e.pointerId, x, y)); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('stick').addEventListener(t, e => { stick.end(e.pointerId); drawStick(); });
+  // Langes Drücken soll weder Lupe noch Menü öffnen
+  $('pad').addEventListener('touchstart', e => e.preventDefault(), { passive: false }); $('pad').addEventListener('contextmenu', e => e.preventDefault());
 
   // Controller: im Flug lenkt gamepad.held über steer(), hier folgen Pause und Menüs
   const pads = () => { try { return navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { return []; /* in fremden Rahmen gesperrt */ } };

@@ -25,7 +25,14 @@ Die Schriften liegen in `fonts/` (SIL Open Font License), es wird nichts nachgel
 | P oder Esc | Pause |
 | M | Ton an / aus (die Menümusik lässt sich in den Einstellungen einzeln abschalten) |
 
-Auf Touch-Geräten erscheinen Schaltflächen.
+### Touch
+
+Links entsteht ein Stick, wo der Daumen aufsetzt, rechts liegen MG, Bombe und bei gewählter Rolltaste die Rolle. Quer liegen sie über dem Bild, hochkant darunter.
+
+| Stick | Wirkung |
+|---|---|
+| ↑ / ↓ | Nase hoch / runter, gehalten: Looping (mit der Option „Steuerknüppel“ vertauscht) |
+| ← / → | Gas in Flugrichtung, sonst bremsen |
 
 ### Rolle nach dem Looping
 
@@ -122,6 +129,7 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 | `js/chart.js` | Levelauswahl als Flugkarte: Kartenbild, Route, Stationen im Quer- und Hochformat, Losfliegen-Banner und Telegrammstempel |
 | `js/scores.js` | Abrechnung und Bestenliste je Level: Einsortieren, Namen bereinigen |
 | `js/gamepad.js` | Controller: übersetzt Sticks und Tasten in Flug- und Menüaktionen, ohne DOM |
+| `js/touch.js` | Daumenstick für Touch-Geräte, ohne DOM |
 | `js/main.js` | Eingabe, Menüs, Bildschleife |
 | `site/` | Landingpage für GitHub Pages |
 
@@ -155,4 +163,4 @@ Kommt ein Level dazu, braucht es in `site/build.js` einen Eintrag in `ERAS`, son
 
 ## Tests
 
-`node --test tests/` prüft Flugverhalten, Regeln, Dogfight, Controller-Belegung, Bestenliste, Wolken, Musikstücke, Abspann und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.
+`node --test tests/` prüft Flugverhalten, Regeln, Dogfight, Controller-Belegung, Daumenstick, Bestenliste, Wolken, Musikstücke, Abspann und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.
