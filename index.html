@@ -10,10 +10,10 @@
 :root{color-scheme:dark;--d:#2b2a22;--m:#646044;--l:#a59765;--p:#e4d6ab;--ac:#b7472a;--ink:#2b2a22}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;background:var(--d);color:var(--p);font:400 17px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+body{margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;background:var(--d);color:var(--p);font:400 17px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
 h1,h2,.lg,#nums dd,.act,#levels b,#pad button{font-family:"League Gothic",Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.01em}
-#stage{position:relative;overflow:hidden;background:var(--l)}
+#stage{grid-area:1/1;position:relative;overflow:hidden;background:var(--l)}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 #grain{position:absolute;inset:0;background:var(--grain) 0 0/120px;pointer-events:none}
 #head{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;padding:12px max(16px,2vw);color:var(--ink);pointer-events:none;line-height:1.05}
@@ -87,32 +87,39 @@ dd{margin:0}.keys dt{flex:0 0 138px;font:700 16px/1.3 "Courier Prime","Courier N
 #wire footer button{font-size:max(23px,var(--q)*30)}#wire footer button:disabled{visibility:hidden}
 #stamp{position:absolute;right:calc(var(--q)*30 + 12px);top:calc(var(--q)*26 + 2px);width:max(56px,var(--q)*112);height:max(56px,var(--q)*112);rotate:12deg;pointer-events:none}
 #nameForm{margin:12px 0 16px}#nameForm p{margin:0 0 2px}#nameForm div{display:flex;gap:14px}
-#name{flex:1 1 0;height:46px;padding:4px 2px 0;font:700 21px "Courier Prime","Courier New",monospace;text-transform:uppercase;color:var(--d);background:none;border:0;border-bottom:2.5px solid var(--d);border-radius:0;color-scheme:light}#name:focus{outline:none;border-color:var(--ac)}#name::placeholder{color:var(--m);opacity:1}
+#name{user-select:text;-webkit-user-select:text;flex:1 1 0;height:46px;padding:4px 2px 0;font:700 21px "Courier Prime","Courier New",monospace;text-transform:uppercase;color:var(--d);background:none;border:0;border-bottom:2.5px solid var(--d);border-radius:0;color-scheme:light}#name:focus{outline:none;border-color:var(--ac)}#name::placeholder{color:var(--m);opacity:1}
 #name::selection{background:var(--ac);color:#fff6e0}
 #nameForm button{flex:none;min-height:46px;margin:0;width:auto;padding:0 16px;font-size:22px}
 #endMedals{display:flex;gap:10px;margin:0 0 8px}#endMedals:empty{display:none}#endMedals i{width:34px;height:34px;background:color-mix(in srgb,var(--l) 55%,var(--sheet));clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);position:relative}#endMedals i.on{background:var(--ac)}#endMedals i::after{content:"";position:absolute;inset:15px 7px;background:var(--sheet)}
-#dash{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) auto;gap:10px 30px;align-items:center;padding:12px max(16px,2vw);background:var(--d)}
+#dash{grid-area:2/1;touch-action:none;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) auto;gap:10px 30px;align-items:center;padding:12px max(16px,2vw);background:var(--d)}
 #bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px}
 .g{font-size:15px;line-height:1.25}.g>div{height:7px;margin-top:3px;background:var(--m)}.g i{display:block;height:100%;background:var(--p)}.g .low i{background:var(--ac)}
 #map{width:100%;height:62px;display:block}
 #nums{display:grid;grid-template-columns:repeat(3,auto);gap:0 18px;margin:0;font-size:15px;text-align:center}#nums dd{font-size:34px;line-height:1;min-width:1.6em}
 #mid{display:flex;gap:20px;align-items:center}#mid p{margin:0;display:grid;gap:5px}
 #mid button{min-height:32px;padding:0 12px;white-space:nowrap;background:var(--m);border:0;font-size:15px}
-#pad{display:none;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:8px 12px 16px;background:var(--d)}
-#pad button{height:62px;padding:0;background:var(--m);border:0;font-size:24px;touch-action:none;user-select:none;-webkit-user-select:none}#pad button.on{filter:brightness(1.4)}
+/* Touch: links der Daumenstick, rechts die Waffen. Hochkant eine eigene Zeile, quer liegt alles über dem Bild */
+#pad{grid-area:3/1;display:none;grid-template-columns:minmax(0,1fr) auto;height:clamp(132px,21vh,190px);background:var(--d);touch-action:none}
+#stick{position:relative}#ring{position:absolute;left:50%;top:50%;width:104px;height:104px;translate:-50% -50%;border:2.5px solid var(--p);border-radius:50%;background:color-mix(in srgb,var(--d) 45%,transparent);opacity:.75;pointer-events:none}
+#ring span{position:absolute;inset:3px;display:grid;font-size:17px;line-height:1}#ring span:nth-child(1){place-content:start center}#ring span:nth-child(2){place-content:end center}#ring span:nth-child(3){place-content:center start}#ring span:nth-child(4){place-content:center end}
+#knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:var(--p)}#stick.on #ring{opacity:1}
+#guns{display:flex;flex-direction:row-reverse;align-items:center;gap:10px;padding-right:14px}
+#pad button{--s:min(84px,21vw);width:var(--s);height:var(--s);padding:0;background:var(--m);border:2.5px solid var(--p);border-radius:50%;font-size:26px;touch-action:none}#pad button.on{filter:brightness(1.4)}
 #pad .f,#pad .b{background:var(--ac);color:#fff6e0}
-body:not(.rollkey) #pad .r{display:none}.rollkey #pad{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.rollkey #pad button{font-size:21px}
-@media(pointer:coarse){.playing #pad{display:grid}#mid button{min-height:44px}}
+/* Pfeile am MG: hier rollt ein Wisch die Maschine */
+.rollkey #pad .f{line-height:1}.rollkey #pad .f::before,.rollkey #pad .f::after{content:"↑";display:block;font-size:17px}.rollkey #pad .f::after{content:"↓"}
+@media(pointer:coarse){.playing:not(:has(.sheet:not([hidden]))) #pad{display:grid}#mid button{min-height:44px}}
+@media(orientation:landscape){#pad{grid-area:1/1;height:auto;background:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#ring{left:92px;top:max(50%,100% - 78px)}#guns{position:relative;padding:0}#guns button{position:absolute;opacity:.8}#guns button.on{opacity:1}
+#pad .f{--s:92px;right:18px;bottom:16px}#pad .b{--s:78px;right:122px;bottom:16px}}
 body:not(.playing) #dash{display:none}
 @media(max-width:860px){#dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}#mid{grid-column:1/-1;grid-row:1;justify-content:space-between}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(2,minmax(0,1fr))}#toast{top:74px}}
 @media(max-width:480px){.sheaf{--a:1.2deg}.sheaf>.wire{padding:9px}.sheaf h2{padding-inline:16px;font-size:46px}.body,.keys,.sheaf footer{padding-inline:16px}.keys dt{flex-basis:108px;font-size:15px}#endCard.wide{--a:.7deg;rotate:-.4deg}#endList{font-size:14px}#endList li{padding-inline:7px;gap:5px}}
 @media(max-width:620px){#wire footer{flex-direction:column-reverse;align-items:stretch}#wire [data-close]{align-self:center}#wire .from p{padding-inline:12px;font-size:13px}}
-@media(max-height:480px){#dash{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 16px;padding-block:4px}#mid{grid-column:auto;grid-row:auto;gap:12px}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}.g{font-size:13px;line-height:1.1}.g>div{height:4px;margin-top:2px}#map{height:34px}#nums{gap:0 10px;font-size:13px}#nums dd{font-size:22px}#mid button{min-height:36px;padding:0 9px}#head{padding-top:6px}#head b{font-size:24px}#head span{font-size:15px}#toast{top:8px;max-width:min(440px,calc(100% - 300px));padding:6px 12px;font-size:15px;line-height:1.25}#pad{padding-block:4px 6px}#pad button{height:44px}.sheet{align-content:start}#scores{align-content:safe center;padding:10px 16px}#wire{--w:640px;--a:2deg}.sheaf h2{font-size:38px;padding-block:4px 0}#endList{font-size:14px}#endList li{min-height:26px;padding-inline:7px;gap:5px}.body{padding-block:8px 14px}.keys div{padding:4px 0 2px}.opt{padding:4px 0}#wire h2{font-size:36px;padding-block:4px 0}#wire .from p{padding-block:5px 2px}#wire .hs{grid-auto-flow:column;grid-template-rows:repeat(5,auto);grid-auto-columns:minmax(0,1fr);gap:4px 14px;padding-block:8px}#wire .hs li{min-height:27px}#wire footer{padding-block:0}#stamp{width:44px;height:44px;top:4px}#pick .brief,#pick .best,#levels .label>.pts{display:none}}
+@media(max-height:480px){#dash{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:4px 16px;padding-block:4px}#mid{grid-column:auto;grid-row:auto;gap:12px}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}.g{font-size:13px;line-height:1.1}.g>div{height:4px;margin-top:2px}#map{height:34px}#nums{gap:0 10px;font-size:13px}#nums dd{font-size:22px}#mid button{min-height:36px;padding:0 9px}#head{padding-top:6px}#head b{font-size:24px}#head span{font-size:15px}#toast{top:8px;max-width:min(440px,calc(100% - 300px));padding:6px 12px;font-size:15px;line-height:1.25}.sheet{align-content:start}#scores{align-content:safe center;padding:10px 16px}#wire{--w:640px;--a:2deg}.sheaf h2{font-size:38px;padding-block:4px 0}#endList{font-size:14px}#endList li{min-height:26px;padding-inline:7px;gap:5px}.body{padding-block:8px 14px}.keys div{padding:4px 0 2px}.opt{padding:4px 0}#wire h2{font-size:36px;padding-block:4px 0}#wire .from p{padding-block:5px 2px}#wire .hs{grid-auto-flow:column;grid-template-rows:repeat(5,auto);grid-auto-columns:minmax(0,1fr);gap:4px 14px;padding-block:8px}#wire .hs li{min-height:27px}#wire footer{padding-block:0}#stamp{width:44px;height:44px;top:4px}#pick .brief,#pick .best,#levels .label>.pts{display:none}}
 .ace{display:none}.duel #bars,.duel #nums,.duel #pad .b{display:none}
 .duel .ace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 18px;align-items:center;--c:var(--ac)}.duel .ace.two{--c:var(--blue);order:3}.ace b{font-size:26px;font-weight:400;line-height:1.1;white-space:nowrap}
 .pips{display:flex;gap:6px;justify-content:flex-end}.pips i{width:17px;height:17px;background:var(--m)}.pips .on{background:color-mix(in srgb,var(--c),var(--p) 18%)}
 .duel #dash{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto minmax(0,1fr)}.duel #mid{order:2}
-.duel #pad{grid-template-columns:repeat(5,minmax(0,1fr))}.duel.rollkey #pad{grid-template-columns:repeat(6,minmax(0,1fr))}
 #duel [data-close]{text-decoration:none}#duel [data-close]:is(:focus-visible,.gamepad :focus){text-decoration:underline;text-decoration-thickness:3px}
 #openDuel{position:absolute;translate:-50% 0;padding:0;background:none;border:0;line-height:1.25;text-align:center}#badge{display:block;margin:0 auto calc(var(--u)*5px)}#openDuel:hover b{color:var(--ac)}
 #openDuel .label>*{display:table;margin:0 auto;white-space:nowrap}#openDuel b{font-size:max(19px,calc(var(--u)*34px));font-weight:400;line-height:1.12}#openDuel .label>span{font-size:max(12.5px,calc(var(--u)*16px));font-weight:500}
@@ -125,6 +132,7 @@ body:not(.playing) #dash{display:none}
 .turn button:is(:focus-visible,.gamepad :focus){outline:3px solid var(--ac);outline-offset:2px;text-decoration:none}.body .hands{margin:12px 0 0;font-size:16px}
 @media(pointer:coarse){.seg label,.turn button{min-height:44px}}
 @media(max-width:860px){.duel #dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.duel #map{display:none}.duel #mid{grid-row:auto;order:4;justify-content:center}.duel #mid p{grid-auto-flow:column}.duel .ace.two{order:1}}
+@media(max-width:860px) and (max-height:480px) and (orientation:landscape){.duel #dash{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.duel #mid{order:2}.duel .ace.two{order:3}}
 @media(max-width:480px){.pickrow{grid-template-columns:86px minmax(0,1fr)}.seg label{padding-inline:10px}.pips i{width:13px;height:13px}.duel .ace{gap:4px 10px}.ace b{font-size:22px}}
 </style>
 </head>
@@ -159,10 +167,11 @@ body:not(.playing) #dash{display:none}
     <div><dt class="ar">← →</dt><dd>Gas in Flugrichtung, sonst bremsen</dd></div>
     <div><dt>Leertaste</dt><dd>Maschinengewehr</dd></div>
     <div><dt>B oder X</dt><dd>Bombe</dd></div>
-    <div><dt>C oder R</dt><dd>Rolle, wenn in den Einstellungen eine Rolltaste gewählt ist</dd></div>
+    <div><dt>C oder R</dt><dd>Rolle, wenn in den Einstellungen „Von Hand“ gewählt ist</dd></div>
     <div><dt>P, M</dt><dd>Pause, Ton</dd></div>
     <div><dt>Auf der Karte</dt><dd>← → wählt das Level, Enter fliegt los</dd></div>
-    <div><dt>Controller</dt><dd id="padKeys">Stick oder Steuerkreuz: fliegen, Gas. ✕ oder R2: MG. ○ oder R1: Bombe. △ oder L1: Rolle mit Rolltaste. Options: Pause</dd></div>
+    <div><dt>Touch</dt><dd>Stick links: ↑ ↓ ← → wie oben, er entsteht unter dem Daumen. Rechts: MG und Bombe. Rolle von Hand: rechts kurz hoch oder runter wischen, auch auf dem MG</dd></div>
+    <div><dt>Controller</dt><dd id="padKeys">Stick oder Steuerkreuz: fliegen, Gas. ✕ oder R2: MG. ○ oder R1: Bombe. △ oder L1: Rolle von Hand. Options: Pause</dd></div>
   </dl><footer><button class="lg" data-close data-first>Zurück zur Karte</button></footer></div></div></div></section>
   <section id="settings" class="sheet" aria-label="Einstellungen" hidden><div class="sheaf" style="--w:520px"><div class="wire"><div class="form"><h2>Einstellungen</h2><div class="body opts">
     <label class="opt"><input type="checkbox" id="easy"> <span><b>Flugschüler</b> Kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
@@ -171,8 +180,9 @@ body:not(.playing) #dash{display:none}
     <label class="opt"><input type="checkbox" id="music"> <span><b>Musik</b> In den Menüs, nie im Flug</span></label>
     <fieldset><legend>Rolle nach dem Looping</legend>
     <label class="opt"><input type="radio" name="roll" value="auto"> <span><b>Wie bisher</b> Rollt kurz nach dem Loslassen von selbst</span></label>
-    <label class="opt"><input type="radio" name="roll" value="key"> <span><b>Rolltaste</b> Nur du rollst, mit C oder R</span></label>
-    <label class="opt"><input type="radio" name="roll" value="net"> <span><b>Rolltaste mit Netz</b> C oder R rollt, sonst nach 1,2 Sekunden von selbst</span></label></fieldset>
+    <label class="opt"><input type="radio" name="roll" value="key"> <span><b>Von Hand</b> Nur du rollst, mit C oder R oder per Wisch</span></label>
+    <label class="opt"><input type="radio" name="roll" value="net"> <span><b>Von Hand mit Netz</b> Du rollst, sonst nach 1,2 Sekunden von selbst</span></label>
+    <p><b>Auf dem Handy</b> Zum Rollen rechts kurz hoch oder runter wischen. Das geht auch mit dem Daumen auf dem MG, es feuert dabei weiter.</p></fieldset>
     </div><footer><button class="lg" data-close data-first>Zurück zur Karte</button><span id="version"></span></footer></div></div></div></section>
   <section id="pause" class="sheet" aria-label="Pause" hidden><div class="sheaf" style="--w:460px"><div class="wire"><div class="form"><h2 id="pauseTitle" tabindex="-1">Pause</h2><div class="body"><p id="pauseText">Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></div></div></div></section>
@@ -202,7 +212,7 @@ body:not(.playing) #dash{display:none}
     <p><button id="stop">Pause</button><button id="mute">Ton aus</button></p>
   </div>
 </section>
-<nav id="pad" aria-label="Touch-Steuerung"><button data-key="left" aria-label="Links">←</button><button data-key="right" aria-label="Rechts">→</button><button data-key="fire" class="f">MG</button><button data-key="bomb" class="b">Bombe</button><button data-key="roll" class="r">Rolle</button><button data-key="down" aria-label="Nase runter">↓</button><button data-key="up" aria-label="Nase hoch">↑</button></nav>
+<nav id="pad" aria-label="Touch-Steuerung"><div id="stick" role="img" aria-label="Daumenstick: hoch und runter für die Nase, links und rechts für das Gas"><div id="ring" class="lg"><span>↑</span><span>↓</span><span>←</span><span>→</span><i id="knob"></i></div></div><div id="guns"><button data-key="fire" class="f" aria-label="MG">MG</button><button data-key="bomb" class="b">Bombe</button></div></nav>
 <script src="js/version.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/world.js"></script>
@@ -220,6 +230,7 @@ body:not(.playing) #dash{display:none}
 <script src="js/credits.js"></script>
 <script src="js/scores.js"></script>
 <script src="js/gamepad.js"></script>
+<script src="js/touch.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

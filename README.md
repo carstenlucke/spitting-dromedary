@@ -21,11 +21,20 @@ Die Schriften liegen in `fonts/` (SIL Open Font License), es wird nichts nachgel
 | ← / → (A / D) | Gas in Flugrichtung, sonst bremsen |
 | Leertaste | Maschinengewehr |
 | B, X oder Umschalt | Bombe |
-| C oder R | Rolle, wenn eine Rolltaste gewählt ist |
+| C oder R | Rolle, wenn „Von Hand“ gewählt ist |
 | P oder Esc | Pause |
 | M | Ton an / aus (die Menümusik lässt sich in den Einstellungen einzeln abschalten) |
 
-Auf Touch-Geräten erscheinen Schaltflächen.
+### Touch
+
+Links entsteht ein Stick, wo der Daumen aufsetzt, rechts liegen MG und Bombe. Quer liegen sie über dem Bild, hochkant darunter.
+
+| Stick | Wirkung |
+|---|---|
+| ↑ / ↓ | Nase hoch / runter, gehalten: Looping (mit der Option „Steuerknüppel“ vertauscht) |
+| ← / → | Gas in Flugrichtung, sonst bremsen |
+
+Ist die Rolle „Von Hand“ gewählt, rollt ein kurzer Wisch nach oben oder unten auf der rechten Seite die Maschine. Er darf auf dem MG beginnen, das dabei weiterfeuert, aber nicht auf der Bombe.
 
 ### Rolle nach dem Looping
 
@@ -34,8 +43,8 @@ Auf dem Rücken wirken ↑ und ↓ umgekehrt, bis die Maschine sich aufrichtet. 
 | Einstellung | Wirkung |
 |---|---|
 | Wie bisher (Vorgabe) | Die Maschine rollt nach 0,28 Sekunden ohne Höhenruder von selbst |
-| Rolltaste | Sie rollt nur auf Tastendruck; auf dem Rücken lässt sich nicht landen |
-| Rolltaste mit Netz | Sie rollt auf Tastendruck, sonst nach 1,2 Sekunden ohne Höhenruder |
+| Von Hand | Sie rollt nur auf Tastendruck oder Wisch; auf dem Rücken lässt sich nicht landen |
+| Von Hand mit Netz | Sie rollt auf Tastendruck oder Wisch, sonst nach 1,2 Sekunden ohne Höhenruder |
 
 ### Dogfight
 
@@ -50,7 +59,7 @@ Auf der Karte im Hauptmenü öffnet das rot-blaue Bild „Dogfight“ das Duell 
 |---|---|---|
 | Nase, Gas | W A S D | Pfeiltasten |
 | Maschinengewehr | Leertaste | Enter |
-| Rolle, wenn eine Rolltaste gewählt ist | C oder R | Rechte Umschalttaste |
+| Rolle, wenn „Von Hand“ gewählt ist | C oder R | Rechte Umschalttaste |
 
 Ein einzelner Controller steuert das Lama. Sind es zwei, steuert der erste das Dromedar.
 
@@ -63,7 +72,7 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 | Linker Stick, Steuerkreuz | Linker Stick, Steuerkreuz | Nase hoch / runter, Gas / Bremse |
 | ✕ oder R2 | B oder ZR | Maschinengewehr |
 | ○ oder R1 | A oder R | Bombe |
-| △ oder L1 | X oder L | Rolle, wenn eine Rolltaste gewählt ist |
+| △ oder L1 | X oder L | Rolle, wenn „Von Hand“ gewählt ist |
 | Options | + | Pause |
 | ✕ / ○ | B / A | In Menüs auswählen / zurück |
 
@@ -122,6 +131,7 @@ Der Controller wird in den Bluetooth-Einstellungen des Systems gekoppelt. Im Spi
 | `js/chart.js` | Levelauswahl als Flugkarte: Kartenbild, Route, Stationen im Quer- und Hochformat, Losfliegen-Banner und Telegrammstempel |
 | `js/scores.js` | Abrechnung und Bestenliste je Level: Einsortieren, Namen bereinigen |
 | `js/gamepad.js` | Controller: übersetzt Sticks und Tasten in Flug- und Menüaktionen, ohne DOM |
+| `js/touch.js` | Daumenstick und Wischen für Touch-Geräte, ohne DOM |
 | `js/main.js` | Eingabe, Menüs, Bildschleife |
 | `site/` | Landingpage für GitHub Pages |
 
@@ -155,4 +165,4 @@ Kommt ein Level dazu, braucht es in `site/build.js` einen Eintrag in `ERAS`, son
 
 ## Tests
 
-`node --test tests/` prüft Flugverhalten, Regeln, Dogfight, Controller-Belegung, Bestenliste, Wolken, Musikstücke, Abspann und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.
+`node --test tests/` prüft Flugverhalten, Regeln, Dogfight, Controller-Belegung, Daumenstick, Wischen, Bestenliste, Wolken, Musikstücke, Abspann und das Format der Versionsnummer und lässt den Autopiloten jedes Level durchspielen.
