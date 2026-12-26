@@ -2,5 +2,5 @@
 (function (root) {
   'use strict';
   const KK = root.KK = root.KK || {};
-  KK.VERSION = '0.9.0';
+  KK.VERSION = '0.9.1';
 })(typeof window !== 'undefined' ? window : globalThis);
