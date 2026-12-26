@@ -336,7 +336,8 @@
   function setFull(on) {
     const from = view; if (!on) leaving = true;
     (on ? root.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen()).catch(() => {
-      leaving = false; if (on && !isFull() && view === from) $('fullHint').hidden = false;   // etwa am Controller, dessen Tasten in den Browsern nicht als Klick zählen
+      leaving = false; if (!on || isFull() || view !== from) return;   // abgelehnt wird etwa der Controller, dessen Tasten in den Browsern nicht als Klick zählen
+      ($(from).querySelector('.body') || $('stage')).prepend($('fullHint')); $('fullHint').hidden = false;   // im Menü steht der Hinweis beim Schalter, sonst würde er ihn auf kleinen Bildschirmen verdecken
     }).then(showFull);                                             // abgelehnt: Schalter zurückstellen
   }
   if (canFull) {
