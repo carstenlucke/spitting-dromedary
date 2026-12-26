@@ -33,7 +33,7 @@
     const duo = id === 'pause' && pair(); view = id;            // zu zweit feuert der andere vielleicht noch, wenn einer die Pause öffnet
     gamepad.release(); for (const s of seats) s.pad.release(); padWait = id === 'end' || id === 'credits' || duo ? 0.7 : 0;   // wer noch feuert, soll nicht gleich weiterklicken
     for (const s of document.querySelectorAll('.sheet')) s.hidden = s.id !== id && !(s.id === 'title' && mode === 'title');
-    $('title').inert = id !== 'title';
+    $('title').inert = id !== 'title'; $('fullHint').hidden = true;
     const f = duo ? $('pauseTitle') : id && $(id).querySelector('[data-first]:not([disabled])'); if (f) f.focus({ preventScroll: true });
   }
   // Welche Fassung der Musik zum offenen Fenster gehört; im Flug keine. Am Ende heißt die Phase der Welt won oder lost.
@@ -327,6 +327,26 @@
     });
   });
   $('nameForm').addEventListener('submit', e => { e.preventDefault(); $('nameForm').hidden = true; $('next').focus(); });
+  // Vollbild: Browser erlauben es nur nach einem Klick, darum wird es nicht gespeichert. Das iPhone kennt es nur für Videos, dort führt das Symbol zum Hinweis auf den Home-Bildschirm.
+  // Ebenso auf dem iPad, das sich als Mac ausgibt: Safari beendet das Vollbild, sobald man nach unten zieht (WebKit 264215, Absicht), und meldet darin die Schultertasten des Controllers nicht (WebKit 311151)
+  const iPad = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const root = document.documentElement, canFull = !iPad && !!(document.fullscreenEnabled && root.requestFullscreen), boxes = [...document.querySelectorAll('[data-full]')];
+  const isFull = () => !!document.fullscreenElement, showFull = () => { for (const c of boxes) c.checked = isFull(); if (canFull) $('full').setAttribute('aria-pressed', isFull()); };
+  let leaving = false;                                             // der Spieler hat das Vollbild selbst ausgeschaltet
+  function setFull(on) {
+    const from = view; if (!on) leaving = true;
+    (on ? root.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen()).catch(() => {
+      leaving = false; if (!on || isFull() || view !== from) return;   // abgelehnt wird etwa der Controller, dessen Tasten in den Browsern nicht als Klick zählen
+      ($(from).querySelector('.body') || $('stage')).prepend($('fullHint')); $('fullHint').hidden = false;   // im Menü steht der Hinweis beim Schalter, sonst würde er ihn auf kleinen Bildschirmen verdecken
+    }).then(showFull);                                             // abgelehnt: Schalter zurückstellen
+  }
+  if (canFull) {
+    $('full').hidden = false; $('full').addEventListener('click', () => setFull(!isFull()));
+    for (const c of boxes) { c.closest('.opt').hidden = false; c.addEventListener('change', () => setFull(c.checked)); }
+    // Esc und die Zurück-Geste beenden es auch mitten im Flug. Wer es selbst ausschaltet, fliegt vielleicht schon weiter, bis das Ereignis kommt
+    document.addEventListener('fullscreenchange', () => { showFull(); $('fullHint').hidden = true; if (!isFull() && !leaving) pause(true); leaving = false; });
+    showFull();
+  } else if (iPad ? !navigator.standalone && !matchMedia('(display-mode: standalone)').matches : navigator.standalone === false && coarse.matches) { $('homeHint').hidden = $('full').hidden = false; $('full').dataset.open = 'settings'; }
   const close = () => { show('title'); if (opener) opener.focus({ preventScroll: true }); };
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => { opener = b; if (b.dataset.open === 'scores') boards(chart.sel); if (b.dataset.open === 'duel') hangar(); show(b.dataset.open); });
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', close);

@@ -5,6 +5,8 @@
 <title>Spitting Dromedary</title>
 <meta name="claude:search" content="Browserspiel im Stil gedruckter Plakate: Mit einem Doppeldecker fliegt man durch zehn Zeitalter, von Dinosauriern über Burgen und das Jahr 1917 bis in eine ferne Zukunft. Loopings fliegen, Bomben werfen, schießen, landen und auftanken. Seitlich scrollendes Arcade-Flugspiel, Shoot 'em up, spielbar mit Tastatur oder Touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:dark;--d:#2b2a22;--m:#646044;--l:#a59765;--p:#e4d6ab;--ac:#b7472a;--ink:#2b2a22}
@@ -21,7 +23,8 @@ h1,h2,.lg,#nums dd,.act,#levels b,#pad button{font-family:"League Gothic",Impact
 body:not(.playing) #head{display:none}
 #toast{position:absolute;left:50%;top:14px;translate:-50% 0;width:max-content;max-width:min(520px,calc(100% - 32px));margin:0;padding:10px 18px;background:var(--d);color:var(--p);text-align:center}
 #stage:has(.sheet:not([hidden])) #toast{visibility:hidden}
-#padHint{position:absolute;z-index:3;right:14px;top:14px;max-width:min(330px,calc(100% - 28px));margin:0;padding:8px 14px;font-size:15px;line-height:1.3;background:var(--d);color:var(--p);text-align:center;pointer-events:none}
+#padHint,#fullHint{position:absolute;z-index:3;right:14px;top:14px;max-width:min(330px,calc(100% - 28px));margin:0;padding:8px 14px;font-size:15px;line-height:1.3;background:var(--d);color:var(--p);text-align:center;pointer-events:none}
+#stage:not(:has(.tall))>#fullHint{right:64px}.body #fullHint{position:static;max-width:none;margin:10px 0}
 .sheet{position:absolute;inset:0;overflow:auto;padding:16px;display:grid;align-content:safe center;justify-items:center}
 .sheet:not(#title){z-index:2;overflow:hidden auto}
 #title{display:block;place-content:normal;place-items:normal;padding:0;background:var(--p);color:var(--d);overflow:hidden auto;scrollbar-width:none}
@@ -124,6 +127,12 @@ body:not(.playing) #dash{display:none}
 #openDuel{position:absolute;translate:-50% 0;padding:0;background:none;border:0;line-height:1.25;text-align:center}#badge{display:block;margin:0 auto calc(var(--u)*5px)}#openDuel:hover b{color:var(--ac)}
 #openDuel .label>*{display:table;margin:0 auto;white-space:nowrap}#openDuel b{font-size:max(19px,calc(var(--u)*34px));font-weight:400;line-height:1.12}#openDuel .label>span{font-size:max(12.5px,calc(var(--u)*16px));font-weight:500}
 .low #openDuel .label>span{display:none}.tall #openDuel{translate:none;display:flex;align-items:center;gap:calc(var(--u)*11px);text-align:left}.tall #badge{margin:0}.tall #openDuel .label>*{margin:0}.tall #openDuel b{font-size:calc(var(--u)*28px)}.tall #openDuel .label>span{font-size:calc(var(--u)*13.5px)}
+/* Vollbild: Symbol auf der Karte nur für Touch-Geräte, der Schalter steht überall in den Einstellungen und in der Pause */
+#full{display:none;position:absolute;right:10px;top:8px;width:44px;height:44px;padding:10px;background:none;border:0}#full svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3}
+.tall #full{right:calc(var(--u)*78px);top:calc(var(--u)*176px - 22px)}#full:is(:focus-visible,.gamepad :focus){outline:3px solid var(--ac);outline-offset:-3px}
+#full .in,#full[aria-pressed=true] .out{display:none}#full[aria-pressed=true] .in{display:inline}
+#homeHint{cursor:auto}.top{display:flex;align-items:center;justify-content:space-between}.top .opt{padding:0 22px 0 0;gap:12px;border:0}
+@media(pointer:coarse){#full{display:block}}
 #rivals{display:block;width:100%;height:clamp(96px,17vh,160px);border-block:1.5px solid var(--d)}#duel h2{padding-bottom:3px}#duel .body{border-top:0;padding-top:12px}
 .pickrow{margin:0;padding:7px 0;border:0;border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet));display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center}.pickrow legend{float:left;padding:0;font-weight:600}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg label{position:relative;display:grid;place-items:center;min-width:44px;min-height:38px;padding:3px 13px;cursor:pointer;background:color-mix(in srgb,var(--p) 88%,#fff);box-shadow:2px 2px 0 rgba(43,42,34,.2)}
@@ -143,11 +152,13 @@ body:not(.playing) #dash{display:none}
   <div id="head"><div><b class="lg" id="lvName"></b><span class="lg" id="lvYear"></span></div><div><b class="lg" id="score">0</b><span class="lg" id="scoreLabel">Punkte</span></div></div>
   <p id="toast" role="status" hidden></p>
   <p id="padHint" role="status" hidden>Controller bereit. Für den Ton einmal klicken oder eine Taste auf der Tastatur drücken.</p>
+  <p id="fullHint" role="status" hidden>Vollbild ging nicht an. Versuch es mit einem Klick, Tippen oder der Leertaste.</p>
   <section id="title" class="sheet">
     <div id="chart">
       <canvas id="art" aria-hidden="true"></canvas>
       <header><h1>Spitting Dromedary</h1><nav aria-label="Menü" class="lg"><button id="showScores" data-open="scores">Bestenliste</button><button data-open="controls">Steuerung</button><button data-open="settings">Einstellungen</button><button id="replay" hidden>Abspann</button></nav></header>
       <button id="openDuel" data-open="duel" aria-label="Dogfight, Dromedar gegen Lama"><canvas id="badge" aria-hidden="true"></canvas><span class="label"><b class="lg">Dogfight</b><span>Dromedar gegen Lama</span></span></button>
+      <button id="full" aria-label="Vollbild" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="out" d="M14 3h7v7M21 3l-8 8M10 21H3v-7M3 21l8-8"/><path class="in" d="M14 3v7h7M14 10l8-8M10 21v-7H3M10 14l-8 8"/></svg></button>
       <ol id="levels" aria-label="Level"></ol>
       <canvas id="plane" aria-hidden="true"></canvas>
     </div>
@@ -174,6 +185,8 @@ body:not(.playing) #dash{display:none}
     <div><dt>Controller</dt><dd id="padKeys">Stick oder Steuerkreuz: fliegen, Gas. ✕ oder R2: MG. ○ oder R1: Bombe. △ oder L1: Rolle von Hand. Options: Pause</dd></div>
   </dl><footer><button class="lg" data-close data-first>Zurück zur Karte</button></footer></div></div></div></section>
   <section id="settings" class="sheet" aria-label="Einstellungen" hidden><div class="sheaf" style="--w:520px"><div class="wire"><div class="form"><h2>Einstellungen</h2><div class="body opts">
+    <div class="opt" id="homeHint" hidden><span><b>Vollbild</b> Auf iPhone und iPad geht das nur vom Home-Bildschirm: im Browser „Teilen“ und dann „Zum Home-Bildschirm“ wählen und das Spiel dort öffnen. Dein Spielstand aus dem Browser kommt dabei nicht mit.</span></div>
+    <label class="opt" hidden><input type="checkbox" data-full> <span><b>Vollbild</b> Ohne die Leisten des Browsers</span></label>
     <label class="opt"><input type="checkbox" id="easy"> <span><b>Flugschüler</b> Kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
     <label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <label class="opt"><input type="checkbox" id="sound"> <span><b>Ton</b> Motor, MG, Einschläge und Musik</span></label>
@@ -184,7 +197,7 @@ body:not(.playing) #dash{display:none}
     <label class="opt"><input type="radio" name="roll" value="net"> <span><b>Von Hand mit Netz</b> Du rollst, sonst nach 1,2 Sekunden von selbst</span></label>
     <p><b>Auf dem Handy</b> Zum Rollen rechts kurz hoch oder runter wischen. Das geht auch mit dem Daumen auf dem MG, es feuert dabei weiter.</p></fieldset>
     </div><footer><button class="lg" data-close data-first>Zurück zur Karte</button><span id="version"></span></footer></div></div></div></section>
-  <section id="pause" class="sheet" aria-label="Pause" hidden><div class="sheaf" style="--w:460px"><div class="wire"><div class="form"><h2 id="pauseTitle" tabindex="-1">Pause</h2><div class="body"><p id="pauseText">Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
+  <section id="pause" class="sheet" aria-label="Pause" hidden><div class="sheaf" style="--w:460px"><div class="wire"><div class="form"><div class="top"><h2 id="pauseTitle" tabindex="-1">Pause</h2><label class="opt" hidden><input type="checkbox" data-full> <b>Vollbild</b></label></div><div class="body"><p id="pauseText">Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></div></div></div></section>
   <section id="end" class="sheet" aria-labelledby="endTitle" hidden><div class="sheaf" id="endCard"><div class="wire"><div class="form"><h2 id="endTitle" tabindex="-1" data-first></h2><div class="body"><div><p id="endText"></p><div id="endMedals" role="img"></div><table><tbody id="endRows"></tbody></table>
     <form id="nameForm" autocomplete="off"><p><label for="name" id="place"></label></p><div id="nameRow"><input id="name" type="text" placeholder="Dein Name" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="act main">Eintragen</button></div></form>

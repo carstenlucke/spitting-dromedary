@@ -36,6 +36,12 @@ Links entsteht ein Stick, wo der Daumen aufsetzt, rechts liegen MG und Bombe. Qu
 
 Ist die Rolle „Von Hand“ gewählt, rollt ein kurzer Wisch nach oben oder unten auf der rechten Seite die Maschine. Er darf auf dem MG beginnen, das dabei weiterfeuert, aber nicht auf der Bombe.
 
+### Vollbild
+
+Der Schalter „Vollbild“ in den Einstellungen und im Pausenmenü blendet die Leisten des Browsers aus, auf Touch-Geräten auch das Symbol auf der Karte. Wer das Vollbild im Flug verlässt, landet in der Pause.
+
+Das iPhone erlaubt Vollbild nur für Videos. Auf dem iPad bietet das Spiel den Schalter nicht an, weil Safari das Vollbild beendet, sobald man nach unten zieht, und darin die Schultertasten eines Controllers nicht meldet. Auf beiden Geräten das Spiel über „Teilen“ und „Zum Home-Bildschirm“ ablegen und von dort öffnen. Der Spielstand aus dem Browser kommt dabei nicht mit.
+
 ### Rolle nach dem Looping
 
 Auf dem Rücken wirken ↑ und ↓ umgekehrt, bis die Maschine sich aufrichtet. Wann das geschieht, legt eine Einstellung fest. Sie gilt ab dem nächsten Start eines Levels.
