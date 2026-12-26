@@ -27,6 +27,12 @@ Die Schriften liegen in `fonts/` (SIL Open Font License), es wird nichts nachgel
 
 Auf Touch-Geräten erscheinen Schaltflächen.
 
+### Vollbild
+
+Der Schalter „Vollbild“ in den Einstellungen und im Pausenmenü blendet die Leisten des Browsers aus, auf Touch-Geräten auch das Symbol auf der Karte. Wer das Vollbild im Flug verlässt, landet in der Pause.
+
+Das iPhone erlaubt Vollbild nur für Videos. Dort das Spiel über „Teilen“ und „Zum Home-Bildschirm“ ablegen und von dort öffnen. Der Spielstand aus dem Browser kommt dabei nicht mit.
+
 ### Rolle nach dem Looping
 
 Auf dem Rücken wirken ↑ und ↓ umgekehrt, bis die Maschine sich aufrichtet. Wann das geschieht, legt eine Einstellung fest. Sie gilt ab dem nächsten Start eines Levels.
