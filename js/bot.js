@@ -24,7 +24,7 @@
     alt -= 92;
     let thr = 1;
     if (st.home) {
-      goal = 380;
+      goal = face > 0 ? 900 : 380;                                  // nach rechts erst weit genug hinaus, sonst kommt er nach der Wende zu hoch an
       if (p.x > 520 && p.x < 900 && face < 0) { alt = Math.min(alt + 40, w.ground(400) - 14 - (p.x - 440) * 0.3); thr = 0.5; }
       if (p.x <= 520 && face < 0) { alt = w.ground(300) - 4; thr = 0.35; }
       if (p.x < 170) { st.turn = 1; }
