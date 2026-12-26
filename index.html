@@ -134,7 +134,8 @@ body:not(.playing) #dash{display:none}
 #homeHint{cursor:auto}.top{display:flex;align-items:center;justify-content:space-between}.top .opt{padding:0 22px 0 0;gap:12px;border:0}
 @media(pointer:coarse){#full{display:block}}
 #rivals{display:block;width:100%;height:clamp(96px,17vh,160px);border-block:1.5px solid var(--d)}#duel h2{padding-bottom:3px}#duel .body{border-top:0;padding-top:12px}
-.pickrow{margin:0;padding:7px 0;border:0;border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet));display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center}.pickrow legend{float:left;padding:0;font-weight:600}
+/* Kein fieldset: Älteres Safari (gesehen in WebKit 18.2 und 26.0) setzt dessen legend nicht ins Raster, die Knöpfe rutschen dann in die schmale erste Spalte */
+.pickrow{padding:7px 0;border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet));display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center}.pickrow>b{font-weight:600}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg label{position:relative;display:grid;place-items:center;min-width:44px;min-height:38px;padding:3px 13px;cursor:pointer;background:color-mix(in srgb,var(--p) 88%,#fff);box-shadow:2px 2px 0 rgba(43,42,34,.2)}
 .seg input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}.seg label:has(:checked){background:var(--d);color:#fff6e0}.seg label:has(:focus-visible),.gamepad .seg label:has(:focus){outline:3px solid var(--ac);outline-offset:2px}
 .turn{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;line-height:1.2}.turn button{height:40px;padding:0;border:0;background:color-mix(in srgb,var(--p) 88%,#fff);box-shadow:2px 2px 0 rgba(43,42,34,.2);font-size:21px}
@@ -142,7 +143,8 @@ body:not(.playing) #dash{display:none}
 @media(pointer:coarse){.seg label,.turn button{min-height:44px}}
 @media(max-width:860px){.duel #dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.duel #map{display:none}.duel #mid{grid-row:auto;order:4;justify-content:center}.duel #mid p{grid-auto-flow:column}.duel .ace.two{order:1}}
 @media(max-width:860px) and (max-height:480px) and (orientation:landscape){.duel #dash{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.duel #mid{order:2}.duel .ace.two{order:3}}
-@media(max-width:480px){.pickrow{grid-template-columns:86px minmax(0,1fr)}.seg label{padding-inline:10px}.pips i{width:13px;height:13px}.duel .ace{gap:4px 10px}.ace b{font-size:22px}}
+@media(max-width:480px){.pickrow{grid-template-columns:86px minmax(0,1fr)}.seg label{flex:1 1 auto;padding-inline:5px}.pips i{width:13px;height:13px}.duel .ace{gap:4px 10px}.ace b{font-size:22px}}
+@media(max-width:374px){.pickrow{grid-template-columns:minmax(0,1fr);gap:4px}}
 </style>
 </head>
 <body>
@@ -166,10 +168,10 @@ body:not(.playing) #dash{display:none}
   </section>
   <section id="duel" class="sheet" aria-labelledby="duelTitle" hidden><div class="sheaf" style="--w:560px"><div class="wire"><div class="form"><h2 id="duelTitle">Dogfight</h2><canvas id="rivals" aria-hidden="true"></canvas><div class="body">
     <p>Dromedar gegen Lama: gleiches Flugzeug, unbegrenzte Munition, keine Bomben. Wer abstürzt, schenkt dem anderen den Punkt.</p>
-    <fieldset class="pickrow"><legend>Gegner</legend><div class="seg"><label><input type="radio" name="foe" value="bot">Computer</label><label><input type="radio" name="foe" value="two">Zu zweit</label></div></fieldset>
-    <fieldset class="pickrow" id="skillRow"><legend>Stärke</legend><div class="seg"><label><input type="radio" name="skill" value="leicht">Leicht</label><label><input type="radio" name="skill" value="mittel">Mittel</label><label><input type="radio" name="skill" value="schwer">Schwer</label></div></fieldset>
-    <fieldset class="pickrow"><legend>Abschüsse</legend><div class="seg"><label><input type="radio" name="goal" value="3">3</label><label><input type="radio" name="goal" value="5">5</label></div></fieldset>
-    <fieldset class="pickrow"><legend>Zeitalter</legend><div class="turn"><button type="button" id="prevArena" aria-label="Voriges Zeitalter">←</button><span id="arena" aria-live="polite"></span><button type="button" id="nextArena" aria-label="Nächstes Zeitalter">→</button></div></fieldset>
+    <div class="pickrow" role="radiogroup" aria-labelledby="foeLabel"><b id="foeLabel">Gegner</b><div class="seg"><label><input type="radio" name="foe" value="bot">Computer</label><label><input type="radio" name="foe" value="two">Zu zweit</label></div></div>
+    <div class="pickrow" id="skillRow" role="radiogroup" aria-labelledby="skillLabel"><b id="skillLabel">Stärke</b><div class="seg"><label><input type="radio" name="skill" value="leicht">Leicht</label><label><input type="radio" name="skill" value="mittel">Mittel</label><label><input type="radio" name="skill" value="schwer">Schwer</label></div></div>
+    <div class="pickrow" role="radiogroup" aria-labelledby="goalLabel"><b id="goalLabel">Abschüsse</b><div class="seg"><label><input type="radio" name="goal" value="3">3</label><label><input type="radio" name="goal" value="5">5</label></div></div>
+    <div class="pickrow" role="group" aria-labelledby="arenaLabel"><b id="arenaLabel">Zeitalter</b><div class="turn"><button type="button" id="prevArena" aria-label="Voriges Zeitalter">←</button><span id="arena" aria-live="polite"></span><button type="button" id="nextArena" aria-label="Nächstes Zeitalter">→</button></div></div>
     <p class="hands" id="soloKeys">Steuerung wie in der Kampagne, das MG feuert mit der Leertaste.</p>
     <p class="hands" id="pairKeys" hidden><b>Dromedar</b> W A S D, MG Leertaste, Rolle C<br><b>Lama</b> ↑ ← ↓ →, MG Enter, Rolle rechte Umschalttaste, oder ein Controller</p>
     <button class="act main" id="takeoff" data-first>Losfliegen</button><button class="act" data-close>Zurück zur Karte</button></div></div></div></div></section>
