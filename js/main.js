@@ -1,13 +1,15 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, ROLLS, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Credits, Gamepads, vacate, seatPads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY, Duel, SKILLS, DuelView, duelPoster } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, ROLLS, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Credits, Gamepads, vacate, seatPads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY, Duel, SKILLS, DuelView, duelPoster, TOUR, tourMap } = KK;
   const $ = id => document.getElementById(id);
   const field = new Renderer($('view')), sky = new DuelView($('view'));   // Kampagne und Dogfight teilen sich die Leinwand
   let R = field;
   const keys = {}, gamepad = new Gamepads(), film = new Credits($('film')), HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher geht es auch */ } } };
   const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, music: true, invert: false, roll: 'auto', name: '', scores: {} }, store.get());
+  save.tour = Object.assign({ open: 1, best: {}, medals: {}, scores: {} }, save.tour);   // Fortschritt der Stadionreise, aufgebaut wie der in save
+  if (save.tour.medals[save.tour.open - 1]) save.tour.open = Math.min(TOUR.levels.length, save.tour.open + 1);   // seit dem letzten Spielen kam eine Etappe dazu
   const DUEL = { two: false, skill: 'mittel', goal: 3, era: 4 }, duel = save.duel = Object.assign({}, DUEL, save.duel);   // zuletzt gewählter Dogfight
   if (!SKILLS[duel.skill]) duel.skill = DUEL.skill; if (![3, 5].includes(duel.goal)) duel.goal = DUEL.goal; if (!LEVELS[duel.era]) duel.era = DUEL.era;
   adoptProgress(save, store.get());                                // bringt falsch sortierte Listen früherer Versionen schon für die erste Anzeige in Ordnung
@@ -17,7 +19,16 @@
     adoptProgress(save, store.get(), renamed); fn(); if (store.set(save)) renamed.clear();
     if (mode === 'end' && !$('endBoard').hidden) ranking();         // das Zusammenführen kann die angezeigte Liste geändert haben
   };
-  let world, mode = 'title', view = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, result = null, shownBoard = 0, byPad = false, padWait = 0, padLabels = null, after = null, posterT = 0, posterAt = -1;
+  // Zwei Reisen mit eigenen Leveln, Karten und Bestenlisten. map(i): Karte mit Level i, prog: ihr Fortschritt, nr: Name eines Levels, end: Überschrift, Satz und Knopf, wenn eine Karte geschafft ist
+  const ZEIT = { levels: LEVELS, title: 'Spitting Dromedary', nr: 'Level', bomb: ['Bomben', 'Bombe'], map: () => undefined, get prog() { return save; },
+    done: 'Alle Ziele zerstört und heil zu Hause.', get end() { return ['Das letzte Tor ist zu', 'Der Chronosaurier rostet friedlich vor sich hin, und die Zeit läuft wieder geradeaus.', 'Zum Hauptmenü']; },
+    tips: [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Lass ↑ gedrückt, dann fliegst du einen Looping. Bomben wirfst du mit {bomb}, das MG feuert mit {fire}.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort lädt und tankt die Crew.', w => w.p.bombs < 4 || w.p.fuel < 45], ['Die Crew macht alles voll. Mit Gas kannst du jederzeit früher starten.', w => w.crew.busy && w.phase === 'fight']] };
+  const REISE = { levels: TOUR.levels, map: i => tourMap(TOUR.stageOf(i)), title: 'Stadionreise', nr: 'Stadion', bomb: ['Bälle', 'Ball'], era: 4, get prog() { return save.tour; },
+    done: 'Alle Tore geschossen und heil zu Hause.', get end() { const s = TOUR.stageOf(cur), k = TOUR.stages.indexOf(s), to = TOUR.stages[k + 1]; return [to ? `Etappe ${k + 1} geschafft` : 'Die Stadionreise ist geschafft', !to ? s.end : `${s.end} ${to.count ? 'Die Route geht weiter' : 'Die nächste Etappe wird noch gebaut'}: ${to.land}.`, to && to.count ? 'Nächste Etappe' : 'Zur Karte']; },
+    tips: [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Bälle wirfst du mit {bomb}, sie fliegen im Bogen nach vorn. Die Pokale holst du mit dem MG: {fire}.', w => !w.p.ground && w.p.x > 480], ['Keine Bälle mehr? Flieg zurück und lande flach mit wenig Gas auf dem Rasen. Dort lädt und tankt die Crew.', w => w.p.bombs < 4 || w.p.fuel < 45], ['Die Crew macht alles voll. Mit Gas kannst du jederzeit früher starten.', w => w.crew.busy && w.phase === 'fight']] };
+  let trip = save.trip === 'tour' ? REISE : ZEIT;                  // die zuletzt gezeigte Karte
+  const isLast = () => { const s = trip === REISE && TOUR.stageOf(cur); return cur === (s ? s.first + s.count : trip.levels.length) - 1; };   // letztes Level seiner Karte
+  let world, mode = 'title', view = 'title', cur = 0, sel = Math.min(trip.prog.open, trip.levels.length) - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, result = null, shownBoard = 0, byPad = false, padWait = 0, padLabels = null, after = null, posterT = 0, posterAt = -1;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', KeyC: 'roll', KeyR: 'roll', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb', c: 'roll', r: 'roll' };
   const keyOf = e => KEYS[e.code] || KEYS[e.key] || KEYS[(e.key || '').toLowerCase()];
@@ -41,7 +52,7 @@
   const tune = () => save.mute || !save.music || document.hidden || !document.hasFocus() ? null : view === 'title' ? 'map' : view === 'duel' ? 'settings' : view === 'end' ? world.phase : view;
   // Im Abspann bestimmt die Filmzeit Fassung, Zeitalter und Stelle der Musik
   const filmMusic = () => { const c = tune() && film.cue; c ? music.update(c.scene, c.era, { song: 'zeitreise', at: c.at, eras: c.eras }) : music.update(null); };
-  const era = () => mode !== 'title' ? cur : view === 'scores' ? shownBoard : chart.sel;
+  const era = () => trip.era !== undefined ? trip.era : mode !== 'title' ? cur : view === 'scores' ? shownBoard : chart.pick;
   const trial = new URLSearchParams(location.search).get('musik');   // weitere Stücke zum Ausprobieren, siehe variants.js
   if (trial === 'zeitreise') music.song = trial;
   if (trial === 'flugwetter') { const s = document.createElement('script'); s.src = 'js/variants.js'; document.head.append(s); music.song = trial; }
@@ -52,7 +63,7 @@
   // Druckfarben des Zeitalters auf Rahmen, Anzeigen und Menüs übertragen
   function inks(scenery) {
     const P = palette(THEMES[scenery]), r = document.documentElement.style;
-    for (const [n, c] of [['d', P.d], ['m', mixInk(P.d, P.m, 0.6)], ['l', mixInk(P.l, P.p, 0.3)], ['p', P.p], ['ac', P.ac], ['ink', P.N ? P.p : P.d], ['blue', KK.duelBlue(P)]]) r.setProperty('--' + n, c);
+    for (const [n, c] of [['d', P.d], ['m', mixInk(P.d, P.m, 0.6)], ['l', mixInk(P.l, P.p, 0.3)], ['p', P.p], ['ac', P.ac], ['ink', P.N ? P.p : P.d], ['halo', P.N ? P.d : P.p], ['blue', KK.duelBlue(P)]]) r.setProperty('--' + n, c);
   }
   function paper() {                                               // Papierkorn, einmal erzeugt
     const c = document.createElement('canvas'); c.width = c.height = 180; const g = c.getContext('2d'), d = g.createImageData(180, 180);
@@ -60,11 +71,33 @@
     g.putImageData(d, 0, 0); document.documentElement.style.setProperty('--grain', `url(${c.toDataURL()})`);
   }
 
-  const chart = new Chart({ title: $('title'), chart: $('chart'), art: $('art'), plane: $('plane'), levels: $('levels'), name: $('pickName'), brief: $('pickBrief'), best: $('pickBest'), go: $('go'), flag: $('flag'), duel: $('openDuel'), badge: $('badge') }, i => { audio.unlock(); start(i); });
+  const chart = new Chart({ title: $('title'), chart: $('chart'), art: $('art'), plane: $('plane'), levels: $('levels'), name: $('pickName'), brief: $('pickBrief'), best: $('pickBest'), go: $('go'), flag: $('flag'), duel: $('openDuel'), badge: $('badge'), tour: $('openTour'), tourBadge: $('tourBadge') }, i => { audio.unlock(); start(i); });
   function title() {
-    mode = 'title'; audio.motor(false); $('toast').hidden = true; document.body.classList.remove('playing', 'duel'); inks('weltkrieg'); $('replay').hidden = !save.medals[LAST];
-    show('title'); chart.show(save, sel);
+    mode = 'title'; audio.motor(false); $('toast').hidden = true; document.body.classList.remove('playing', 'duel'); inks('weltkrieg'); 
+    const tour = trip === REISE; $('replay').hidden = tour || !save.medals[LEVELS.length - 1]; $('closeTour').hidden = $('stages').hidden = !tour; $('tripTitle').textContent = trip.title;
+    show('title'); lay();
   }
+  // Karte mit dem Level sel auflegen, bei der Stadionreise dazu die Leiste der Etappen
+  function lay() {
+    chart.show(trip.prog, sel, trip.map(sel)); if (trip !== REISE) return;
+    const at = TOUR.stageOf(sel), { open, medals } = save.tour;
+    $('stages').replaceChildren(...TOUR.stages.map(s => {
+      const li = line('li', ''), b = line('button', ''), won = Array.from({ length: s.count || 0 }, (_, i) => medals[s.first + i] > 0).filter(Boolean).length; b.type = 'button'; b.disabled = !s.count || s.first >= open;
+      if (s === at) { b.className = 'on'; b.setAttribute('aria-current', 'true'); }
+      b.append(line('b', s.land, 'lg'), line('span', !s.count ? 'folgt später' : b.disabled ? 'noch gesperrt' : `${won} von ${s.count} geschafft`));
+      b.addEventListener('click', () => { if (s === at) return; sel = Math.min(open, s.first + s.count) - 1; lay(); $('stages').querySelector('.on').focus({ preventScroll: true }); });
+      li.append(b); return li;
+    }));
+    const on = $('stages').querySelector('.on'); $('stages').scrollLeft = on.offsetLeft - 16;   // im Hochformat läuft die Leiste seitlich
+  }
+  // Ein Level vor oder zurück, notfalls auf die Karte der Nachbaretappe
+  function hop(d) {
+    const i = chart.pick + d; if (i < 0 || i >= Math.min(trip.prog.open, trip.levels.length)) return;
+    if (i >= chart.first && i < chart.first + chart.map.levels.length) chart.select(i - chart.first); else { sel = i; lay(); }
+  }
+  // Zur anderen Karte; dort liegt der Fokus auf dem Knopf für den Rückweg
+  function travel(to, back) { trip = to; sel = Math.min(to.prog.open, to.levels.length) - 1; change(() => { save.trip = to === REISE ? 'tour' : 'zeit'; }); title(); $('title').scrollTo({ top: 0 }); $(back).focus({ preventScroll: true }); }
+  $('openTour').addEventListener('click', () => travel(REISE, 'closeTour')); $('closeTour').addEventListener('click', () => travel(ZEIT, 'openTour'));
   // Welt laden und losfliegen, für Kampagne und Dogfight
   function enter(w, renderer) {
     entry = result = null; world = w; tips = []; toastT = fuelT = 0; $('toast').hidden = true; gamepad.rollKey = ROLLS[save.roll].key; for (const s of seats) s.pad.rollKey = gamepad.rollKey;
@@ -72,10 +105,9 @@
     if (document.activeElement) document.activeElement.blur();
   }
   function start(i) {
-    cur = sel = i; enter(new World(LEVELS[i], { easy: save.easy, roll: save.roll, seed: Date.now() % 1e6 }), field); $('again').textContent = 'Level neu starten'; $('scoreLabel').textContent = 'Punkte';
-    $('lvName').textContent = LEVELS[i].name; $('lvYear').textContent = `Level ${i + 1}, ${LEVELS[i].year}`;
-    toast(LEVELS[i].brief, 7);
-    tips = i === 0 ? [['Halte → für Gas und zieh mit ↑ hoch.', w => w.p.ground && w.t > 7], ['Lass ↑ gedrückt, dann fliegst du einen Looping. Bomben wirfst du mit {bomb}, das MG feuert mit {fire}.', w => !w.p.ground && w.p.x > 480], ['Leer? Flieg zurück und lande flach mit wenig Gas auf der Bahn. Dort lädt und tankt die Crew.', w => w.p.bombs < 4 || w.p.fuel < 45], ['Die Crew macht alles voll. Mit Gas kannst du jederzeit früher starten.', w => w.crew.busy && w.phase === 'fight']] : [];
+    const l = trip.levels[i]; cur = sel = i; enter(new World(l, { easy: save.easy, roll: save.roll, seed: Date.now() % 1e6 }), field); $('again').textContent = 'Level neu starten'; $('scoreLabel').textContent = 'Punkte';
+    $('lvName').textContent = l.name; $('lvYear').textContent = `${trip.nr} ${i + 1}, ${l.year}`; $('bombLabel').textContent = trip.bomb[0]; $('bombKey').textContent = trip.bomb[1];
+    toast(l.brief, 7); tips = i === 0 ? trip.tips.slice() : [];
   }
 
   /* ---------- Dogfight ---------- */
@@ -96,7 +128,7 @@
   for (const r of document.querySelectorAll('#duel [type=radio]')) r.addEventListener('change', () => pick(() => { if (r.name === 'foe') duel.two = r.value === 'two'; else duel[r.name] = r.name === 'goal' ? +r.value : r.value; }));
   for (const [id, d] of [['prevArena', -1], ['nextArena', 1]]) $(id).addEventListener('click', () => pick(() => { duel.era = (duel.era + d + LEVELS.length) % LEVELS.length; }));
   // Nur hier werden die Controller neu verteilt: Bei Revanche und Neustart behält jeder seinen
-  $('takeoff').addEventListener('click', () => { audio.unlock(); sel = chart.sel; seats.forEach(vacate); dogfight(); });   // die gewählte Station bleibt gewählt
+  $('takeoff').addEventListener('click', () => { audio.unlock(); sel = chart.pick; seats.forEach(vacate); dogfight(); });   // die gewählte Station bleibt gewählt
   function duelEnd() {
     mode = 'end'; audio.motor(false);
     const w = world, i = w.winner, [a, b] = w.stats, [n, m] = sky.names, quote = s => s.shots ? `${Math.round(s.hits / s.shots * 100)} %` : 'kein Schuss', time = `${Math.floor(w.t / 60)}:${String(Math.floor(w.t % 60)).padStart(2, '0')}`;
@@ -120,7 +152,7 @@
   // Abspann: nach dem Sieg im letzten Level und auf Wunsch aus dem Menü; then läuft, wenn er zu Ende ist oder übersprungen wird
   // Die Blende öffnet sich über dem Sieg im letzten Level. Steht noch ein anderes Spiel da, beginnt sie auf schwarzem Grund
   function roll(then) {
-    if (world && !(cur === LAST && world.phase === 'won' && !world.pilots)) { world = null; R.cv.width = R.cv.width; }
+    if (world && !(trip === ZEIT && isLast() && world.phase === 'won' && !world.pilots)) { world = null; R.cv.width = R.cv.width; }
     after = then; mode = 'credits'; document.body.classList.remove('playing', 'duel'); show('credits'); film.start();
   }
   function cut() { const then = after; after = null; film.stop(); then(); }
@@ -128,32 +160,32 @@
   // Das Ergebnis steht sofort in der Liste, der Name lässt sich am Ende noch ändern.
   function settle() {
     result = outcome(world); entry = { n: save.name, p: result.total, e: world.easy ? 1 : 0, id: `${Date.now()}-${Math.random()}` };
-    sel = Math.min(cur + 1, LAST);
+    sel = Math.min(cur + 1, trip.levels.length - 1);
     change(() => {
-      save.open = Math.min(LEVELS.length, Math.max(save.open, cur + 2)); save.best[cur] = Math.max(save.best[cur] || 0, result.total); save.medals[cur] = Math.max(save.medals[cur] || 0, result.medals);
+      const g = trip.prog; g.open = Math.min(trip.levels.length, Math.max(g.open, cur + 2)); g.best[cur] = Math.max(g.best[cur] || 0, result.total); g.medals[cur] = Math.max(g.medals[cur] || 0, result.medals);
       addScore(scoresOf(cur), entry);
     });
   }
   function finish(won) {
     if (won && !result) settle();
     mode = 'end'; audio.motor(false); const w = result || world, m = w.medals, total = w.total;
-    const lastLevel = cur === LAST;
-    $('endTitle').textContent = !won ? 'Alle Kisten zerlegt' : lastLevel ? 'Das letzte Tor ist zu' : 'Sauber gelandet';
-    $('endText').textContent = !won ? 'Der Mechaniker nagelt schon die nächste zusammen. Versuch es noch einmal.' : lastLevel ? 'Der Chronosaurier rostet friedlich vor sich hin, und die Zeit läuft wieder geradeaus.' : 'Alle Ziele zerstört und heil zu Hause.';
+    const lastLevel = isLast();
+    $('endTitle').textContent = !won ? 'Alle Kisten zerlegt' : lastLevel ? trip.end[0] : 'Sauber gelandet';
+    $('endText').textContent = !won ? 'Der Mechaniker nagelt schon die nächste zusammen. Versuch es noch einmal.' : lastLevel ? trip.end[1] : trip.done;
     const rows = [['Treffer', w.score]]; if (won) rows.push([`Gerettete Maschinen (${w.lives})`, w.lives * 500], [w.animalsHit ? `Getroffene Tiere: ${w.animalsHit}` : 'Kein Tier getroffen', w.animalsHit ? 0 : 500], ['Gesamt', total]);
     $('endRows').innerHTML = rows.map(([a, b]) => `<tr><td>${a}</td><td>${b.toLocaleString('de-DE')}</td></tr>`).join('');
     $('endMedals').innerHTML = won ? [0, 1, 2].map(i => `<i class="${i < m ? 'on' : ''}"></i>`).join('') : ''; $('endMedals').setAttribute('aria-label', won ? `${m} von 3 Schrauben` : '');
-    $('next').textContent = !won ? 'Noch einmal' : lastLevel ? 'Zum Hauptmenü' : 'Nächster Einsatz';
+    $('next').textContent = !won ? 'Noch einmal' : lastLevel ? trip.end[2] : 'Nächster Einsatz';
     $('end').querySelector('[data-title]').hidden = won && lastLevel;   // dort führt schon der Hauptknopf ins Menü
     $('rearm').hidden = true;
     $('next').onclick = () => !won ? start(cur) : lastLevel ? title() : start(cur + 1);
     $('endCard').classList.toggle('wide', won); $('endBoard').hidden = !won;
-    if (won) $('endFrom').textContent = `Ort: ${LEVELS[cur].name}`;
+    if (won) $('endFrom').textContent = `Ort: ${trip.levels[cur].name}`;
     const report = () => {
       mode = 'end'; document.body.classList.add('playing'); const place = won ? ranking() : 0; $('nameForm').hidden = !place; $('name').value = save.name;
       show('end'); if (place && matchMedia('(pointer: fine)').matches) { $('name').focus(); $('name').select(); }
     };
-    if (won && lastLevel) roll(report); else report();
+    if (won && lastLevel && trip === ZEIT) roll(report); else report();
   }
 
   // Liste und Platz am Ende eines Levels. Beides kann sich noch ändern, wenn ein zweiter Tab bessere Ergebnisse speichert.
@@ -187,21 +219,22 @@
   }
 
   // Liste eines Levels als Telegrammstreifen; mark hebt den eigenen Eintrag hervor. Namen nur als Text einsetzen, nie als HTML.
-  const scoresOf = i => Array.isArray(save.scores[i]) ? save.scores[i] : save.scores[i] = [];
+  const scoresOf = i => { const s = trip.prog.scores; return Array.isArray(s[i]) ? s[i] : s[i] = []; };
   const line = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
   function board(id, i, mark) {
     const rows = scoresOf(i).map((o, k) => { const li = line('li', '', o === mark ? 'new' : ''); li.append(line('i', k + 1), line('b', o.n || NOBODY)); if (o.e) li.append(line('small', 'Flugschüler')); li.append(line('span', o.p.toLocaleString('de-DE'))); return li; });
     $(id).replaceChildren(...(rows.length ? rows : [line('li', 'Noch keine Einträge stop'), line('li', 'Erst Level gewinnen stop')]));
   }
   // Bestenliste im Menü: rot ist das beste Ergebnis unter dem eigenen Namen, freie Plätze bleiben als Linien stehen
+  const reached = () => Math.min(trip.prog.open, trip.levels.length);
   function boards(i) {
-    const l = LEVELS[i]; shownBoard = i; board('board', i, scoresOf(i).find(o => o.n && o.n === save.name));
+    const l = trip.levels[i]; shownBoard = i; board('board', i, scoresOf(i).find(o => o.n && o.n === save.name));
     while ($('board').children.length < SCORE_SIZE) { const li = line('li', '', 'blank'); li.setAttribute('aria-hidden', 'true'); $('board').append(li); }
     $('boardFrom').textContent = `Ort: ${l.name}`; $('boardYear').textContent = /^\d+$/.test(l.year) ? `Anno ${l.year}` : l.year;
-    for (const [id, k] of [['prevBoard', i - 1], ['nextBoard', i + 1]]) { const ok = k >= 0 && k < chart.open; $(id).disabled = !ok; $(id).textContent = !ok ? '' : k < i ? `← ${LEVELS[k].name}` : `${LEVELS[k].name} →`; }
+    for (const [id, k] of [['prevBoard', i - 1], ['nextBoard', i + 1]]) { const ok = k >= 0 && k < reached(); $(id).disabled = !ok; $(id).textContent = !ok ? '' : k < i ? `← ${trip.levels[k].name}` : `${trip.levels[k].name} →`; }
   }
   function turn(d) {
-    if (shownBoard + d < 0 || shownBoard + d >= chart.open) return;
+    if (shownBoard + d < 0 || shownBoard + d >= reached()) return;
     const f = document.activeElement; boards(shownBoard + d);
     if (f.disabled) $(d > 0 ? 'prevBoard' : 'nextBoard').focus();    // am Ende der Reihe verschwindet der Knopf
   }
@@ -219,8 +252,8 @@
     if (mode === 'credits' && !e.repeat && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); cut(); return; }
     if (mode === 'title') {
       if (e.key === 'Escape' && $('title').inert) close();
-      if (!$('title').inert && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { chart.step(e.key === 'ArrowLeft' ? -1 : 1); document.activeElement.blur(); e.preventDefault(); }
-      else if (!$('title').inert && e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { e.preventDefault(); start(chart.sel); return; }
+      if (!$('title').inert && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { hop(e.key === 'ArrowLeft' ? -1 : 1); document.activeElement.blur(); e.preventDefault(); }
+      else if (!$('title').inert && e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { e.preventDefault(); start(chart.pick); return; }
       else if (!$('scores').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { turn(e.key === 'ArrowLeft' ? -1 : 1); e.preventDefault(); }
     }
     if (isKey(e, 'M') && !e.repeat) { change(() => mute(!save.mute)); return; }
@@ -261,12 +294,12 @@
     const sheet = document.querySelector('.sheet:not([hidden]):not([inert])'), at = document.activeElement, d = e === 'up' || e === 'left' ? -1 : 1;
     const focus = n => n && n.focus({ preventScroll: sheet.id === 'title' });
     if (sheet.id === 'title') {                                    // Karte: links und rechts wählt das Level, hoch geht ins Menü, runter zurück zur Karte
-      const menu = [...sheet.querySelectorAll('nav button:not([hidden]), #openDuel')], i = menu.indexOf(at);
-      if (e === 'ok') at && at.matches('#title button') ? at.click() : start(chart.sel);   // auch eine Station, die per Tab den Fokus hat
+      const menu = [...sheet.querySelectorAll('nav button:not([hidden]), .side:not([hidden]), #stages:not([hidden]) button:not([disabled])')], i = menu.indexOf(at);
+      if (e === 'ok') at && at.matches('#title button') ? at.click() : start(chart.pick);   // auch eine Station, die per Tab den Fokus hat
       else if (e === 'up') { if (i < 0) { if (chart.tall) sheet.scrollTo({ top: 0 }); focus(menu[0]); } }   // im Hochformat scrollt das Menü mit der Karte weg
       else if (e === 'down' || e === 'back') { at.blur(); if (i >= 0 && chart.tall) chart.select(chart.sel); }   // und zurück zur gewählten Station
-      else if (i < 0) { chart.step(d); at.blur(); }
-      else focus(menu[(i + d + menu.length) % menu.length]);     // im Kreis: links vom ersten Eintrag liegt der Dogfight
+      else if (i < 0) { hop(d); at.blur(); }
+      else focus(menu[(i + d + menu.length) % menu.length]);     // im Kreis: links vom ersten Eintrag liegen Stadionreise und Dogfight oder die Etappen
       return;
     }
     if (e === 'back') { mode === 'pause' ? pause(false) : mode === 'end' ? title() : close(); return; }
@@ -294,7 +327,7 @@
   });
   $('nameForm').addEventListener('submit', e => { e.preventDefault(); $('nameForm').hidden = true; $('next').focus(); });
   const close = () => { show('title'); if (opener) opener.focus({ preventScroll: true }); };
-  for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => { opener = b; if (b.dataset.open === 'scores') boards(chart.sel); if (b.dataset.open === 'duel') hangar(); show(b.dataset.open); });
+  for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => { opener = b; if (b.dataset.open === 'scores') boards(chart.pick); if (b.dataset.open === 'duel') hangar(); show(b.dataset.open); });
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', close);
   $('version').textContent = 'Version ' + KK.VERSION;
   $('easy').checked = save.easy; $('sound').addEventListener('change', e => change(() => mute(!e.target.checked)));
@@ -302,7 +335,7 @@
   $('prevBoard').onclick = () => turn(-1); $('nextBoard').onclick = () => turn(1); KK.stamp($('stamp'));
   $('mute').addEventListener('click', e => { change(() => mute(!save.mute)); e.currentTarget.blur(); });
   $('stop').addEventListener('click', e => { e.currentTarget.blur(); pause(mode === 'play'); });
-  $('skip').onclick = cut; $('replay').onclick = () => { sel = chart.sel; roll(() => { title(); $('replay').focus({ preventScroll: true }); }); };   // die gewählte Station bleibt gewählt
+  $('skip').onclick = cut; $('replay').onclick = () => { sel = chart.pick; roll(() => { title(); $('replay').focus({ preventScroll: true }); }); };   // die gewählte Station bleibt gewählt
   $('resume').onclick = () => pause(false); $('again').onclick = () => world.pilots ? dogfight() : start(cur);
   for (const b of document.querySelectorAll('[data-title]')) b.addEventListener('click', title);
 
@@ -317,11 +350,13 @@
     set('bombs', String(Math.floor(p.bombs))); set('lives', String(Math.max(0, world.lives))); set('score', (result || world).score.toLocaleString('de-DE')); set('left', String(world.targetsLeft));
     set('wind', Math.abs(world.wind) < 4 ? 'still' : (world.wind > 0 ? '→ ' : '← ') + Math.round(Math.abs(world.wind))); R.map($('map'));
   }
-  const SAY = { stall: ['Strömungsabriss! Nase runter und Gas geben.', 2.5], edge: ['Gewitterfront, hier geht es nicht weiter.', 2], allclear: ['Alle Ziele zerstört. Flieg nach Hause und lande!', 6], again: ['Das zählt nicht als Landung. Starte noch einmal und lande heil!', 6], lowfuel: ['Der Treibstoff wird knapp. Flieg zurück und lande zum Auftanken!', 5], boil: ['Der kocht über. Weg da!', 2], down: ['Getroffen, die Kiste geht runter!', 2], animal: ['Das war ein friedliches Tier. Minus 200 Punkte.', 2.5], bossdown: ['Der Chronosaurier zerfällt!', 4], shieldnote: ['Der Schild hält alles ab. Triff zuerst den Schirmturm!', 4], swarmdown: ['Rechenzentrum aus, der ganze Schwarm stürzt ab!', 3] };
+  const SAY = { lastnote: ['Der Riesenpokal kommt zuletzt. Triff erst alle anderen Ziele!', 4], stall: ['Strömungsabriss! Nase runter und Gas geben.', 2.5], edge: ['Gewitterfront, hier geht es nicht weiter.', 2], allclear: ['Alle Ziele zerstört. Flieg nach Hause und lande!', 6], again: ['Das zählt nicht als Landung. Starte noch einmal und lande heil!', 6], lowfuel: ['Der Treibstoff wird knapp. Flieg zurück und lande zum Auftanken!', 5], boil: ['Der kocht über. Weg da!', 2], down: ['Getroffen, die Kiste geht runter!', 2], animal: ['Das war ein friedliches Tier. Minus 200 Punkte.', 2.5], bossdown: ['Der Chronosaurier zerfällt!', 4], shieldnote: ['Der Schild hält alles ab. Triff zuerst den Schirmturm!', 4], swarmdown: ['Rechenzentrum aus, der ganze Schwarm stürzt ab!', 3] };
   const FUEL_SEEN = 2.5;                                           // so lange muss die Treibstoffwarnung zu lesen sein, sonst kommt sie nach der Meldung wieder, die sie verdrängt hat
   const FREED = { raptor: 'Ein Raptor ist geschlüpft und rennt los.', elefree: 'Der Turm ist weg, der Elefant läuft davon. Lass ihn laufen!' };
   const PARKED = ['Alle Ziele zerstört. Starte noch einmal und lande heil!', 6];
-  const says = e => e.t === 'allclear' && e.parked ? PARKED : e.t === 'crow' ? world.level.planes.say && [world.level.planes.say, 2.5] : e.t === 'freed' ? [FREED[e.who], 3] : SAY[e.t];
+  // Auf der Stadionreise wird nichts zerstört
+  const TORE = { allclear: ['Alle Tore geschossen. Flieg zurück und lande!', 6], shot: ['Alle Tore geschossen. Starte noch einmal und lande heil!', 6], tor: ['Tor!', 1.4], pokal: ['Pokal geholt!', 1.4], finale: ['Der Riesenpokal gehört dir! Flieg zurück und lande!', 6] };
+  const says = e => world.balls && e.t === 'allclear' ? (e.parked ? TORE.shot : world.level.items.some(([k]) => KK.TYPES[k].last) ? TORE.finale : TORE.allclear) : e.t === 'goal' ? TORE[e.who] || TORE.tor : e.t === 'allclear' && e.parked ? PARKED : e.t === 'crow' ? world.level.planes.say && [world.level.planes.say, 2.5] : e.t === 'freed' ? [FREED[e.who], 3] : SAY[e.t];
 
   // Ein Schritt im Dogfight; der Ton richtet sich nach der Bildmitte, weil dort niemand allein fliegt
   function duelStep() {
@@ -364,5 +399,5 @@
   }
   new ResizeObserver(() => { R.resize(); if (mode === 'title') chart.resize(); if (mode === 'credits') { film.resize(); film.draw(); } }).observe($('stage'));
   paper(); mute(save.mute); invert(save.invert); rolling(save.roll); title(); requestAnimationFrame(frame);
-  KK.debug = { get world() { return world; }, get mode() { return mode; }, start, title, dogfight, duel, seats, get R() { return R; }, chart, film };
+  KK.debug = { save, travel: tour => travel(tour ? REISE : ZEIT, tour ? 'closeTour' : 'openTour'), get world() { return world; }, get mode() { return mode; }, start, title, dogfight, duel, seats, get R() { return R; }, chart, film };
 })();

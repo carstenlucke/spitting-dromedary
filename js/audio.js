@@ -33,6 +33,9 @@
         case 'foegun': case 'rifle': A.noise(0.05, 0.12 * k, 1800); break;
         case 'drop': A.tone(1250, 420, 0.75, 0.05); break;
         case 'boom': A.noise(0.25 + e.size / 70, 0.5 * k, 500 + e.size * 14); A.tone(120, 32, 0.3, 0.16 * k); break;
+        case 'kick': A.tone(240, 90, 0.09, 0.14 * k, 'triangle'); A.noise(0.04, 0.1 * k, 1600); break;
+        case 'bounce': A.tone(150, 80, 0.12, 0.2 * k, 'triangle'); A.noise(0.06, 0.12 * k, 900); break;
+        case 'goal': A.noise(1.5, 0.34 * k, 2400); A.tone(2300, 2360, 0.16, 0.05 * k); A.tone(2300, 2360, 0.3, 0.05 * k, 'square', 0.22); for (let i = 0; i < 4; i++) A.tone(360 + i * 50, 600 + i * 60, 0.5, 0.035 * k, 'triangle', 0.1 + i * 0.09); break;
         case 'cannon': A.noise(0.14, 0.24 * k, 900); break;
         case 'laser': A.tone(1400, 320, 0.13, 0.06 * k, 'sawtooth'); break;
         case 'fire': A.noise(0.3, 0.2 * k, 1200); break;

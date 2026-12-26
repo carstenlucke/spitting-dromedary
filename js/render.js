@@ -6,9 +6,11 @@
   const { TYPES, FLYERS, clamp, rng } = KK;
   const Z = 0.7;                        // Maßstab der Formen in Welteinheiten
   const VIEW = 560;                     // sichtbare Breite in Welteinheiten
+  const FAR = [0, 1.4], BALL = 0.95;    // Versatz und Größe der Silhouette am Horizont, Größe des Fußballs
   const CLOSE = 235;                    // dasselbe, wenn die Kamera an die Bodencrew heranfährt
 
-  // inks: dunkel, mittel, hell, Papier, Akzent. sun: x, y (Bildanteil), Radius
+  // Kulissen; die der Stadionreise kommen aus js/etappen dazu.
+  // inks: dunkel, mittel, hell, Papier, Akzent. sun: x, y (Bildanteil), Radius. far: Silhouette, farAt: Versatz und Größe, farInk: eigene Farbe dafür
   const THEMES = {
     farn:        { inks: ['#20302c', '#56664f', '#9c9b6e', '#ddd2a8', '#b5502f'], sun: [0.2, 0.42, 36], far: 'b_ferns', deco: ['fern', 'fern', 'fern'] },
     antike:      { inks: ['#33291f', '#7a6242', '#b8995f', '#e8d8ae', '#a53f2a'], sun: [0.76, 0.36, 31], far: 'b_aqua', deco: ['cypress', 'cypress', 'cypress'] },
@@ -21,6 +23,8 @@
     sterne:      { inks: ['#1f1a28', '#574a5b', '#a07e78', '#e6cbae', '#b84e33'], sun: [0.2, 0.36, 52], moon: [0.44, 0.2, 11], far: 'b_domes', deco: ['moonrock', 'moonrock', 'moonrock'] },
     ende:        { inks: ['#12131b', '#34364a', '#74717f', '#dcd3c0', '#b0532f'], sun: [0.5, 0.34, 36], hole: true, far: 'b_shards', deco: ['shard', 'shard', 'shard'], night: true }
   };
+  // Drehende Teile auf Figuren am Wegrand: Figur, Höhe der Nabe, Tempo
+  const SPIN = { turbine: ['rotor', 58, 0.8] };
 
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -31,9 +35,9 @@
   function palette(T) {
     const [d, m, l, p, ac] = T.inks, N = !!T.night;
     const sky = N ? [mix(d, m, 0.25), mix(d, m, 0.5), mix(d, m, 0.75), m, mix(m, l, 0.35)] : [l, mix(l, p, 0.25), mix(l, p, 0.5), mix(l, p, 0.75), p];
-    const far = N ? mix(m, l, 0.12) : mix(l, m, 0.35);
+    const far = T.farInk || (N ? mix(m, l, 0.12) : mix(l, m, 0.35));
     return {
-      d, m, l, p, ac, N, sky, far, farHill: mix(far, sky[4], 0.3), farLight: mix(far, sky[4], 0.45), mid: N ? mix(d, m, 0.38) : mix(mix(m, l, 0.25), far, 0.62),
+      d, m, l, p, ac, N, sky, far, farHill: mix(N ? mix(m, l, 0.12) : far, sky[4], 0.3), farLight: mix(far, sky[4], 0.45), mid: N ? mix(d, m, 0.38) : mix(mix(m, l, 0.25), far, 0.62),
       ground: mix(d, m, 0.3), edge: mix(m, l, N ? 0.2 : 0.5), cloud: N ? mix(m, l, 0.25) : mix(p, '#ffffff', 0.25), smoke: mix(d, m, 0.62),
       ramp: N ? [mix(d, m, 0.15), mix(d, l, 0.42), mix(m, l, 0.7), mix(l, p, 0.45), p] : [d, mix(d, m, 0.62), mix(m, l, 0.35), mix(l, p, 0.35), p], glow: mix(p, '#ffe6a0', 0.5),
       shade: { 0: mix(d, '#000000', 0.3), 1: N ? mix(d, m, 0.4) : d, 2: N ? m : mix(d, m, 0.75), 3: mix(m, l, 0.7), 4: l, a: mix(ac, d, 0.45) }
@@ -73,11 +77,11 @@
 
     load(world) {
       this.w = world; this.fx = []; this.shake = 0; this.near = 0; Object.assign(this, this.full); this.theme = THEMES[world.level.scenery]; this.P = palette(this.theme); this.bmp.clear();
-      const r = rng(world.level.seed + 99), n = world.width;
+      const r = rng(world.level.seed + 99), n = world.width, q = world.level.stadion; this.joy = 0; this.arena = q ? new (KK.STADIA[q.id].Arena || KK.Arena)(q, world.ground((q.x0 + q.x1) / 2), this.P) : null;
       this.deco = [];
       for (let x = world.runway ? 500 : 40; x < n - 20; x += 60 + r() * 130) {
         const t = this.theme.deco[Math.floor(r() * 3)];
-        if (Math.abs(world.ground(x + 8) - world.ground(x - 8)) < 8 && !world.level.items.some(([k, ix]) => TYPES[k].flat && Math.abs(ix - x) < 26 + TYPES[k].w / 2)) this.deco.push({ t, x: Math.round(x), s: 0.8 + r() * 0.35 });
+        if (Math.abs(world.ground(x + 8) - world.ground(x - 8)) < 8 && !world.level.items.some(([k, ix]) => TYPES[k].flat && Math.abs(ix - x) < 26 + TYPES[k].w / 2) && !(q && x > q.x0 - 60 && x < q.x1 + 60)) this.deco.push({ t, x: Math.round(x), s: 0.8 + r() * 0.35 });
       }
       const hills = (len, amp, seed) => { const q = rng(seed), f = [q() * 6, q() * 6]; return x => amp * (0.5 + 0.32 * Math.sin(x / len + f[0]) + 0.18 * Math.sin(x / len * 2.6 + f[1])); };
       this.farH = hills(74, 38, world.level.seed + 5); this.midH = hills(48, 30, world.level.seed + 6);
@@ -99,8 +103,18 @@
       for (const t of new Set(this.w.level.items.map(i => i[0]))) { this.sprite(t); if (!TYPES[t].flat && TYPES[t].kind !== 'balloon') { this.sprite(t, 1); this.sprite(t, -1); } }
       for (const t of this.w.level.planes.types || []) this.sprite(t);
       for (const t of ['plane', 'home', 'bomb']) this.sprite(t);
+      if (this.arena) this.halo('plane');
       for (const d of this.deco) this.sprite(d.t);
-      if (KK.hasShape(this.theme.far)) this.sprite(this.theme.far, 0, 2, 1.4);
+      if (KK.hasShape(this.theme.far)) this.sprite(this.theme.far, 0, 2, (this.theme.farAt || FAR)[1]);
+      if (this.arena) { this.sprite('ball', 0, 0, BALL); this.arena.warm(clamp(this.full.k * 1.5, 2, 5)); }
+    }
+    // Heller Umriss: hebt die eigene Maschine vom Publikum ab
+    halo(name, R = 1.5) {
+      const b = this.sprite(name), k = b.c.width / b.w, key = `${name}|halo|${k}`; let h = this.bmp.get(key); if (h) return h;
+      const c = canvas(b.c.width + 2 * R * k, b.c.height + 2 * R * k), g = c.getContext('2d');
+      for (let i = 0; i < 16; i++) g.drawImage(b.c, R * k * (1 + Math.cos(i * Math.PI / 8)), R * k * (1 + Math.sin(i * Math.PI / 8)));
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = this.P.p; g.fillRect(0, 0, c.width, c.height);
+      h = { c, x: b.x - R, y: b.y - R, w: c.width / k, h: c.height / k }; this.bmp.set(key, h); return h;
     }
     // Bild zeichnen: x, y Ursprung; f = -1 spiegelt; a dreht; sy staucht (Rolle)
     put(name, x, y, { w = 0, mode = 0, f = 1, a = 0, s = Z, sy = 1, q = 1 } = {}) {
@@ -149,6 +163,8 @@
       for (const e of list) {
         if (e.t === 'boom') { add({ k: 'boom', x: e.x, y: e.y, life: 0.5, s: e.size, r: Math.random() * 6 }); burst(e.x, e.y, 6 + e.size / 3 | 0, 90, [P.ac, P.d, P.p], 0.9, 90, 2.2); for (let i = 0; i < e.size / 8; i++) add({ k: 'smoke', x: e.x + (Math.random() - 0.5) * e.size, y: e.y, vy: -14 - Math.random() * 16, life: 1.5, s: 4 + Math.random() * 4 }); this.shake = Math.max(this.shake, e.size / 10); }
         else if (e.t === 'poof') { for (let i = 0; i < 6; i++) add({ k: 'dust', x: e.x + (Math.random() - 0.5) * e.size, y: e.y + (Math.random() - 0.4) * e.size * 0.5, vx: (Math.random() - 0.5) * 30, vy: -8 - Math.random() * 14, life: 0.7 + Math.random() * 0.4, s: 4 + e.size * 0.12 }); }
+        else if (e.t === 'bounce') { add({ k: 'ball', x: e.x, y: e.y - 3, vx: (Math.random() - 0.5) * 90, vy: -70 - Math.random() * 40, g: 190, life: 1.5 }); add({ k: 'dust', x: e.x, y: e.y, vy: -8, life: 0.5, s: 5 }); }
+        else if (e.t === 'goal') { this.joy = 3.2; burst(e.x, e.y, 30, 100, [P.ac, P.p, P.glow, P.l], 1.5, 70, 2.4); add({ k: 'num', x: e.x, y: e.y - 26, vy: -14, life: 1.6, n: /pokal$/.test(e.who) ? 'POKAL!' : 'TOR!', c: P.N ? P.p : P.d, s: 22 }); }
         else if (e.t === 'spark') burst(e.x, e.y, 3, 60, [P.p, P.ac], 0.25, 60, 1.3);
         else if (e.t === 'shield') { add({ k: 'ring', x: e.x, y: e.y, life: 0.3, s: 12 }); }
         else if (e.t === 'dust') burst(e.x, e.y, 2, 30, [P.edge, P.ground], 0.35, 60, 1.4);
@@ -164,8 +180,8 @@
       const w = this.w, p = w.p, close = w.crew.busy || w.phase === 'won';
       this.near = this.calm.matches ? +close : clamp(this.near + (close ? dt / 1.1 : -dt / 0.8), 0, 1);   // wer wenig Bewegung wünscht, bekommt einen Schnitt statt der Fahrt
       this.follow(1 - Math.pow(0.02, dt));
-      this.shake = Math.max(0, this.shake - dt * 9);
-      for (const f of this.fx) { f.t += dt; f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.k === 'dot' && f.y > w.ground(f.x)) { f.y = w.ground(f.x); f.vy *= -0.3; f.vx *= 0.5; } }
+      this.shake = Math.max(0, this.shake - dt * 9); this.joy = w.phase === 'cheer' || w.phase === 'won' ? 1 : Math.max(0, this.joy - dt);
+      for (const f of this.fx) { f.t += dt; f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; const lift = f.k === 'ball' ? 3 : 0; if ((lift || f.k === 'dot') && f.y > w.ground(f.x) - lift) { f.y = w.ground(f.x) - lift; f.vy *= lift ? -0.6 : -0.3; f.vx *= lift ? 0.8 : 0.5; } }
       const puff = (x, y, s, life = 1.1) => this.fx.push({ k: 'smoke', x, y, vx: w.wind * 0.4, vy: -16, g: 0, t: 0, life, s });
       if (!p.dead && (p.falling || (p.hull < 45 && Math.random() < 0.2))) puff(p.x, p.y, p.falling ? 5 : 3);
       for (const e of w.ents) {
@@ -200,31 +216,33 @@
       const low = 410 - H, base = H - 34;
       const hill = (fn, col, f, lift, vp) => { const o = this.cam.x * f, y0 = base - lift + (low - cy) * vp; g.fillStyle = col; g.beginPath(); g.moveTo(-4, H + 4); for (let x = -4; x <= W + 6; x += 5) g.lineTo(x, y0 - fn(x + o)); g.lineTo(W + 6, H + 4); g.fill(); return y0; };
       const y0 = hill(this.farH, P.farHill, 0.18, 14, 0.5);
-      if (KK.hasShape(T.far)) for (let i = 0; i < 4; i++) { const x = 300 + i * 620 - this.cam.x * 0.18; if (x > -190 && x < W + 190) this.put(T.far, x, y0 + 5, { mode: 2, s: 1.4 }); }
+      if (KK.hasShape(T.far)) for (let i = 0; i < 4; i++) { const [dx, s] = T.farAt || FAR, x = 300 + i * 620 + dx - this.cam.x * 0.18; if (x > -230 && x < W + 230) this.put(T.far, x, y0 + 5, { mode: 2, s }); }
       hill(this.midH, P.mid, 0.36, 2, 0.7);
 
       g.translate(-cx, -cy);
       const vis = (x, m = 70) => x > cx - m && x < cx + W + m;
       if (w.level.volcano && vis(w.level.volcano.x, 150)) this.put('b_volcano', w.level.volcano.x, w.ground(w.level.volcano.x) + 8, { mode: 2, s: 1.36 });
+      const arena = this.arena && this.arena.seen(cx, cx + W) ? this.arena : null; if (arena) arena.draw(g, t, this.joy, this.calm.matches);
       if (w.level.rails) for (const [a, b] of w.level.rails) if (b > cx && a < cx + W) { const y = w.ground((a + b) / 2); g.fillStyle = P.d; g.fillRect(a, y - 1.4, b - a, 1.4); }
-      for (const d of this.deco) if (vis(d.x)) { const y = w.ground(d.x) + 1.5; this.put(d.t, d.x, y, { q: d.s }); if (d.t === 'turbine') this.put('rotor', d.x, y - 58 * Z * d.s, { a: t * 0.8 + d.x, q: d.s }); }
+      for (const d of this.deco) if (vis(d.x)) { const y = w.ground(d.x) + 1.5; this.put(d.t, d.x, y, { q: d.s }); const spin = SPIN[d.t]; if (spin) this.put(spin[0], d.x, y - spin[1] * Z * d.s, { a: t * spin[2] + d.x, q: d.s }); }
       for (const e of w.ents) if (e.kind === 'light') this.beam(e, vis);
-      if (w.runway && vis(74)) this.put('home', 74, w.ground(74) + 1);
+      if (w.runway && vis(74) && !(arena && arena.q.rasen)) this.put('home', 74, w.ground(74) + 1);
       for (const r of w.ruins) if (vis(r.x)) this.ruin(r);
       for (const e of w.ents) if (vis(e.x, 110)) this.ent(e, t);
-      this.groundLayer(cx, cy);
+      this.groundLayer(cx, cy); if (arena) arena.pitch(g);
       this.runway(t, vis);
 
       for (const e of w.ents) if (e.T.shield && vis(e.x, 160)) { g.strokeStyle = P.ac; g.lineWidth = 1.2; g.setLineDash([7, 5]); g.lineDashOffset = -t * 9; g.beginPath(); g.arc(e.x, e.y, e.T.shield, Math.PI, 0); g.stroke(); g.setLineDash([]); g.globalAlpha = 0.13; g.fillStyle = P.p; g.fill(); g.globalAlpha = 1; }
       for (const f of w.flocks) if (vis(f.x, 400)) for (const b of f.birds) { const up = Math.sin(b.ph) * 2.6, x = f.x + b.dx, y = f.y + b.dy; g.strokeStyle = P.N ? P.p : P.d; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 4.5, y - up); g.quadraticCurveTo(x - 2, y - 1.4, x, y); g.quadraticCurveTo(x + 2, y - 1.4, x + 4.5, y - up); g.stroke(); }
       for (const c of w.crows) if (vis(c.x)) this.flyer(c, t);
       for (const r of w.rocks) { this.disc(r.x, r.y, 4.2, P.d); this.disc(r.x - 0.8, r.y - 0.8, 2.4, P.ac); }
-      for (const b of w.bombs) this.put('bomb', b.x, b.y, { a: Math.atan2(b.vy, b.vx) - Math.PI / 2 });
+      for (const b of w.bombs) if (w.balls) this.put('ball', b.x, b.y, { a: b.x * 0.05, s: BALL }); else this.put('bomb', b.x, b.y, { a: Math.atan2(b.vy, b.vx) - Math.PI / 2 });
       for (const r of w.rockets) { this.line(r.x - Math.cos(r.a) * 6, r.y - Math.sin(r.a) * 6, r.a, 12, P.N ? P.p : P.d, 2.8); this.line(r.x + Math.cos(r.a) * 4, r.y + Math.sin(r.a) * 4, r.a, 3, P.ac, 2.8); this.disc(r.x - Math.cos(r.a) * 7, r.y - Math.sin(r.a) * 7, 1.5 + Math.random(), P.glow); }
       const p = w.p;
       this.planes(t);
       KK.drawCrew(g, P, w);
       for (const s of w.shots) this.shot(s);
+      if (arena && !this.calm.matches) arena.confetti(g, t, this.joy);
       this.effects();
 
       // Pfeil zum nächsten Ziel oder nach Hause
@@ -244,6 +262,8 @@
       const g = this.x;
       if (p.spotted > 0) { g.globalAlpha = 0.4; this.disc(p.x, p.y, 20, this.P.glow); g.globalAlpha = 1; }
       const r = Math.abs(p.roll) < 0.25 ? 0.25 : Math.abs(p.roll), sy = p.roll < 0 ? -r : r;
+      const q = this.arena && this.arena.q, near = q ? clamp(Math.min(p.x - q.x0, q.x1 - p.x) / 30 + 1, 0, 1) : 0;
+      if (near) { const h = this.halo(name); g.save(); g.globalAlpha = 0.9 * near; g.translate(p.x, p.y); g.rotate(p.a); g.scale(1, sy); g.drawImage(h.c, h.x, h.y, h.w, h.h); g.restore(); }
       this.put(name, p.x, p.y, { a: p.a, sy }); this.prop(p.x, p.y, p.a, 10.5, p.ground && p.thr < 0.02 ? 0 : t);
     }
 
@@ -255,12 +275,13 @@
 
     runway(t, vis) {
       if (!this.w.runway || !vis(250, 260)) return;
-      const g = this.x, { w, P } = this, y = w.ground(250);
+      const g = this.x, { w, P } = this, y = w.ground(250), late = w.phase !== 'fight' && w.phase !== 'lost';
+      if (late || P.N) for (let i = 0; i < 11; i++) this.disc(100 + i * 30, y - 1.4, 1.5, Math.floor(t * 6) % 11 === i ? P.glow : P.ac);
+      if (this.arena && this.arena.q.rasen) return;                // dort ist der Rasen die Bahn
       g.fillStyle = P.l; g.fillRect(100, y, 300, 3.4); g.fillStyle = P.d; for (let i = 0; i < 10; i++) g.fillRect(110 + i * 30, y + 1.2, 13, 1);
       g.fillStyle = P.d; g.fillRect(400, y - 27, 1.2, 28);
       const len = 14 + Math.abs(w.wind) * 0.2, d = w.wind < 0 ? -1 : 1, sag = w.level.wind ? Math.sin(t * 5) : 6;       // Windsack
       for (let i = 0; i < 4; i++) { const a = i / 4, b = (i + 1) / 4; g.fillStyle = i % 2 ? (P.N ? P.p : P.d) : P.ac; g.beginPath(); g.moveTo(400.6 + d * len * a, y - 27 + sag * a); g.lineTo(400.6 + d * len * b, y - 27 + sag * b); g.lineTo(400.6 + d * len * b, y - 20.5 + sag * b - b * 2); g.lineTo(400.6 + d * len * a, y - 20.5 + sag * a - a * 2); g.fill(); }
-      if (w.phase === 'return' || w.phase === 'cheer' || w.phase === 'won' || P.N) for (let i = 0; i < 11; i++) this.disc(100 + i * 30, y - 1.4, 1.5, Math.floor(t * 6) % 11 === i ? P.glow : P.ac);
     }
 
     ruin(r) {
@@ -284,7 +305,7 @@
     }
 
     flyer(c, t) {
-      const F = c.F, flap = F.soft ? 0.72 + 0.28 * Math.sin(c.ph * (c.type === 'icarus' ? 9 : 7)) : 1;
+      const F = c.F, flap = F.soft && c.type !== 'kamera' ? 0.72 + 0.28 * Math.sin(c.ph * (c.type === 'icarus' ? 9 : 7)) : 1;
       if (F.mode === 'dog') {                                       // Formen blicken nach links: erst spiegeln, dann in Flugrichtung drehen
         this.put(c.type, c.x, c.y, { a: c.a, f: -1, sy: c.flip * flap });
         if (c.type === 'crow' || c.type === 'mono') this.prop(c.x, c.y, c.a, c.type === 'crow' ? 9.6 : 13, t, 6.5);
@@ -323,6 +344,7 @@
         case 'plasma': this.disc(s.x, s.y, 3.6, P.ac); this.disc(s.x, s.y, 2, P.glow); break;
         case 'spit': this.disc(s.x, s.y, 2.6, P.ac); this.disc(s.x - Math.cos(a) * 4, s.y - Math.sin(a) * 4, 1.4, P.ac); break;
         case 'stone': this.disc(s.x, s.y, 3.2, dark); this.disc(s.x - 0.8, s.y - 0.8, 1.7, P.l); break;
+        case 'ball': this.put('ball', s.x, s.y, { a: s.x * 0.05, s: BALL }); break;
         case 'bullet': this.disc(s.x, s.y, 1.7, dark); break;
         default: this.disc(s.x, s.y, 2.7, dark); this.disc(s.x, s.y, 1.4, P.ac);
       }
@@ -343,7 +365,8 @@
           const r = f.s * (0.4 + 0.6 * Math.sqrt(k)) * out, star = (R, c) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 18; i++) { const a = f.r + i / 18 * 6.283, q = i % 2 ? R * 0.66 : R; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); };
           star(r * 1.15, P.N ? P.ac : P.d); star(r * 0.92, k < 0.14 ? P.p : P.ac); star(r * 0.55, P.glow);
         }
-        else if (f.k === 'num') { g.font = '400 13px "League Gothic", Impact, sans-serif'; g.textAlign = 'center'; g.fillStyle = f.c; g.fillText(f.n, x, y); }
+        else if (f.k === 'ball') this.put('ball', x, y, { a: f.t * 9 * Math.sign(f.vx), s: BALL, q: out });
+        else if (f.k === 'num') { g.font = `400 ${f.s || 13}px "League Gothic", Impact, sans-serif`; g.textAlign = 'center'; if (f.s) { g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = P.N ? P.d : P.p; g.strokeText(f.n, x, y); } g.fillStyle = f.c; g.fillText(f.n, x, y); }
       }
     }
 
@@ -353,6 +376,7 @@
       const g = cv.getContext('2d'), w = this.w, P = this.P, W = cv.width, h = cv.height, k = W / w.width, u = q, yy = y => y / KK.WORLD_H * (h - 3 * u);
       g.fillStyle = mix(P.d, P.m, 0.35); g.fillRect(0, 0, W, h); g.fillStyle = P.m;
       g.beginPath(); g.moveTo(0, h); for (let i = 0; i <= W; i += 3 * u) g.lineTo(i, yy(w.ground(i / k))); g.lineTo(W, h); g.fill();
+      const q0 = w.level.stadion; if (q0) { g.fillStyle = mix(P.m, P.l, 0.45); const y = w.ground(q0.x0 + 60); g.fillRect(q0.x0 * k, yy(y - 104), (q0.x1 - q0.x0) * k, yy(104)); }
       if (w.runway) g.fillStyle = P.p, g.fillRect(100 * k, yy(w.ground(250)) - u, Math.max(5 * u, 300 * k), 2.4 * u);
       g.fillStyle = mix(P.ac, '#ffffff', 0.12); for (const e of w.ents) if (e.T.obj) { const s = (e.kind === 'boss' ? 8 : 4.6) * u; g.fillRect(e.x * k - s / 2, yy(e.y) - s, s, s); }
       g.fillStyle = P.l; for (const c of w.crows) g.fillRect(c.x * k - 1.5 * u, yy(c.y) - u, 3 * u, 2 * u);
@@ -360,5 +384,5 @@
       if (!w.p.dead) { g.fillStyle = P.p; g.fillRect(w.p.x * k - 3 * u, yy(w.p.y) - 1.5 * u, 6 * u, 3 * u); }
     }
   }
-  Object.assign(KK, { Renderer, THEMES, palette, mixInk: mix, paint });
+  Object.assign(KK, { Renderer, THEMES, SPIN, palette, mixInk: mix, paint });
 })(window);

@@ -16,7 +16,7 @@ h1,h2,.lg,#nums dd,.act,#levels b,#pad button{font-family:"League Gothic",Impact
 #stage{position:relative;overflow:hidden;background:var(--l)}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 #grain{position:absolute;inset:0;background:var(--grain) 0 0/120px;pointer-events:none}
-#head{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;padding:12px max(16px,2vw);color:var(--ink);pointer-events:none;line-height:1.05}
+#head{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;padding:12px max(16px,2vw);color:var(--ink);text-shadow:0 0 2px var(--halo),0 0 4px var(--halo),0 0 7px var(--halo);pointer-events:none;line-height:1.05}
 #head b{display:block;font-size:clamp(28px,3.4vw,48px);font-weight:400}#head span{font-size:clamp(17px,1.9vw,26px)}#head div+div{text-align:right}
 body:not(.playing) #head{display:none}
 #toast{position:absolute;left:50%;top:14px;translate:-50% 0;width:max-content;max-width:min(520px,calc(100% - 32px));margin:0;padding:10px 18px;background:var(--d);color:var(--p);text-align:center}
@@ -30,7 +30,7 @@ body:not(.playing) #head{display:none}
 #chart header{position:absolute;left:calc(var(--u)*50px);top:calc(var(--u)*40px)}
 #chart h1{margin:0;font-size:calc(var(--u)*124px);line-height:1;white-space:nowrap}
 #chart nav{display:flex;margin-top:calc(var(--u)*24px);gap:max(18px,calc(var(--u)*30px))}
-#chart nav button{min-height:44px;padding:0;background:none;border:0;font-size:max(19px,calc(var(--u)*27px));text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+#chart nav button{white-space:nowrap;min-height:44px;padding:0;background:none;border:0;font-size:max(19px,calc(var(--u)*27px));text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 #levels{list-style:none;margin:0;padding:0}
 #levels button{position:absolute;translate:-50% 0;padding:0;background:none;border:0;line-height:1.25;text-align:center}
 #levels b,#levels .label>span{display:table;margin:0 auto;white-space:nowrap}
@@ -42,7 +42,7 @@ body:not(.playing) #head{display:none}
 #go{position:relative;display:block;width:var(--gw);height:var(--gh);margin-top:max(6px,calc(var(--u)*18px));padding:0;background:none;border:0;color:#fff6e0;font-size:calc(var(--gh)*.64);line-height:1}
 #flag{position:absolute;inset:0;width:100%;height:100%}#go span{position:absolute;left:0;top:0;width:var(--gb);height:100%;display:grid;place-content:center;padding:0 0 .1em .25em}#go:hover #flag{filter:brightness(1.12)}
 .tall #chart header{left:calc(var(--u)*16px);top:calc(var(--u)*14px)}.tall #chart h1{font-size:calc(var(--u)*68px)}
-.tall #chart nav{margin-top:calc(var(--u)*4px)}.tall #chart nav:has(#replay:not([hidden])){gap:calc(var(--u)*15px)}.tall #levels b{font-size:calc(var(--u)*21px)}.tall #levels .sel b{font-size:calc(var(--u)*24px)}.tall #levels .label>span{font-size:calc(var(--u)*13.5px)}
+.tall #chart nav{margin-top:calc(var(--u)*4px)}.tall #chart nav:has(#replay:not([hidden]),#closeTour:not([hidden])){gap:calc(var(--u)*14px)}.tall #levels b{font-size:calc(var(--u)*21px)}.tall #levels .sel b{font-size:calc(var(--u)*24px)}.tall #levels .label>span{font-size:calc(var(--u)*13.5px)}
 .tall #pick{position:sticky;inset:auto 0 0;width:auto;padding:12px 16px 16px;background:var(--p);border-top:3px solid var(--d);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
 .tall #pick h2{font-size:28px;white-space:normal}.tall #pick h2 span{white-space:nowrap}.tall #pick p{grid-column:1/-1;margin:0;font-size:15px}.tall #go{grid-area:1/2;margin:0}
 #credits{padding:0;overflow:hidden}#film{position:absolute;inset:0;width:100%;height:100%;outline:none}#credits::after{content:"";position:absolute;inset:0;background:var(--grain) 0 0/120px;pointer-events:none}
@@ -114,9 +114,14 @@ body:not(.playing) #dash{display:none}
 .duel #dash{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto minmax(0,1fr)}.duel #mid{order:2}
 .duel #pad{grid-template-columns:repeat(5,minmax(0,1fr))}.duel.rollkey #pad{grid-template-columns:repeat(6,minmax(0,1fr))}
 #duel [data-close]{text-decoration:none}#duel [data-close]:is(:focus-visible,.gamepad :focus){text-decoration:underline;text-decoration-thickness:3px}
-#openDuel{position:absolute;translate:-50% 0;padding:0;background:none;border:0;line-height:1.25;text-align:center}#badge{display:block;margin:0 auto calc(var(--u)*5px)}#openDuel:hover b{color:var(--ac)}
-#openDuel .label>*{display:table;margin:0 auto;white-space:nowrap}#openDuel b{font-size:max(19px,calc(var(--u)*34px));font-weight:400;line-height:1.12}#openDuel .label>span{font-size:max(12.5px,calc(var(--u)*16px));font-weight:500}
-.low #openDuel .label>span{display:none}.tall #openDuel{translate:none;display:flex;align-items:center;gap:calc(var(--u)*11px);text-align:left}.tall #badge{margin:0}.tall #openDuel .label>*{margin:0}.tall #openDuel b{font-size:calc(var(--u)*28px)}.tall #openDuel .label>span{font-size:calc(var(--u)*13.5px)}
+.side{position:absolute;translate:-50% 0;padding:0;background:none;border:0;line-height:1.25;text-align:center}.side canvas{display:block;margin:0 auto calc(var(--u)*5px)}.side:hover b{color:var(--ac)}
+.side .label>*{display:table;margin:0 auto;white-space:nowrap}.side b{font-size:max(19px,calc(var(--u)*34px));font-weight:400;line-height:1.12}.side .label>span{font-size:max(12.5px,calc(var(--u)*16px));font-weight:500}
+.low .side .label>span{display:none}.tall .side{translate:none;display:flex;align-items:center;gap:calc(var(--u)*11px);text-align:left}.tall .side canvas{margin:0}.tall .side .label>*{margin:0}.tall .side b{font-size:calc(var(--u)*28px)}.tall .side .label>span{font-size:calc(var(--u)*13.5px)}
+/* Etappen der Stadionreise */
+#stages{list-style:none;position:absolute;left:calc(var(--u)*50px);right:calc(var(--u)*50px);bottom:calc(var(--u)*24px);margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(var(--u)*8px)}
+#stages li{display:grid}#stages button{text-align:left;border:0;font:inherit;padding:calc(var(--u)*11px) calc(var(--u)*12px) calc(var(--u)*9px);background:color-mix(in srgb,var(--p) 72%,#fff);color:#5a563c;font-size:max(12.5px,calc(var(--u)*16px));line-height:1.3}#stages b{display:block;font-size:max(16px,calc(var(--u)*25px));font-weight:400;line-height:1.15;white-space:nowrap}#stages button:disabled{opacity:.62;cursor:default}#stages .on{background:var(--ac);color:#fff6e0}
+.low #stages button{padding-block:3px 2px}.low #stages span{display:none}
+.tall #stages{left:0;right:0;padding:0 calc(var(--u)*16px);top:calc(var(--u)*140px);bottom:auto;display:flex;overflow-x:auto;scrollbar-width:none}.tall #stages li{flex:none}.tall #stages button{display:flex;gap:10px;align-items:baseline;min-height:44px;font-size:calc(var(--u)*14px)}.tall #stages b{font-size:calc(var(--u)*21px)}
 #rivals{display:block;width:100%;height:clamp(96px,17vh,160px);border-block:1.5px solid var(--d)}#duel h2{padding-bottom:3px}#duel .body{border-top:0;padding-top:12px}
 .pickrow{margin:0;padding:7px 0;border:0;border-bottom:2px dotted color-mix(in srgb,var(--l) 70%,var(--sheet));display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center}.pickrow legend{float:left;padding:0;font-weight:600}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg label{position:relative;display:grid;place-items:center;min-width:44px;min-height:38px;padding:3px 13px;cursor:pointer;background:color-mix(in srgb,var(--p) 88%,#fff);box-shadow:2px 2px 0 rgba(43,42,34,.2)}
@@ -138,9 +143,11 @@ body:not(.playing) #dash{display:none}
   <section id="title" class="sheet">
     <div id="chart">
       <canvas id="art" aria-hidden="true"></canvas>
-      <header><h1>Spitting Dromedary</h1><nav aria-label="Menü" class="lg"><button id="showScores" data-open="scores">Bestenliste</button><button data-open="controls">Steuerung</button><button data-open="settings">Einstellungen</button><button id="replay" hidden>Abspann</button></nav></header>
-      <button id="openDuel" data-open="duel" aria-label="Dogfight, Dromedar gegen Lama"><canvas id="badge" aria-hidden="true"></canvas><span class="label"><b class="lg">Dogfight</b><span>Dromedar gegen Lama</span></span></button>
+      <header><h1 id="tripTitle">Spitting Dromedary</h1><nav aria-label="Menü" class="lg"><button id="closeTour" aria-label="Zurück zur Zeitreise" hidden>Zeitreise</button><button id="showScores" data-open="scores">Bestenliste</button><button data-open="controls">Steuerung</button><button data-open="settings">Einstellungen</button><button id="replay" hidden>Abspann</button></nav></header>
+      <button id="openDuel" class="side" data-open="duel" aria-label="Dogfight, Dromedar gegen Lama"><canvas id="badge" aria-hidden="true"></canvas><span class="label"><b class="lg">Dogfight</b><span>Dromedar gegen Lama</span></span></button>
+      <button id="openTour" class="side" aria-label="Stadionreise, mit Bällen auf Torwände"><canvas id="tourBadge" aria-hidden="true"></canvas><span class="label"><b class="lg">Stadionreise</b><span>Mit Bällen auf Torwände</span></span></button>
       <ol id="levels" aria-label="Level"></ol>
+      <ol id="stages" aria-label="Etappen" hidden></ol>
       <canvas id="plane" aria-hidden="true"></canvas>
     </div>
     <div id="pick" aria-live="polite"><h2 id="pickName"></h2><p class="brief" id="pickBrief"></p><p class="best" id="pickBest"></p><button class="lg" id="go"><canvas id="flag" aria-hidden="true"></canvas><span>Losfliegen</span></button></div>
@@ -158,7 +165,7 @@ body:not(.playing) #dash{display:none}
     <div><dt id="pitch" class="ar">↑ ↓</dt><dd>Nase hoch, runter (halten: Looping)</dd></div>
     <div><dt class="ar">← →</dt><dd>Gas in Flugrichtung, sonst bremsen</dd></div>
     <div><dt>Leertaste</dt><dd>Maschinengewehr</dd></div>
-    <div><dt>B oder X</dt><dd>Bombe</dd></div>
+    <div><dt>B oder X</dt><dd>Bombe, auf der Stadionreise ein Fußball</dd></div>
     <div><dt>C oder R</dt><dd>Rolle, wenn in den Einstellungen eine Rolltaste gewählt ist</dd></div>
     <div><dt>P, M</dt><dd>Pause, Ton</dd></div>
     <div><dt>Auf der Karte</dt><dd>← → wählt das Level, Enter fliegt los</dd></div>
@@ -198,18 +205,27 @@ body:not(.playing) #dash{display:none}
   <canvas id="map" width="360" height="40" aria-label="Übersichtskarte"></canvas>
   <div class="ace two"><b class="lg" id="ace1"></b><div class="pips" id="pips1" role="img"></div><div class="g">Rumpf<div><i id="hull1"></i></div></div><div class="g">Tempo<div><i id="speed1"></i></div></div></div>
   <div id="mid">
-    <dl id="nums"><div><dt>Bomben</dt><dd id="bombs">10</dd></div><div><dt>Kisten</dt><dd id="lives">3</dd></div><div><dt>Ziele</dt><dd id="left">0</dd></div></dl>
+    <dl id="nums"><div><dt id="bombLabel">Bomben</dt><dd id="bombs">10</dd></div><div><dt>Kisten</dt><dd id="lives">3</dd></div><div><dt>Ziele</dt><dd id="left">0</dd></div></dl>
     <p><button id="stop">Pause</button><button id="mute">Ton aus</button></p>
   </div>
 </section>
-<nav id="pad" aria-label="Touch-Steuerung"><button data-key="left" aria-label="Links">←</button><button data-key="right" aria-label="Rechts">→</button><button data-key="fire" class="f">MG</button><button data-key="bomb" class="b">Bombe</button><button data-key="roll" class="r">Rolle</button><button data-key="down" aria-label="Nase runter">↓</button><button data-key="up" aria-label="Nase hoch">↑</button></nav>
+<nav id="pad" aria-label="Touch-Steuerung"><button data-key="left" aria-label="Links">←</button><button data-key="right" aria-label="Rechts">→</button><button data-key="fire" class="f">MG</button><button data-key="bomb" class="b" id="bombKey">Bombe</button><button data-key="roll" class="r">Rolle</button><button data-key="down" aria-label="Nase runter">↓</button><button data-key="up" aria-label="Nase hoch">↑</button></nav>
 <script src="js/version.js"></script>
 <script src="js/levels.js"></script>
+<script src="js/tour.js"></script>
 <script src="js/world.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/render.js"></script>
+<script src="js/stadium.js"></script>
 <script src="js/crew.js"></script>
 <script src="js/chart.js"></script>
+<script src="js/etappen/deutschland.js"></script>
+<script src="js/etappen/england.js"></script>
+<script src="js/etappen/frankreich.js"></script>
+<script src="js/etappen/iberien.js"></script>
+<script src="js/etappen/italien.js"></script>
+<script src="js/etappen/finale.js"></script>
+<script src="js/tourmap.js"></script>
 <script src="js/hero.js"></script>
 <script src="js/duel.js"></script>
 <script src="js/duelview.js"></script>

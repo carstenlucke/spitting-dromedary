@@ -34,12 +34,14 @@
   // Geschosse der Gegner: Tempo, Schaden, Lebensdauer, Fallbeschleunigung
   const SHOTS = {
     bullet: { v: 170, dmg: 4, life: 1.1 }, arrow: { v: 150, dmg: 4, life: 1.2 }, spit: { v: 125, dmg: 7, life: 1.6 }, stone: { v: 150, dmg: 14, life: 2.4, g: 70 },
-    shell: { v: 150, dmg: 14, life: 1.7 }, flak: { v: 185, dmg: 13, life: 1.5 }, laser: { v: 300, dmg: 6, life: 0.9 }, plasma: { v: 130, dmg: 12, life: 2 }, rivet: { v: 150, dmg: 7, life: 1.9 }
+    shell: { v: 150, dmg: 14, life: 1.7 }, flak: { v: 185, dmg: 13, life: 1.5 }, laser: { v: 300, dmg: 6, life: 0.9 }, plasma: { v: 130, dmg: 12, life: 2 }, rivet: { v: 150, dmg: 7, life: 1.9 },
+    ball: { v: 150, dmg: 10, life: 2.4, g: 70 }
   };
   const HEAVY = { flak: 1, shell: 1, stone: 1, plasma: 1, rivet: 1 };
 
   // kind: Verhalten (siehe stepEnt), w/h: Trefferbox, obj: muss für den Sieg zerstört werden, flat: ebener Baugrund,
-  // shot/cd/range/err/muz: Bewaffnung, soft: verpufft statt zu explodieren, leaves: läuft nach dem Treffer davon, boil: kocht erst über
+  // shot/cd/range/err/muz: Bewaffnung, soft: verpufft statt zu explodieren, leaves: läuft nach dem Treffer davon, boil: kocht erst über,
+  // goal: ein Treffer ist ein Tor, das Publikum jubelt, last: erst zu treffen, wenn alle anderen Ziele erledigt sind
   const foot = shot => ({ kind: 'soldier', w: 6, h: 10, hp: 1, score: 50, speed: 12, shot });
   const TYPES = {
     // 1 Farnsumpf
@@ -114,6 +116,12 @@
     monolith: { kind: 'site', w: 11, h: 36, hp: 16, score: 450, obj: true, flat: 26 },
     gate: { kind: 'site', w: 26, h: 41, hp: 22, score: 700, obj: true, flat: 44 },
     chrono: { kind: 'boss', w: 96, h: 50, hp: 170, score: 5000, obj: true, speed: 9 },
+    // Stadionreise: getroffen wird mit Fußbällen, deshalb explodiert hier nichts
+    torwand: { kind: 'site', w: 28, h: 20, hp: 6, score: 300, obj: true, flat: 34, soft: true, goal: true },
+    ballkanone: { kind: 'flak', w: 20, h: 18, hp: 5, score: 250, obj: true, flat: 30, shot: 'ball', cd: 2.2, range: 260, err: 0.2, muz: [9, 18], soft: true },
+    pokal: { kind: 'balloon', w: 16, h: 30, hp: 1, score: 500, obj: true, soft: true, goal: true },
+    sendewagen: { kind: 'site', w: 30, h: 13, hp: 8, score: 250, obj: true, flat: 42, soft: true },
+    geissbock: { kind: 'animal', w: 14, h: 12, hp: 1, score: -200, speed: 6 },
     // überall
     sheep: { kind: 'animal', w: 11, h: 8, hp: 1, score: -200, speed: 5 },
     moonsheep: { kind: 'animal', w: 12, h: 9, hp: 1, score: -200, speed: 5 },
@@ -132,7 +140,8 @@
     jet: { mode: 'dog', hp: 5, v: 150, turn: 1.15, r: 13, ram: 70, score: 500, gun: 330 },
     drone: { mode: 'hover', hp: 1, v: 72, r: 9, ram: 14, score: 75, shot: 'laser', cd: 2.6, range: 150, err: 0.2 },
     ringer: { mode: 'dog', hp: 6, v: 122, turn: 1.7, r: 13, ram: 70, score: 500, gun: 330, laser: true },
-    cube: { mode: 'hover', hp: 8, v: 66, r: 12, ram: 60, score: 500, shot: 'plasma', cd: 1.9, range: 210, err: 0.12 }
+    cube: { mode: 'hover', hp: 8, v: 66, r: 12, ram: 60, score: 500, shot: 'plasma', cd: 1.9, range: 210, err: 0.12 },
+    kamera: { mode: 'hover', hp: 2, v: 74, r: 9, ram: 12, score: 100, soft: true }     // schießt nicht, ist aber im Weg
   };
 
   function rng(seed) {
@@ -158,6 +167,7 @@
       }
     }
     const flats = [...(level.runway === false ? [] : [{ a: 60, b: 440 }]), ...(level.rails || []).map(([a, b]) => ({ a, b }))];
+    if (level.stadion) flats.push({ a: level.stadion.x0 - 40, b: level.stadion.x1 + 40 });
     for (const [t, x] of level.items) if (TYPES[t].flat) flats.push({ a: x - TYPES[t].flat / 2, b: x + TYPES[t].flat / 2 });
     for (const { a, b } of flats) {
       const y = h[Math.round((a + b) / 2)], m = 26;
@@ -177,6 +187,7 @@
       this.rolls = ROLLS[opts.roll] || ROLLS.auto;
       this.rand = rng(level.seed * 7919 + (opts.seed || 1));
       this.width = level.width;
+      this.balls = !!level.stadion;           // im Schacht liegen Fußbälle statt Bomben
       this.runway = level.runway !== false;   // ohne Bahn gibt es kein Landen, jede Bodenberührung ist ein Absturz
       this.h = buildTerrain(level);
       this.t = 0;
@@ -189,7 +200,7 @@
       this.wind = 0;
       this.crowsLeft = level.planes.total;
       this.crowTimer = 6; this.rockTimer = 3; this.shieldNote = 0;
-      this.ents = level.items.map(([type, x], i) => this.makeEnt(type, x, i));
+      this.ents = level.items.map(([type, x, alt], i) => this.makeEnt(type, x, i, alt));
       for (let i = 0; i < (level.flocks || 0); i++) this.addFlock(900 + i * 900 + this.rand() * 300);
       this.hasLights = this.ents.some(e => e.kind === 'light');   // gilt auch noch, wenn alle Lampen zerstört sind
       this.crew = { men: CREW.map(([role, key, rate, off]) => ({ role, key, rate, off, st: 'in', x: DOOR, d: 0, dir: 1, f: 1, load: 0, t: 0, v: CREW_V, panic: false })), busy: false, still: 0, gate: 0, hold: 0, t: 0 };
@@ -202,11 +213,11 @@
     get lowFuel() { return Math.max(LOW_FUEL, FUEL_RESERVE + Math.max(0, this.p.x - RUNWAY.x1) * FUEL_PER_X); }
     get targetsLeft() { let n = 0; for (const e of this.ents) if (TYPES[e.type].obj) n++; return n; }
 
-    makeEnt(type, x, i) {
+    makeEnt(type, x, i, alt) {
       const T = TYPES[type];
       const e = { type, kind: T.kind, T, x, home: x, w: T.w, h: T.h, hp: T.hp, max: T.hp, dir: i % 2 ? 1 : -1, cd: 1 + this.rand() * 2, ph: this.rand() * TAU, flash: 0 };
       e.y = this.ground(x);
-      if (T.kind === 'balloon') { e.alt = 120 + this.rand() * 70; e.y = this.ground(x) - e.alt; }
+      if (T.kind === 'balloon') { e.alt = alt || 120 + this.rand() * 70; e.y = this.ground(x) - e.alt; }
       if (T.kind === 'light') e.beam = -Math.PI / 2;
       if (T.kind === 'soldier') e.brave = !!T.shot && i % 3 !== 0;
       return e;
@@ -287,7 +298,7 @@
       if (inp.bomb && !p.bombHeld && p.drop <= 0 && p.bombs > 0 && !p.ground) {
         p.drop = 0.22; p.bombs--;
         this.bombs.push({ x: p.x, y: p.y + 6, vx: p.vx, vy: p.vy + 12 });
-        this.emit('drop', p.x, p.y);
+        this.emit(this.balls ? 'kick' : 'drop', p.x, p.y);
       }
       p.bombHeld = !!inp.bomb; p.rollHeld = !!inp.roll;
       p.roll += clamp(p.flip - p.roll, -this.rolls.rate * dt, this.rolls.rate * dt);
@@ -413,11 +424,11 @@
     }
 
     // Schirmturm: alles in seiner Nähe ist geschützt, nur er selbst nicht
-    shielded(e) { return !e.T.shield && this.ents.some(s => s.T.shield && s.hp > 0 && Math.hypot(s.x - e.x, s.y - e.y) < s.T.shield); }
+    shielded(e) { return e.T.last ? this.ents.some(o => o.T.obj && !o.T.last && o.hp > 0) : !e.T.shield && this.ents.some(s => s.T.shield && s.hp > 0 && Math.hypot(s.x - e.x, s.y - e.y) < s.T.shield); }
 
     damageEnt(e, d, how) {
       if (e.hp <= 0 || e.grace > 0) return;
-      if (this.shielded(e)) { this.emit('shield', e.x, e.y - e.h / 2); if (!this.shieldNote) { this.shieldNote = 1; this.emit('shieldnote', e.x, e.y); } return; }
+      if (this.shielded(e)) { this.emit('shield', e.x, e.y - e.h / 2); if (!this.shieldNote) { this.shieldNote = 1; this.emit(e.T.last ? 'lastnote' : 'shieldnote', e.x, e.y); } return; }
       e.hp -= d; e.flash = 0.08;
       if (e.T.boil && e.hp <= e.max * 0.35 && !e.boil) {      // kocht über statt sofort umzufallen
         e.hp = Math.max(e.hp, 1); e.boil = 2.4; this.emit('boil', e.x, e.y - e.h);
@@ -435,6 +446,7 @@
       this.emit('points', e.x, cy - e.h / 2 - 4, { n: T.score });
       if (e.kind === 'animal') { this.animalsHit++; this.emit('animal', e.x, e.y); return; }
       if (T.leaves) { const n = this.makeEnt(T.leaves, e.x, 0); n.grace = 2.5; this.born.push(n); this.emit('freed', e.x, e.y, { who: T.leaves }); }
+      if (T.goal) this.emit('goal', e.x, cy, { who: e.type });
       if (T.soft) { this.emit('poof', e.x, cy, { size: Math.max(e.w, e.h) }); return; }
       if (e.kind === 'soldier') { this.emit('helmet', e.x, e.y - 8); return; }
       this.emit('boom', e.x, cy, { size: Math.max(e.w, e.h) });
@@ -447,7 +459,7 @@
     }
 
     explode(x, y, r, dmg, how) {
-      this.emit('boom', x, y, { size: r });
+      this.emit(this.balls && how === 'bomb' ? 'bounce' : 'boom', x, y, { size: r });
       for (const e of this.ents) {
         if (e.hp <= 0) continue;
         const cy = e.kind === 'balloon' ? e.y : clamp(y, e.y - e.h, e.y);
@@ -477,7 +489,7 @@
       if (T.barrel) { x += Math.cos(a) * T.barrel; y += Math.sin(a) * T.barrel; }
       this.foe(x, y, a, T.shot);
       if (S.g) { const s = this.shots[this.shots.length - 1], t = Math.min(S.life, Math.hypot(p.x - x, p.y - y) / S.v); s.vy -= S.g * t / 2; }
-      this.emit(T.shot === 'laser' || T.shot === 'plasma' ? 'laser' : e.kind === 'soldier' || T.shot === 'arrow' || T.shot === 'spit' ? 'rifle' : 'cannon', x, y);
+      this.emit(T.shot === 'laser' || T.shot === 'plasma' ? 'laser' : T.shot === 'ball' ? 'kick' : e.kind === 'soldier' || T.shot === 'arrow' || T.shot === 'spit' ? 'rifle' : 'cannon', x, y);
     }
     rocket(x, y, a) { this.rockets.push({ x, y, a, life: 4.2, hp: 1 }); this.emit('rocket', x, y); }
 

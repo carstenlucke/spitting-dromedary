@@ -27,6 +27,7 @@
   // renamed: ids der Einträge, deren Namen dieser Tab geändert, aber noch nicht gespeichert hat.
   function adoptProgress(save, stored, renamed = new Set()) {
     if (!stored) return save;
+    if (save.tour && stored.tour) adoptProgress(save.tour, stored.tour, renamed);   // die Stadionreise führt ihren Fortschritt getrennt, im selben Aufbau
     save.open = Math.max(save.open, stored.open || 0);
     for (const k of ['best', 'medals']) for (const [i, v] of Object.entries(stored[k] || {})) save[k][i] = Math.max(save[k][i] || 0, v || 0);
     for (const [i, list] of Object.entries(stored.scores || {})) {
