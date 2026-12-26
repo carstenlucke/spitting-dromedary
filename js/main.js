@@ -1,11 +1,11 @@
 /* Ablauf: Eingabe, Menüs, Anzeigen, Bildschleife. */
 (function () {
   'use strict';
-  const KK = window.KK, { World, ROLLS, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Credits, Gamepads, Stick, vacate, seatPads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY, Duel, SKILLS, DuelView, duelPoster } = KK, LAST = LEVELS.length - 1;
+  const KK = window.KK, { World, ROLLS, LEVELS, Renderer, Chart, THEMES, palette, mixInk, MAX, audio, music, Credits, Gamepads, Stick, Swipe, vacate, seatPads, addScore, outcome, adoptProgress, cleanName, NAME_MAX, SCORE_SIZE, NOBODY, Duel, SKILLS, DuelView, duelPoster } = KK, LAST = LEVELS.length - 1;
   const $ = id => document.getElementById(id);
   const field = new Renderer($('view')), sky = new DuelView($('view'));   // Kampagne und Dogfight teilen sich die Leinwand
   let R = field;
-  const keys = {}, gamepad = new Gamepads(), stick = new Stick(), coarse = matchMedia('(pointer: coarse)'), film = new Credits($('film')), HINT = 5.5;
+  const keys = {}, gamepad = new Gamepads(), stick = new Stick(), swipes = new Map(), coarse = matchMedia('(pointer: coarse)'), film = new Credits($('film')), HINT = 5.5;
   const store = { get() { try { return JSON.parse(localStorage.getItem('spitting-dromedary') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('spitting-dromedary', JSON.stringify(v)); return true; } catch (e) { return false; /* ohne Speicher geht es auch */ } } };
   const save = Object.assign({ open: 1, best: {}, medals: {}, easy: true, mute: false, music: true, invert: false, roll: 'auto', name: '', scores: {} }, store.get());
   const DUEL = { two: false, skill: 'mittel', goal: 3, era: 4 }, duel = save.duel = Object.assign({}, DUEL, save.duel);   // zuletzt gewählter Dogfight
@@ -17,7 +17,7 @@
     adoptProgress(save, store.get(), renamed); fn(); if (store.set(save)) renamed.clear();
     if (mode === 'end' && !$('endBoard').hidden) ranking();         // das Zusammenführen kann die angezeigte Liste geändert haben
   };
-  let world, mode = 'title', view = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, result = null, shownBoard = 0, byPad = false, padWait = 0, padLabels = null, after = null, posterT = 0, posterAt = -1;
+  let world, mode = 'title', view = 'title', cur = 0, sel = save.open - 1, opener = null, acc = 0, last = 0, toastT = 0, fuelT = 0, tips = [], shown = {}, entry = null, result = null, shownBoard = 0, byPad = false, padWait = 0, padLabels = null, after = null, flick = false, hinted = false, posterT = 0, posterAt = -1;
 
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', KeyB: 'bomb', KeyX: 'bomb', ShiftLeft: 'bomb', ShiftRight: 'bomb', KeyC: 'roll', KeyR: 'roll', ' ': 'fire', w: 'up', s: 'down', a: 'left', d: 'right', b: 'bomb', x: 'bomb', Shift: 'bomb', c: 'roll', r: 'roll' };
   const keyOf = e => KEYS[e.code] || KEYS[e.key] || KEYS[(e.key || '').toLowerCase()];
@@ -67,7 +67,7 @@
   }
   // Welt laden und losfliegen, für Kampagne und Dogfight
   function enter(w, renderer) {
-    entry = result = null; world = w; tips = []; toastT = fuelT = 0; $('toast').hidden = true; gamepad.rollKey = ROLLS[save.roll].key; for (const s of seats) s.pad.rollKey = gamepad.rollKey;
+    entry = result = null; world = w; tips = []; hinted = false; toastT = fuelT = 0; $('toast').hidden = true; gamepad.rollKey = ROLLS[save.roll].key; for (const s of seats) s.pad.rollKey = gamepad.rollKey;
     R = renderer; document.body.classList.toggle('duel', !!w.pilots); document.body.classList.add('playing'); mode = 'play'; show(null); clearKeys();   // erst ohne Fenster steht die Bildgröße fest
     R.resize(); R.load(w); inks(w.level.scenery);
     if (document.activeElement) document.activeElement.blur();
@@ -170,7 +170,7 @@
   // Höhenruder wahlweise wie am Steuerknüppel: runter drücken zieht hoch
   function steer(i = 0) {
     const k = { ...seats[i].keys }, { held } = pair() ? seats[i].pad : gamepad; for (const a in held) k[a] = k[a] || held[a];
-    if (!i) for (const a in stick.held) k[a] = k[a] || stick.held[a];
+    if (!i) { for (const a in stick.held) k[a] = k[a] || stick.held[a]; k.roll = k.roll || flick; flick = false; }   // ein Wisch wirkt wie ein kurzer Tastendruck
     return save.invert ? { ...k, up: k.down, down: k.up } : k;
   }
   const tip = s => (save.invert ? s.replaceAll('↑', '↓') : s).replace('{gas}', coarse.matches && !byPad ? 'den Stick nach →' : '→').replace('{fire}', byPad ? gamepad.names.fire : coarse.matches ? 'dem Knopf „MG“' : 'Leertaste').replace('{bomb}', byPad ? gamepad.names.bomb : coarse.matches ? 'dem Knopf „Bombe“' : 'B');
@@ -180,7 +180,7 @@
     $('pitch').textContent = on ? '↓ ↑' : '↑ ↓';
   }
 
-  // Rolle nach dem Looping: auto, key (nur Rolltaste) oder net (Rolltaste, sonst spät von selbst). Gilt ab dem nächsten Start.
+  // Rolle nach dem Looping: auto, key (nur von Hand) oder net (von Hand, sonst spät von selbst). Gilt ab dem nächsten Start.
   function rolling(v) {
     const inputs = [...document.querySelectorAll('[name=roll]')]; save.roll = inputs.some(r => r.value === v) ? v : 'auto';
     for (const r of inputs) r.checked = r.value === save.roll;
@@ -207,7 +207,7 @@
     if (f.disabled) $(d > 0 ? 'prevBoard' : 'nextBoard').focus();    // am Ende der Reihe verschwindet der Knopf
   }
 
-  function clearKeys() { for (const s of seats) for (const k in s.keys) s.keys[k] = false; stick.end(); drawStick(); }
+  function clearKeys() { for (const s of seats) for (const k in s.keys) s.keys[k] = false; stick.end(); drawStick(); swipes.clear(); flick = false; }
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     audio.unlock();
@@ -250,6 +250,24 @@
   $('stick').addEventListener('pointermove', e => { if (e.pointerId === stick.id) { stick.move(e.pointerId, e.clientX, e.clientY); drawStick(); } });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('stick').addEventListener(t, e => { stick.end(e.pointerId); drawStick(); });
   matchMedia('(orientation: portrait)').addEventListener('change', () => { stick.end(); drawStick(); });
+
+  // Rolle: rechts hoch oder runter wischen, auch vom MG aus, das dabei weiterfeuert. Auf der Bombe nicht, sie fällt schon beim Berühren
+  $('guns').addEventListener('pointerdown', e => {
+    if (e.target.dataset.key === 'bomb') return;
+    swipes.set(e.pointerId, new Swipe(e.clientX, e.clientY, e.timeStamp)); seats[0].byPad = false;
+    if (e.target === $('guns')) try { $('guns').setPointerCapture(e.pointerId); } catch (x) { /* egal */ }
+  });
+  $('guns').addEventListener('pointermove', e => {
+    const s = swipes.get(e.pointerId); if (!s || !s.move(e.clientX, e.clientY, e.timeStamp) || mode !== 'play' || !gamepad.rollKey) return;
+    flick = true; if (!save.swiped) change(() => { save.swiped = true; });
+  });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('guns').addEventListener(t, e => swipes.delete(e.pointerId));
+  // Wer noch nie gewischt hat, erfährt es in der Rückenlage, höchstens einmal je Flug
+  function swipeHint() {
+    if (hinted || save.swiped || toastT > 0 || !coarse.matches || byPad || !gamepad.rollKey) return;
+    const p = (world.pilots || [world.p])[0]; if (p.dead || p.falling || p.inv < 0.3) return;
+    hinted = true; toast('Du fliegst auf dem Rücken. Wisch rechts kurz hoch oder runter, dann rollt die Maschine.', HINT);
+  }
   // Langes Drücken soll weder Lupe noch Menü öffnen
   $('pad').addEventListener('touchstart', e => e.preventDefault(), { passive: false }); $('pad').addEventListener('contextmenu', e => e.preventDefault());
 
@@ -269,7 +287,7 @@
     if (padWait > 0) { padWait -= dt; return; }
     if (!paused && document.hasFocus()) for (const e of events) padEvent(e);   // die eben geöffnete Pause soll niemand im selben Bild wegklicken
   }
-  function padKeys() { const n = gamepad.names; $('padKeys').textContent = `Stick oder Steuerkreuz: fliegen, Gas. ${n.fire} oder ${n.fire2}: MG. ${n.bomb} oder ${n.bomb2}: Bombe. ${n.roll} oder ${n.roll2}: Rolle mit Rolltaste. ${n.pause}: Pause`; }
+  function padKeys() { const n = gamepad.names; $('padKeys').textContent = `Stick oder Steuerkreuz: fliegen, Gas. ${n.fire} oder ${n.fire2}: MG. ${n.bomb} oder ${n.bomb2}: Bombe. ${n.roll} oder ${n.roll2}: Rolle von Hand. ${n.pause}: Pause`; }
   function padEvent(e) {
     if (mode === 'credits') { if (e === 'ok' || e === 'back' || e === 'pause') cut(); return; }
     if (e === 'pause') { pause(mode === 'play'); return; }
@@ -344,6 +362,7 @@
     world.step(1 / 60, [steer(0), steer(1)]); R.tick(1 / 60);
     if (world.events.length) { R.events(world.events); for (const e of world.events) { audio.play(e, R.cam.x + R.W / 2); const m = duelSays(e); if (m) toast(...m); if (e.t === 'tie') $('scoreLabel').textContent = 'Verlängerung'; } world.events.length = 0; }
     if (toastT > 0 && (toastT -= 1 / 60) <= 0) $('toast').hidden = true;
+    swipeHint();
     if (world.phase !== 'fight') duelEnd();
   }
 
@@ -369,6 +388,7 @@
         if (toastT > 0 && (toastT -= 1 / 60) <= 0) $('toast').hidden = true;
         if (!world.p.fuelWarned || world.p.falling || world.p.dead) fuelT = 0;
         if (fuelT > 0) { if (toastT <= 0) toast(...SAY.lowfuel); if ($('toast').textContent === SAY.lowfuel[0]) fuelT -= 1 / 60; }
+        swipeHint();
         if (toastT <= 0 && tips.length && tips[0][1](world)) toast(tip(tips.shift()[0]), HINT); else if (tips.length > 3 && !world.p.ground) tips.shift();
         if (world.phase === 'cheer' && !result) settle();
         if (world.phase === 'won' || world.phase === 'lost') { finish(world.phase === 'won'); break; }

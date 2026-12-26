@@ -106,10 +106,11 @@ dd{margin:0}.keys dt{flex:0 0 138px;font:700 16px/1.3 "Courier Prime","Courier N
 #guns{display:flex;flex-direction:row-reverse;align-items:center;gap:10px;padding-right:14px}
 #pad button{--s:min(84px,21vw);width:var(--s);height:var(--s);padding:0;background:var(--m);border:2.5px solid var(--p);border-radius:50%;font-size:26px;touch-action:none}#pad button.on{filter:brightness(1.4)}
 #pad .f,#pad .b{background:var(--ac);color:#fff6e0}
-body:not(.rollkey) #pad .r{display:none}@media(orientation:portrait){.rollkey #pad button{--s:min(76px,18.5vw);font-size:23px}}
+/* Pfeile am MG: hier rollt ein Wisch die Maschine */
+.rollkey #pad .f{line-height:1}.rollkey #pad .f::before,.rollkey #pad .f::after{content:"↑";display:block;font-size:17px}.rollkey #pad .f::after{content:"↓"}
 @media(pointer:coarse){.playing:not(:has(.sheet:not([hidden]))) #pad{display:grid}#mid button{min-height:44px}}
-@media(orientation:landscape){#pad{grid-area:1/1;height:auto;background:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#ring{left:92px;top:calc(100% - 78px)}#guns{position:relative;padding:0}#guns button{position:absolute;opacity:.8}#guns button.on{opacity:1}
-#pad .f{--s:92px;right:18px;bottom:16px}#pad .b{--s:78px;right:122px;bottom:16px}#pad .r{--s:68px;right:30px;bottom:120px}}
+@media(orientation:landscape){#pad{grid-area:1/1;height:auto;background:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#ring{left:92px;top:max(50%,100% - 78px)}#guns{position:relative;padding:0}#guns button{position:absolute;opacity:.8}#guns button.on{opacity:1}
+#pad .f{--s:92px;right:18px;bottom:16px}#pad .b{--s:78px;right:122px;bottom:16px}}
 body:not(.playing) #dash{display:none}
 @media(max-width:860px){#dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}#mid{grid-column:1/-1;grid-row:1;justify-content:space-between}#mid p{grid-auto-flow:column}#bars{grid-template-columns:repeat(2,minmax(0,1fr))}#toast{top:74px}}
 @media(max-width:480px){.sheaf{--a:1.2deg}.sheaf>.wire{padding:9px}.sheaf h2{padding-inline:16px;font-size:46px}.body,.keys,.sheaf footer{padding-inline:16px}.keys dt{flex-basis:108px;font-size:15px}#endCard.wide{--a:.7deg;rotate:-.4deg}#endList{font-size:14px}#endList li{padding-inline:7px;gap:5px}}
@@ -166,11 +167,11 @@ body:not(.playing) #dash{display:none}
     <div><dt class="ar">← →</dt><dd>Gas in Flugrichtung, sonst bremsen</dd></div>
     <div><dt>Leertaste</dt><dd>Maschinengewehr</dd></div>
     <div><dt>B oder X</dt><dd>Bombe</dd></div>
-    <div><dt>C oder R</dt><dd>Rolle, wenn in den Einstellungen eine Rolltaste gewählt ist</dd></div>
+    <div><dt>C oder R</dt><dd>Rolle, wenn in den Einstellungen „Von Hand“ gewählt ist</dd></div>
     <div><dt>P, M</dt><dd>Pause, Ton</dd></div>
     <div><dt>Auf der Karte</dt><dd>← → wählt das Level, Enter fliegt los</dd></div>
-    <div><dt>Touch</dt><dd>Stick links: ↑ ↓ ← → wie oben, er entsteht unter dem Daumen. Rechts: MG, Bombe und Rolle mit Rolltaste</dd></div>
-    <div><dt>Controller</dt><dd id="padKeys">Stick oder Steuerkreuz: fliegen, Gas. ✕ oder R2: MG. ○ oder R1: Bombe. △ oder L1: Rolle mit Rolltaste. Options: Pause</dd></div>
+    <div><dt>Touch</dt><dd>Stick links: ↑ ↓ ← → wie oben, er entsteht unter dem Daumen. Rechts: MG und Bombe. Rolle von Hand: rechts kurz hoch oder runter wischen, auch auf dem MG</dd></div>
+    <div><dt>Controller</dt><dd id="padKeys">Stick oder Steuerkreuz: fliegen, Gas. ✕ oder R2: MG. ○ oder R1: Bombe. △ oder L1: Rolle von Hand. Options: Pause</dd></div>
   </dl><footer><button class="lg" data-close data-first>Zurück zur Karte</button></footer></div></div></div></section>
   <section id="settings" class="sheet" aria-label="Einstellungen" hidden><div class="sheaf" style="--w:520px"><div class="wire"><div class="form"><h2>Einstellungen</h2><div class="body opts">
     <label class="opt"><input type="checkbox" id="easy"> <span><b>Flugschüler</b> Kein Strömungsabriss, halber Schaden, trägere Gegner</span></label>
@@ -179,8 +180,9 @@ body:not(.playing) #dash{display:none}
     <label class="opt"><input type="checkbox" id="music"> <span><b>Musik</b> In den Menüs, nie im Flug</span></label>
     <fieldset><legend>Rolle nach dem Looping</legend>
     <label class="opt"><input type="radio" name="roll" value="auto"> <span><b>Wie bisher</b> Rollt kurz nach dem Loslassen von selbst</span></label>
-    <label class="opt"><input type="radio" name="roll" value="key"> <span><b>Rolltaste</b> Nur du rollst, mit C oder R</span></label>
-    <label class="opt"><input type="radio" name="roll" value="net"> <span><b>Rolltaste mit Netz</b> C oder R rollt, sonst nach 1,2 Sekunden von selbst</span></label></fieldset>
+    <label class="opt"><input type="radio" name="roll" value="key"> <span><b>Von Hand</b> Nur du rollst, mit C oder R oder per Wisch</span></label>
+    <label class="opt"><input type="radio" name="roll" value="net"> <span><b>Von Hand mit Netz</b> Du rollst, sonst nach 1,2 Sekunden von selbst</span></label>
+    <p><b>Auf dem Handy</b> Zum Rollen rechts kurz hoch oder runter wischen. Das geht auch mit dem Daumen auf dem MG, es feuert dabei weiter.</p></fieldset>
     </div><footer><button class="lg" data-close data-first>Zurück zur Karte</button><span id="version"></span></footer></div></div></div></section>
   <section id="pause" class="sheet" aria-label="Pause" hidden><div class="sheaf" style="--w:460px"><div class="wire"><div class="form"><h2 id="pauseTitle" tabindex="-1">Pause</h2><div class="body"><p id="pauseText">Der Motor läuft im Leerlauf.</p><label class="opt"><input type="checkbox" data-invert> <span><b>Steuerknüppel</b> ↓ zieht die Nase hoch, ↑ drückt sie runter</span></label>
     <button class="act main" id="resume" data-first>Weiterfliegen</button><button class="act" id="again">Level neu starten</button><button class="act" data-title>Zum Hauptmenü</button></div></div></div></div></section>
@@ -210,7 +212,7 @@ body:not(.playing) #dash{display:none}
     <p><button id="stop">Pause</button><button id="mute">Ton aus</button></p>
   </div>
 </section>
-<nav id="pad" aria-label="Touch-Steuerung"><div id="stick" role="img" aria-label="Daumenstick: hoch und runter für die Nase, links und rechts für das Gas"><div id="ring" class="lg"><span>↑</span><span>↓</span><span>←</span><span>→</span><i id="knob"></i></div></div><div id="guns"><button data-key="fire" class="f">MG</button><button data-key="bomb" class="b">Bombe</button><button data-key="roll" class="r">Rolle</button></div></nav>
+<nav id="pad" aria-label="Touch-Steuerung"><div id="stick" role="img" aria-label="Daumenstick: hoch und runter für die Nase, links und rechts für das Gas"><div id="ring" class="lg"><span>↑</span><span>↓</span><span>←</span><span>→</span><i id="knob"></i></div></div><div id="guns"><button data-key="fire" class="f" aria-label="MG">MG</button><button data-key="bomb" class="b">Bombe</button></div></nav>
 <script src="js/version.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/world.js"></script>
