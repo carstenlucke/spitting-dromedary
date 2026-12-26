@@ -40,7 +40,7 @@ Ist die Rolle „Von Hand“ gewählt, rollt ein kurzer Wisch nach oben oder unt
 
 Der Schalter „Vollbild“ in den Einstellungen und im Pausenmenü blendet die Leisten des Browsers aus, auf Touch-Geräten auch das Symbol auf der Karte. Wer das Vollbild im Flug verlässt, landet in der Pause.
 
-Das iPhone erlaubt Vollbild nur für Videos. Dort das Spiel über „Teilen“ und „Zum Home-Bildschirm“ ablegen und von dort öffnen. Der Spielstand aus dem Browser kommt dabei nicht mit.
+Das iPhone erlaubt Vollbild nur für Videos. Auf dem iPad bietet das Spiel den Schalter nicht an, weil Safari das Vollbild beendet, sobald man nach unten zieht, und darin die Schultertasten eines Controllers nicht meldet. Auf beiden Geräten das Spiel über „Teilen“ und „Zum Home-Bildschirm“ ablegen und von dort öffnen. Der Spielstand aus dem Browser kommt dabei nicht mit.
 
 ### Rolle nach dem Looping
 
