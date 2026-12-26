@@ -336,7 +336,7 @@
     for (const c of boxes) { c.closest('.opt').hidden = false; c.addEventListener('change', () => setFull(c.checked)); }
     document.addEventListener('fullscreenchange', () => { showFull(); if (!isFull()) pause(true); });   // Esc und die Zurück-Geste beenden es auch mitten im Flug
     showFull();
-  } else if (navigator.standalone === false && matchMedia('(pointer: coarse)').matches) { $('homeHint').hidden = $('full').hidden = false; $('full').dataset.open = 'settings'; }
+  } else if (navigator.standalone === false && coarse.matches) { $('homeHint').hidden = $('full').hidden = false; $('full').dataset.open = 'settings'; }
   const close = () => { show('title'); if (opener) opener.focus({ preventScroll: true }); };
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => { opener = b; if (b.dataset.open === 'scores') boards(chart.sel); if (b.dataset.open === 'duel') hangar(); show(b.dataset.open); });
   for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', close);
