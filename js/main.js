@@ -249,7 +249,7 @@
   });
   $('stick').addEventListener('pointermove', e => { if (e.pointerId === stick.id) { stick.move(e.pointerId, e.clientX, e.clientY); drawStick(); } });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('stick').addEventListener(t, e => { stick.end(e.pointerId); drawStick(); });
-  matchMedia('(orientation: portrait)').addEventListener('change', () => { stick.end(); drawStick(); });
+  matchMedia('(orientation: portrait)').addEventListener('change', () => { stick.end(); drawStick(); swipes.clear(); });
 
   // Rolle: rechts hoch oder runter wischen, auch vom MG aus, das dabei weiterfeuert. Auf der Bombe nicht, sie fällt schon beim Berühren
   $('guns').addEventListener('pointerdown', e => {
